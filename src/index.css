@@ -7,6 +7,39 @@
     sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #16181d;
+  --muted: #6b7280;
+  --border: #e3e6eb;
+  --accent: #2563eb;
+  --accent-contrast: #ffffff;
+  --again: #dc2626;
+  --hard: #d97706;
+  --good: #16a34a;
+  --easy: #2563eb;
+  --on-rating: #ffffff;
+  --shadow: 0 10px 30px rgb(15 23 42 / 8%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2a2f3a;
+    --accent: #60a5fa;
+    --accent-contrast: #0b1220;
+    --again: #f87171;
+    --hard: #fbbf24;
+    --good: #4ade80;
+    --easy: #60a5fa;
+    --on-rating: #0b1220;
+    --shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  }
 }
 
 * {
@@ -21,28 +54,304 @@ body,
 
 body {
   margin: 0;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--bg);
+  color: var(--text);
 }
 
-.app {
-  min-height: 100dvh;
-  display: grid;
-  place-content: center;
-  gap: 0.25rem;
-  padding:
-    max(1.5rem, env(safe-area-inset-top))
-    max(1.5rem, env(safe-area-inset-right))
-    max(1.5rem, env(safe-area-inset-bottom))
-    max(1.5rem, env(safe-area-inset-left));
-  text-align: center;
-}
-
-.app h1,
-.app p {
+h1,
+h2,
+p {
   margin: 0;
 }
 
-.app p {
-  color: GrayText;
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding:
+    calc(1rem + env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    calc(5.5rem + env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabbar a {
+  padding: 0.7rem 0.25rem;
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tabbar a.active {
+  color: var(--accent);
+}
+
+.placeholder,
+.study {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.placeholder h1,
+.study h1 {
+  font-size: 1.75rem;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+.stat strong {
+  display: block;
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.stat span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.actions,
+.free-block {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.primary,
+.secondary {
+  width: 100%;
+  min-height: 3.2rem;
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.notice {
+  border: 1px solid var(--hard);
+  background: color-mix(in srgb, var(--hard) 12%, var(--surface));
+  border-radius: 0.9rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+}
+
+.done {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.session {
+  display: grid;
+  gap: 1rem;
+}
+
+.session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 0.4rem 0;
+  font-weight: 600;
+}
+
+.study-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.4rem;
+  padding: 1.75rem 1.25rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  min-height: 15rem;
+  text-align: center;
+}
+
+.direction {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.word-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.prompt {
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.answer {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.speaker {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ratings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.rating {
+  min-height: 3.3rem;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--on-rating);
+  font-weight: 700;
+}
+
+.rating-again {
+  background: var(--again);
+}
+
+.rating-hard {
+  background: var(--hard);
+}
+
+.rating-good {
+  background: var(--good);
+}
+
+.rating-easy {
+  background: var(--easy);
+}
+
+.options {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.option {
+  min-height: 3.2rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.7rem 1rem;
+  text-align: left;
+  font-weight: 600;
+}
+
+.option.correct {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 20%, var(--surface));
+}
+
+.option.wrong {
+  border-color: var(--again);
+  background: color-mix(in srgb, var(--again) 20%, var(--surface));
+}
+
+.option:disabled {
+  opacity: 1;
+}
+
+.feedback {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  justify-items: center;
+}
+
+.feedback.correct strong {
+  color: var(--good);
+}
+
+.feedback.wrong strong {
+  color: var(--again);
 }

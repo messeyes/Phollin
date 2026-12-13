@@ -1,0 +1,220 @@
+import { useState } from 'react'
+import { VOCABULARY } from '../data/vocabulary'
+import type { ReviewRating } from '../domain/review'
+import { messages } from '../i18n'
+import {
+  buildQuizQuestion,
+  frenchText,
+  type QuizQuestion,
+  type SessionCard,
+} from './session'
+import type { FrenchVoice } from './useFrenchVoice'
+
+export type StudyMode = 'review' | 'quiz' | 'free'
+
+interface StudySessionProps {
+  mode: StudyMode
+  cards: SessionCard[]
+  voice: FrenchVoice
+  onAnswer: (itemId: string, rating: ReviewRating) => void
+  onFinish: (answered: number) => void
+  onExit: () => void
+}
+
+function SpeakButton({ voice, text }: { voice: FrenchVoice; text: string }) {
+  return (
+    <button
+      type="button"
+      className="speaker"
+      onClick={() => voice.speak(text)}
+      disabled={voice.checked && !voice.available}
+      aria-label={messages.study.speak}
+    >
+      {messages.study.speakShort}
+    </button>
+  )
+}
+
+export function StudySession({
+  mode,
+  cards,
+  voice,
+  onAnswer,
+  onFinish,
+  onExit,
+}: StudySessionProps) {
+  const [questions] = useState<QuizQuestion[]>(() =>
+    mode === 'quiz'
+      ? cards.flatMap((card) => {
+          const question = buildQuizQuestion(card.item, VOCABULARY, card.direction)
+          return question ? [question] : []
+        })
+      : [],
+  )
+  const total = mode === 'quiz' ? questions.length : cards.length
+  const [index, setIndex] = useState(0)
+  const [revealed, setRevealed] = useState(false)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [answered, setAnswered] = useState(0)
+
+  const question = mode === 'quiz' ? questions[index] : undefined
+  const card = mode === 'quiz' ? question : cards[index]
+
+  if (!card) {
+    return (
+      <section className="session">
+        <p className="muted">{messages.study.allDone}</p>
+        <button className="secondary" onClick={onExit}>
+          {messages.study.back}
+        </button>
+      </section>
+    )
+  }
+
+  const item = card.item
+  const direction = card.direction
+  const french = frenchText(item)
+  const isQuiz = mode === 'quiz'
+  const isFree = mode === 'free'
+  const prompt = direction === 'fr-pt' ? french : item.translation
+  const answer = direction === 'fr-pt' ? item.translation : french
+
+  const advance = (answeredCount: number) => {
+    if (index + 1 >= total) {
+      onFinish(answeredCount)
+      return
+    }
+
+    setIndex(index + 1)
+    setRevealed(false)
+    setSelected(null)
+  }
+
+  const rate = (rating: ReviewRating) => {
+    onAnswer(item.id, rating)
+    const count = answered + 1
+    setAnswered(count)
+    advance(count)
+  }
+
+  const nextFree = () => {
+    const count = answered + 1
+    setAnswered(count)
+    advance(count)
+  }
+
+  const choose = (optionIndex: number) => {
+    if (selected !== null) return
+
+    setSelected(optionIndex)
+    onAnswer(item.id, optionIndex === question?.correctIndex ? 'good' : 'again')
+    setAnswered(answered + 1)
+  }
+
+  const correct = question !== undefined && selected === question.correctIndex
+
+  return (
+    <section className="session">
+      <header className="session-header">
+        <button className="link-button" onClick={onExit}>
+          {messages.study.exit}
+        </button>
+        <span className="muted">{messages.study.progress(index + 1, total)}</span>
+      </header>
+
+      <div className="study-card">
+        <p className="direction">
+          {direction === 'fr-pt'
+            ? messages.study.directionFrPt
+            : messages.study.directionPtFr}
+        </p>
+
+        <div className="word-row">
+          <h2 className="prompt">{prompt}</h2>
+          {direction === 'fr-pt' ? <SpeakButton voice={voice} text={french} /> : null}
+        </div>
+
+        {isQuiz && question ? (
+          <>
+            <div className="options">
+              {question.options.map((option, optionIndex) => {
+                const state =
+                  selected === null
+                    ? ''
+                    : optionIndex === question.correctIndex
+                      ? ' correct'
+                      : optionIndex === selected
+                        ? ' wrong'
+                        : ''
+
+                return (
+                  <button
+                    key={option}
+                    className={`option${state}`}
+                    onClick={() => choose(optionIndex)}
+                    disabled={selected !== null}
+                  >
+                    {option}
+                  </button>
+                )
+              })}
+            </div>
+
+            {selected !== null ? (
+              <div className={`feedback ${correct ? 'correct' : 'wrong'}`}>
+                <strong>{correct ? messages.study.correct : messages.study.wrong}</strong>
+                <div className="word-row">
+                  <span>{messages.study.answerWas(answer)}</span>
+                  {direction === 'pt-fr' ? (
+                    <SpeakButton voice={voice} text={french} />
+                  ) : null}
+                </div>
+                <button className="primary" onClick={() => advance(answered)}>
+                  {messages.study.continue}
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {revealed ? (
+              <div className="word-row">
+                <p className="answer">{answer}</p>
+                {direction === 'pt-fr' ? (
+                  <SpeakButton voice={voice} text={french} />
+                ) : null}
+              </div>
+            ) : (
+              <button className="primary" onClick={() => setRevealed(true)}>
+                {messages.study.showAnswer}
+              </button>
+            )}
+
+            {revealed && isFree ? (
+              <button className="primary" onClick={nextFree}>
+                {messages.study.next}
+              </button>
+            ) : null}
+
+            {revealed && !isFree ? (
+              <div className="ratings">
+                <button className="rating rating-again" onClick={() => rate('again')}>
+                  {messages.study.again}
+                </button>
+                <button className="rating rating-hard" onClick={() => rate('hard')}>
+                  {messages.study.hard}
+                </button>
+                <button className="rating rating-good" onClick={() => rate('good')}>
+                  {messages.study.good}
+                </button>
+                <button className="rating rating-easy" onClick={() => rate('easy')}>
+                  {messages.study.easy}
+                </button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
