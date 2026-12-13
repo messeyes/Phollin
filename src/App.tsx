@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { messages } from './i18n'
 import { StudyScreen } from './screens/StudyScreen'
+import { TodayScreen } from './screens/TodayScreen'
 
 const tabs = [
   { to: '/hoje', label: messages.tabs.today },
@@ -25,7 +26,7 @@ export default function App() {
         <main className="content">
           <Routes>
             <Route path="/" element={<Navigate to="/estudar" replace />} />
-            <Route path="/hoje" element={<Placeholder title={messages.tabs.today} />} />
+            <Route path="/hoje" element={<TodayScreen />} />
             <Route path="/estudar" element={<StudyScreen />} />
             <Route
               path="/dicionario"

@@ -9,6 +9,28 @@ export const ptBR = {
   placeholder: {
     soon: 'Em breve.',
   },
+  today: {
+    title: 'Hoje',
+    installTitle: 'Adicionar à tela inicial',
+    installIos:
+      'No iPhone, abra no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.',
+    installOther:
+      'No computador ou Android, use a opção “Instalar app” no menu do navegador.',
+    dataTitle: 'Seus dados',
+    dataHint:
+      'O progresso fica só neste aparelho. Exporte um JSON para guardar uma cópia ou levar para outro.',
+    export: 'Exportar progresso',
+    import: 'Importar progresso',
+    invalid: 'Arquivo inválido. Escolha um JSON exportado pelo Phollin.',
+    failed: 'Não foi possível concluir. Tente de novo.',
+    confirm: (count: number) =>
+      `Substituir o progresso atual por ${count} ${count === 1 ? 'palavra' : 'palavras'}?`,
+    confirmWarning: 'O progresso atual deste aparelho será apagado.',
+    replace: 'Substituir',
+    cancel: 'Cancelar',
+    imported: (count: number) =>
+      `Progresso importado: ${count} ${count === 1 ? 'palavra' : 'palavras'}.`,
+  },
   study: {
     title: 'Estudar',
     loading: 'Carregando…',

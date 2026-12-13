@@ -130,15 +130,58 @@ button:disabled {
 }
 
 .placeholder,
-.study {
+.study,
+.today {
   display: grid;
   gap: 1.25rem;
   align-content: start;
 }
 
 .placeholder h1,
-.study h1 {
+.study h1,
+.today h1 {
   font-size: 1.75rem;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.panel h2 {
+  font-size: 1rem;
+}
+
+.panel p {
+  font-size: 0.9rem;
+}
+
+.data-actions {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.confirm-box {
+  border-top: 1px solid var(--border);
+  padding-top: 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.status-ok {
+  color: var(--good);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .stats {
