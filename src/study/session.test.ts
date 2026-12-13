@@ -5,6 +5,7 @@ import {
   buildDailySession,
   buildFreeSession,
   buildQuizQuestion,
+  buildSelectionSession,
   frenchText,
   pickDirection,
 } from './session'
@@ -240,6 +241,21 @@ describe('buildFreeSession', () => {
 
     expect(buildFreeSession(vocabulary, 20, () => 0)[0].direction).toBe('fr-pt')
     expect(buildFreeSession(vocabulary, 20, () => 0.8)[0].direction).toBe('pt-fr')
+  })
+})
+
+describe('buildSelectionSession', () => {
+  it('inclui todas as palavras selecionadas, sem repetir', () => {
+    const vocabulary = [
+      word('fr:chat:NOUN', 'NOUN', 'gato'),
+      word('fr:chien:NOUN', 'NOUN', 'cachorro'),
+      word('fr:maison:NOUN', 'NOUN', 'casa'),
+    ]
+
+    const session = buildSelectionSession(vocabulary, () => 0)
+
+    expect(idsOf(session).sort()).toEqual(vocabulary.map((item) => item.id).sort())
+    expect(session.every((card) => card.direction === 'fr-pt')).toBe(true)
   })
 })
 

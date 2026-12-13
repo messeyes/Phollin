@@ -64,4 +64,52 @@ export const ptBR = {
     good: 'Sei',
     easy: 'Fácil',
   },
+  dictionary: {
+    title: 'Dicionário',
+    loading: 'Carregando…',
+    tabs: {
+      search: 'Buscar',
+      text: 'Do texto',
+    },
+    search: {
+      placeholder: 'Buscar em francês ou português',
+      level: 'Nível',
+      theme: 'Tema',
+      allLevels: 'Todos os níveis',
+      allThemes: 'Todos os temas',
+      favoritesOnly: 'Só favoritos',
+      results: (count: number) =>
+        `${count} ${count === 1 ? 'palavra encontrada' : 'palavras encontradas'}`,
+      empty: 'Nenhuma palavra encontrada.',
+      studySelection: (count: number) =>
+        `Estudar seleção (${count} ${count === 1 ? 'palavra' : 'palavras'})`,
+    },
+    favoriteAdd: 'Adicionar aos favoritos',
+    favoriteRemove: 'Remover dos favoritos',
+    personalLevel: 'Personalizado',
+    text: {
+      placeholder: 'Cole aqui um texto em francês.',
+      analyze: 'Analisar texto',
+      known: (count: number) =>
+        `${count} ${count === 1 ? 'palavra já está' : 'palavras já estão'} na base`,
+      ignored: (count: number) =>
+        `${count} ${count === 1 ? 'palavra comum ignorada' : 'palavras comuns ignoradas'}`,
+      unknownTitle: 'Palavras desconhecidas',
+      unknownHint:
+        'Escreva a tradução de cada palavra. Nada é salvo sem sua confirmação.',
+      translation: 'Tradução',
+      save: (count: number) => `Salvar ${count} ${count === 1 ? 'palavra' : 'palavras'}`,
+      confirm: (count: number) =>
+        `Salvar ${count} ${count === 1 ? 'palavra' : 'palavras'} na sua base?`,
+      confirmHint: 'Elas entram no dicionário e na fila de estudo.',
+      confirmButton: 'Salvar',
+      cancel: 'Cancelar',
+      saved: (count: number) =>
+        `${count} ${count === 1 ? 'palavra adicionada' : 'palavras adicionadas'} ao dicionário.`,
+      nothingNew: 'Todas as palavras do texto já estão na base.',
+      empty: 'Cole um texto para analisar.',
+      missing: 'Preencha a tradução de todas as palavras.',
+      failed: 'Não foi possível salvar. Tente de novo.',
+    },
+  },
 }

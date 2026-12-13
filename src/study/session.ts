@@ -89,6 +89,16 @@ export function buildFreeSession(
     .map((item) => ({ item, direction: pickDirection(random) }))
 }
 
+export function buildSelectionSession(
+  vocabulary: readonly VocabularyItem[],
+  random: () => number = Math.random,
+): SessionCard[] {
+  return shuffle(vocabulary, random).map((item) => ({
+    item,
+    direction: pickDirection(random),
+  }))
+}
+
 export function buildQuizQuestion(
   item: VocabularyItem,
   vocabulary: readonly VocabularyItem[],

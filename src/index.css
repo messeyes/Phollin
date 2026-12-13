@@ -131,7 +131,8 @@ button:disabled {
 
 .placeholder,
 .study,
-.today {
+.today,
+.dictionary {
   display: grid;
   gap: 1.25rem;
   align-content: start;
@@ -139,7 +140,8 @@ button:disabled {
 
 .placeholder h1,
 .study h1,
-.today h1 {
+.today h1,
+.dictionary h1 {
   font-size: 1.75rem;
 }
 
@@ -182,6 +184,179 @@ button:disabled {
   color: var(--good);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.status-error {
+  color: var(--again);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+
+.tab {
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.55rem 0.5rem;
+  font-weight: 700;
+}
+
+.tab.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.dictionary-controls {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.search-input,
+.filter-field select,
+.filter-field textarea,
+.unknown-row input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.filter-field textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.filter-field {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.word-list,
+.unknown-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.85rem 1rem;
+}
+
+.word-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.word-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.word-translation {
+  color: var(--muted);
+}
+
+.word-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.badge {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  padding: 0.05rem 0.5rem;
+  font-weight: 700;
+}
+
+.ipa {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.star {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.1rem 0.2rem;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.star.active {
+  color: var(--hard);
+}
+
+.unknown-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.unknown-row span,
+.unknown-row input {
+  min-width: 0;
+}
+
+.unknown-row span {
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .stats {

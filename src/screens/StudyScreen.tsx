@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
-import { VOCABULARY } from '../data/vocabulary'
 import { todayLocal } from '../domain/dates'
 import { messages } from '../i18n'
 import { buildDailySession, buildFreeSession, type SessionCard } from '../study/session'
@@ -14,11 +14,12 @@ interface RunningSession {
 
 export function StudyScreen() {
   const { progress, ready, record } = useProgress()
+  const library = useLibrary()
   const voice = useFrenchVoice()
   const [running, setRunning] = useState<RunningSession | null>(null)
   const [summary, setSummary] = useState<{ mode: StudyMode; count: number } | null>(null)
 
-  if (!ready) {
+  if (!ready || !library.ready) {
     return <p className="muted">{messages.study.loading}</p>
   }
 
@@ -53,7 +54,7 @@ export function StudyScreen() {
   }
 
   const today = todayLocal()
-  const daily = buildDailySession(VOCABULARY, progress, today)
+  const daily = buildDailySession(library.vocabulary, progress, today)
   const dueCount = daily.filter((card) => progress.has(card.item.id)).length
   const newCount = daily.length - dueCount
 
@@ -99,7 +100,7 @@ export function StudyScreen() {
       <div className="free-block">
         <button
           className="secondary"
-          onClick={() => start('free', buildFreeSession(VOCABULARY))}
+          onClick={() => start('free', buildFreeSession(library.vocabulary))}
         >
           {messages.study.free}
         </button>
