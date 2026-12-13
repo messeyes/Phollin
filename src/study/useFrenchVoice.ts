@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { findFrenchVoice } from './speech'
+import { findFrenchVoice, speakUtterance } from './speech'
 
 export interface FrenchVoice {
   supported: boolean
@@ -36,11 +36,10 @@ export function useFrenchVoice(): FrenchVoice {
       setChecked(true)
       if (!voice) return
 
-      window.speechSynthesis.cancel()
       const utterance = new SpeechSynthesisUtterance(text)
       utterance.voice = voice
       utterance.lang = 'fr-FR'
-      window.speechSynthesis.speak(utterance)
+      speakUtterance(window.speechSynthesis, utterance)
     },
     [supported],
   )
