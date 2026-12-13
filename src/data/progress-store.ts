@@ -9,3 +9,10 @@ export async function loadProgress(): Promise<Map<string, ReviewProgress>> {
 export async function saveProgress(progress: ReviewProgress): Promise<void> {
   await db.progress.put(progress)
 }
+
+export async function replaceProgress(progress: readonly ReviewProgress[]): Promise<void> {
+  await db.transaction('rw', db.progress, async () => {
+    await db.progress.clear()
+    await db.progress.bulkPut([...progress])
+  })
+}

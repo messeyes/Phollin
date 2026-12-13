@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import type { ReviewProgress } from '../domain/review'
 import { db } from './db'
-import { loadProgress, saveProgress } from './progress-store'
+import { loadProgress, replaceProgress, saveProgress } from './progress-store'
 
 const SAVED: ReviewProgress = {
   id: 'fr:chat:NOUN',
@@ -50,5 +50,24 @@ describe('progresso no IndexedDB', () => {
     await saveProgress({ ...SAVED, id: 'fr:maison:NOUN' })
 
     expect((await loadProgress()).size).toBe(2)
+  })
+
+  it('substitui todo o progresso', async () => {
+    await saveProgress(SAVED)
+    const newProgress = { ...SAVED, id: 'fr:maison:NOUN', ease: 2.7 }
+
+    await replaceProgress([newProgress])
+
+    const loaded = await loadProgress()
+    expect(loaded.size).toBe(1)
+    expect(loaded.get('fr:maison:NOUN')).toEqual(newProgress)
+  })
+
+  it('substitui o progresso por uma lista vazia', async () => {
+    await saveProgress(SAVED)
+
+    await replaceProgress([])
+
+    expect((await loadProgress()).size).toBe(0)
   })
 })
