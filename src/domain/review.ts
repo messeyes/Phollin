@@ -11,6 +11,7 @@ export interface ReviewProgress {
   interval: number
   repetitions: number
   nextReview?: LocalDate
+  introducedOn?: LocalDate
 }
 
 export function initialProgress(id: string): ReviewProgress {
@@ -22,10 +23,19 @@ export function schedule(
   rating: ReviewRating,
   today: LocalDate,
 ): ReviewProgress {
+  const introducedOn = progress.introducedOn ?? today
+
   switch (rating) {
     case 'again': {
       const ease = Math.max(MIN_EASE, progress.ease - 0.2)
-      return { ...progress, ease, interval: 0, repetitions: 0, nextReview: today }
+      return {
+        ...progress,
+        ease,
+        interval: 0,
+        repetitions: 0,
+        nextReview: today,
+        introducedOn,
+      }
     }
     case 'hard': {
       const ease = Math.max(MIN_EASE, progress.ease - 0.15)
@@ -37,6 +47,7 @@ export function schedule(
         interval,
         repetitions: Math.max(progress.repetitions, 1),
         nextReview: addDays(today, interval),
+        introducedOn,
       }
     }
     case 'good': {
@@ -51,6 +62,7 @@ export function schedule(
         interval,
         repetitions: progress.repetitions + 1,
         nextReview: addDays(today, interval),
+        introducedOn,
       }
     }
     case 'easy': {
@@ -66,6 +78,7 @@ export function schedule(
         interval,
         repetitions: progress.repetitions + 1,
         nextReview: addDays(today, interval),
+        introducedOn,
       }
     }
   }
