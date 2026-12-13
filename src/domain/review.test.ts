@@ -198,6 +198,19 @@ describe('datas', () => {
     expect(result.nextReview).toBe('2027-01-01')
   })
 
+  it('marca a data local em que o cartão foi introduzido', () => {
+    const result = schedule(makeProgress(), 'good', TODAY)
+
+    expect(result.introducedOn).toBe(TODAY)
+  })
+
+  it('mantém a data original de introdução nas revisões seguintes', () => {
+    const introduced = schedule(makeProgress(), 'good', '2026-12-10')
+    const result = schedule(introduced, 'good', TODAY)
+
+    expect(result.introducedOn).toBe('2026-12-10')
+  })
+
   it('não altera o progresso original', () => {
     const original = makeProgress({ repetitions: 2, interval: 3 })
     const snapshot = { ...original }
