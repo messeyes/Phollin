@@ -9,10 +9,12 @@ import {
 
 const entries: WiktionaryEntry[] = [
   {
+    id: 'wikt:chanter:VERB',
     word: 'chanter',
     normalized: 'chanter',
     partOfSpeech: 'VERB',
     translation: 'cantar',
+    translations: ['cantar'],
     definition: 'Produire des sons avec la voix.',
     meanings: ['cantar'],
     example: 'Je chante.',
@@ -21,10 +23,12 @@ const entries: WiktionaryEntry[] = [
     forms: ['chante', 'chanté'],
   },
   {
+    id: 'wikt:chanson:NOUN',
     word: 'chanson',
     normalized: 'chanson',
     partOfSpeech: 'NOUN',
     translation: 'canção',
+    translations: ['canção'],
     meanings: ['canção'],
     tags: [],
     forms: [],

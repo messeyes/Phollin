@@ -1,4 +1,5 @@
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -12,6 +13,10 @@ import {
   processJsonl,
   readJson,
 } from './build-dictionary.mjs'
+
+function sha256(content) {
+  return createHash('sha256').update(content).digest('hex')
+}
 
 describe('gerador Wiktionary', () => {
   it('normaliza sem acento e mapeia classes gramaticais', () => {
@@ -50,10 +55,12 @@ describe('gerador Wiktionary', () => {
     ])
 
     expect(entry).toMatchObject({
+      id: 'wikt:bonjour:INTJ',
       word: 'bonjour',
       normalized: 'bonjour',
       partOfSpeech: 'INTJ',
       translation: 'olá',
+      translations: ['olá', 'saudação'],
       definition: 'salutation',
       meanings: ['salutation', 'formule de politesse'],
       ipa: '/bɔ̃.ʒuʁ/',
@@ -64,56 +71,104 @@ describe('gerador Wiktionary', () => {
     })
   })
 
-  it('gera shards por letra sem acento e shard de gírias', async () => {
-    const ptFile = await fixtureGz(
-      `${JSON.stringify({
-        word: 'garçon',
-        lang_code: 'fr',
+  it('usa glossas pt, nível, sinônimos, antônimos e etimologia da fonte', () => {
+    const entry = buildEntry([
+      {
+        edition: 'pt',
+        word: 'peluche',
         pos: 'noun',
-        translations: [{ lang: 'pt', word: 'menino' }],
-        senses: [{ glosses: ['menino'] }],
-        forms: [{ form: 'garçons', tags: [] }],
-      })}\n${JSON.stringify({
+        senses: [{ glosses: ['peluche, pelúcia:', 'brinquedo de pelúcia'] }],
+        categories: ['Francês'],
+      },
+      {
+        edition: 'fr',
+        word: 'peluche',
+        pos: 'noun',
+        senses: [{ glosses: ['jouet en tissu'] }],
+        tags: ['masculine', 'B1'],
+        categories: ['Niveau B1', 'Jeux'],
+        synonyms: ['doudou'],
+        antonyms: ['vrai'],
+        etymology_texts: ['De peler'],
+      },
+    ])
+
+    expect(entry).toMatchObject({
+      id: 'wikt:peluche:NOUN',
+      translation: 'peluche',
+      translations: ['peluche', 'pelúcia', 'brinquedo de pelúcia'],
+      definition: 'jouet en tissu',
+      meanings: ['jouet en tissu'],
+      level: 'B1',
+      gender: 'masculine',
+      synonyms: ['doudou'],
+      antonyms: ['vrai'],
+      etymology: ['De peler'],
+      categories: ['Niveau B1', 'Jeux', 'Francês'],
+    })
+  })
+
+  it('gera arquivos pequenos por letra com manifesto e hash', async () => {
+    const words = ['garçon', 'gateau', 'glace']
+    const ptFile = await fixtureGz(
+      `${words
+        .map(
+          (word) =>
+            `${JSON.stringify({
+              word,
+              lang_code: 'fr',
+              pos: 'noun',
+              senses: [{ glosses: [`palavra ${word}`] }],
+            })}\n`,
+        )
+        .join('')}${JSON.stringify({
         word: 'hello',
         lang_code: 'en',
         pos: 'noun',
-        translations: [{ lang: 'pt', word: 'olá' }],
+        senses: [{ glosses: ['olá'] }],
       })}\n`,
     )
     const frFile = await fixtureGz(
-      `${JSON.stringify({
-        word: 'garçon',
-        lang_code: 'fr',
-        pos: 'noun',
-        senses: [{ glosses: ['jeune garçon'], tags: ['familiar'] }],
-        sounds: [{ ipa: '/ɡaʁ.sɔ̃/' }],
-        forms: [{ form: 'garçons', tags: [] }],
-      })}\n`,
+      `${words
+        .map(
+          (word) =>
+            `${JSON.stringify({
+              word,
+              lang_code: 'fr',
+              pos: 'noun',
+              senses: [{ glosses: [`mot ${word}`], tags: ['familiar'] }],
+              sounds: [{ ipa: '/test/' }],
+            })}\n`,
+        )
+        .join('')}`,
     )
     const outDir = await mkdtemp(join(tmpdir(), 'phollin-out-'))
 
-    const result = await generateDictionary({ ptFile, frFile, outDir })
+    const result = await generateDictionary({ ptFile, frFile, outDir, chunkSize: 2 })
+    const manifest = await readJson(join(outDir, 'manifest.json'))
     const index = await readJson(join(outDir, 'index.json'))
-    const shard = await readJson(join(outDir, 'g.json'))
-    const slang = await readJson(join(outDir, 'slang.json'))
+    const first = await readFile(join(outDir, 'g-001.json'), 'utf8')
+    const files = await readdir(outDir)
 
-    expect(result.count).toBe(1)
+    expect(result.count).toBe(3)
     expect(index.letters).toEqual(['g'])
-    expect(shard[0]).toMatchObject({
+    expect(files).not.toContain('g.json')
+    expect(manifest.chunks.map((chunk) => chunk.file)).toEqual(['g-001.json', 'g-002.json'])
+    expect(manifest.chunks[0]).toMatchObject({ count: 2, sha256: sha256(first), bytes: Buffer.byteLength(first) })
+    expect(JSON.parse(first)[0]).toMatchObject({
       word: 'garçon',
       normalized: 'garcon',
-      translation: 'menino',
-      definition: 'jeune garçon',
-      ipa: '/ɡaʁ.sɔ̃/',
-      forms: ['garçons'],
+      translation: 'palavra garçon',
+      definition: 'mot garçon',
+      ipa: '/test/',
+      forms: [],
       tags: ['familiar'],
     })
-    expect(slang).toHaveLength(1)
-    expect(await readFile(join(outDir, 'index.json'), 'utf8')).toContain('CC BY-SA 4.0')
+    expect(result.bytes).toBeGreaterThan(0)
   })
 
   it('comprime registros e aguarda escrita assíncrona no stream', async () => {
-    const compact = compactRecord('fr', {
+    const compact = compactRecord('pt', {
       word: 'café',
       pos: 'noun',
       tags: ['masculine'],
@@ -121,12 +176,20 @@ describe('gerador Wiktionary', () => {
       sounds: [{ ipa: '/ka.fe/' }],
       forms: [{ form: 'cafés', tags: [] }],
       translations: [{ lang: 'de', word: 'Kaffee' }],
+      categories: ['Boissons'],
+      synonyms: ['expresso'],
+      antonyms: ['thé'],
+      etymology_texts: ['Du latin'],
       extra: 'descartado',
     })
 
     expect(compact).not.toHaveProperty('extra')
-    expect(compact.translations).toEqual([])
-    expect(compact.edition).toBe('fr')
+    expect(compact.translations).toEqual([{ lang: 'pt', word: 'boisson' }])
+    expect(compact.categories).toEqual(['Boissons'])
+    expect(compact.synonyms).toEqual(['expresso'])
+    expect(compact.antonyms).toEqual(['thé'])
+    expect(compact.etymologyTexts).toEqual(['Du latin'])
+    expect(compact.edition).toBe('pt')
 
     const file = await fixtureGz(`${JSON.stringify({ word: 'a', lang_code: 'fr' })}\n`)
     const seen = []
@@ -137,6 +200,20 @@ describe('gerador Wiktionary', () => {
 
     expect(seen).toEqual(['a'])
     expect(result).toEqual({ records: 1, skipped: 0 })
+  })
+
+  it('extrai traduções pt das glossas quando não há campo translations', () => {
+    const compact = compactRecord('pt', {
+      word: 'livre',
+      pos: 'adj',
+      senses: [{ glosses: ['livro, gratuito:', 'independente'] }],
+    })
+
+    expect(compact.translations).toEqual([
+      { lang: 'pt', word: 'livro' },
+      { lang: 'pt', word: 'gratuito' },
+      { lang: 'pt', word: 'independente' },
+    ])
   })
 
   it('processa JSONL comprimido e conta registros ignorados', async () => {

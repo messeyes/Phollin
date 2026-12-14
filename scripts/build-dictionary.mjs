@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,6 +13,7 @@ const PT_URL = 'https://kaikki.org/dictionary/downloads/pt/pt-extract.jsonl.gz'
 const FR_URL = 'https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz'
 const MAX_MEANINGS = 5
 const MAX_BYTES = 1_000_000_000
+const DEFAULT_CHUNK_SIZE = 2000
 
 const POS_MAP = {
   noun: 'NOUN',
@@ -54,18 +56,59 @@ function stringList(value) {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
 }
 
+function wordList(value) {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((item) => (typeof item === 'string' ? item : item?.word))
+    .filter((item) => typeof item === 'string' && item.trim())
+    .map((item) => item.trim())
+}
+
+function cleanGloss(value) {
+  return value.trim().replace(/:\s*$/, '').trim()
+}
+
+function glossTranslations(record) {
+  const words = []
+  for (const sense of record.senses ?? []) {
+    for (const gloss of stringList(sense.glosses)) {
+      for (const part of cleanGloss(gloss).split(/[,;]/)) {
+        const word = part.trim()
+        if (word) words.push(word)
+      }
+    }
+  }
+  return [...new Set(words)].slice(0, MAX_MEANINGS)
+}
+
+function cefrLevel(tags, categories) {
+  const direct = tags.find((tag) => /^(A1|A2|B1|B2|C1|C2)$/i.test(tag))
+  if (direct) return direct.toUpperCase()
+  for (const category of categories) {
+    const match = category.match(/\b([A-C][12])\b/i)
+    if (match) return match[1].toUpperCase()
+  }
+  return undefined
+}
+
 export function compactRecord(edition, record) {
+  const explicit = edition === 'pt'
+    ? (record.translations ?? [])
+        .filter((item) => item?.lang === 'pt' && typeof item.word === 'string' && item.word.trim())
+        .map((item) => item.word.trim())
+    : []
+  const translations = [...new Set([...explicit, ...glossTranslations(record)])].slice(
+    0,
+    MAX_MEANINGS,
+  )
+
   return {
     edition,
     word: record.word,
     pos: record.pos,
     tags: stringList(record.tags),
-    translations:
-      edition === 'pt'
-        ? (record.translations ?? [])
-            .filter((item) => item?.lang === 'pt' && typeof item.word === 'string')
-            .map((item) => ({ lang: 'pt', word: item.word }))
-        : [],
+    categories: stringList(record.categories),
+    translations: edition === 'pt' ? translations.map((word) => ({ lang: 'pt', word })) : [],
     senses: (record.senses ?? []).map((sense) => ({
       glosses: stringList(sense.glosses),
       tags: stringList(sense.tags),
@@ -86,6 +129,9 @@ export function compactRecord(edition, record) {
         tags: stringList(form.tags),
       }))
       .filter((form) => form.form),
+    synonyms: wordList(record.synonyms),
+    antonyms: wordList(record.antonyms),
+    etymologyTexts: stringList(record.etymology_texts),
   }
 }
 
@@ -100,13 +146,6 @@ function allTags(record) {
   return [...new Set(tags)]
 }
 
-export function extractTranslation(record) {
-  const found = (record.translations ?? []).find(
-    (item) => item?.lang === 'pt' && typeof item.word === 'string' && item.word.trim(),
-  )
-  return found?.word.trim() || undefined
-}
-
 export function extractFrenchData(record) {
   const meanings = []
   let example
@@ -114,7 +153,7 @@ export function extractFrenchData(record) {
 
   for (const sense of record.senses ?? []) {
     for (const gloss of sense.glosses ?? []) {
-      if (typeof gloss === 'string' && gloss.trim()) meanings.push(gloss.trim())
+      if (typeof gloss === 'string' && gloss.trim()) meanings.push(cleanGloss(gloss))
     }
     if (!example) {
       for (const item of sense.examples ?? []) {
@@ -130,6 +169,7 @@ export function extractFrenchData(record) {
 
   const ipa = (record.sounds ?? []).find((sound) => typeof sound?.ipa === 'string')?.ipa
   const tags = allTags(record)
+  const categories = stringList(record.categories)
   const gender = tags.find((tag) => tag === 'masculine' || tag === 'feminine')
   const forms = (record.forms ?? [])
     .map((form) => (typeof form?.form === 'string' ? form.form.trim() : ''))
@@ -142,7 +182,12 @@ export function extractFrenchData(record) {
     ipa: ipa || undefined,
     gender,
     tags,
+    categories,
+    level: cefrLevel(tags, categories),
     forms: [...new Set(forms)],
+    synonyms: wordList(record.synonyms),
+    antonyms: wordList(record.antonyms),
+    etymology: stringList(record.etymology_texts),
   }
 }
 
@@ -153,28 +198,39 @@ export function buildEntry(records) {
   if (!source) return null
 
   const frData = french ? extractFrenchData(french) : null
-  const ptData = portuguese ? extractFrenchData(portuguese) : null
-  const translation = portuguese ? extractTranslation(portuguese) : undefined
-  const meanings = frData?.meanings.length ? frData.meanings : (ptData?.meanings ?? [])
+  const ptCompact = portuguese ? compactRecord('pt', portuguese) : null
+  const ptData = portuguese ? extractFrenchData(ptCompact) : null
+  const translations = (ptCompact?.translations ?? []).map((item) => item.word)
+  const translation = translations[0]
+  const meanings = frData?.meanings ?? []
 
   if (!translation && meanings.length === 0) return null
 
   const word = (source.word ?? '').trim()
   if (!word) return null
 
+  const normalized = normalizeWord(word)
+  const partOfSpeech = mapPos(source.pos)
   const tags = [...new Set([...(frData?.tags ?? []), ...(ptData?.tags ?? [])])]
+  const categories = [...new Set([...(frData?.categories ?? []), ...(ptData?.categories ?? [])])]
   const forms = [...new Set([...(frData?.forms ?? []), ...(ptData?.forms ?? [])])]
+  const synonyms = [...new Set([...(frData?.synonyms ?? []), ...(ptData?.synonyms ?? [])])]
+  const antonyms = [...new Set([...(frData?.antonyms ?? []), ...(ptData?.antonyms ?? [])])]
+  const etymology = [...new Set([...(frData?.etymology ?? []), ...(ptData?.etymology ?? [])])]
   const ipa = frData?.ipa ?? ptData?.ipa
   const gender = frData?.gender ?? ptData?.gender
+  const level = frData?.level ?? ptData?.level
 
   return {
+    id: `wikt:${normalized}:${partOfSpeech}`,
     word,
-    normalized: normalizeWord(word),
-    partOfSpeech: mapPos(source.pos),
+    normalized,
+    partOfSpeech,
     ...(gender ? { gender } : {}),
     ...(ipa ? { ipa } : {}),
     ...(translation ? { translation } : {}),
-    ...(frData?.meanings.length ? { definition: frData.meanings[0] } : {}),
+    translations,
+    ...(meanings.length ? { definition: meanings[0] } : {}),
     meanings,
     ...(frData?.example ? { example: frData.example } : {}),
     ...(frData?.exampleTranslation
@@ -182,6 +238,11 @@ export function buildEntry(records) {
       : {}),
     tags,
     forms,
+    ...(level ? { level } : {}),
+    ...(categories.length ? { categories } : {}),
+    ...(synonyms.length ? { synonyms } : {}),
+    ...(antonyms.length ? { antonyms } : {}),
+    ...(etymology.length ? { etymology } : {}),
   }
 }
 
@@ -204,11 +265,13 @@ export async function processJsonl(file, onRecord) {
   return { records, skipped }
 }
 
-export async function generateDictionary({ ptFile, frFile, outDir }) {
+export async function generateDictionary({ ptFile, frFile, outDir, chunkSize = DEFAULT_CHUNK_SIZE }) {
   const tmpDir = await mkdtemp(join(tmpdir(), 'phollin-dictionary-'))
   const letters = new Set()
   const batches = new Map()
   const slang = []
+  const chunks = []
+  const generatedAt = new Date().toISOString()
   let count = 0
 
   const addRecord = (edition) => async (record) => {
@@ -236,6 +299,10 @@ export async function generateDictionary({ ptFile, frFile, outDir }) {
     batches.clear()
 
     await mkdir(outDir, { recursive: true })
+    for (const file of await readdir(outDir)) {
+      if (file.endsWith('.json')) await unlink(join(outDir, file))
+    }
+
     const sortedLetters = [...letters].sort((left, right) => {
       if (left === '#') return 1
       if (right === '#') return -1
@@ -263,7 +330,21 @@ export async function generateDictionary({ ptFile, frFile, outDir }) {
         .filter((entry) => entry !== null)
         .sort((left, right) => left.normalized.localeCompare(right.normalized, 'fr'))
 
-      await writeFile(join(outDir, `${letter}.json`), `${JSON.stringify(entries)}\n`)
+      let part = 0
+      for (let start = 0; start < entries.length; start += chunkSize) {
+        const slice = entries.slice(start, start + chunkSize)
+        part += 1
+        const name = `${letter}-${String(part).padStart(3, '0')}.json`
+        const content = `${JSON.stringify(slice)}\n`
+        await writeFile(join(outDir, name), content)
+        chunks.push({
+          file: name,
+          count: slice.length,
+          bytes: Buffer.byteLength(content),
+          sha256: createHash('sha256').update(content).digest('hex'),
+        })
+      }
+
       count += entries.length
       for (const entry of entries) {
         if (entry.tags.some((tag) => tag === 'familiar' || tag === 'argot')) {
@@ -273,18 +354,20 @@ export async function generateDictionary({ ptFile, frFile, outDir }) {
       await unlink(file)
     }
 
-    await writeFile(
-      join(outDir, 'index.json'),
-      `${JSON.stringify({
-        generatedAt: new Date().toISOString(),
-        source: 'Wiktionary via kaikki.org',
-        license: 'CC BY-SA 4.0',
-        letters: sortedLetters,
-        count,
-        slangCount: slang.length,
-      })}\n`,
-    )
+    const metadata = {
+      generatedAt,
+      source: 'Wiktionary via kaikki.org',
+      license: 'CC BY-SA 4.0',
+      letters: sortedLetters,
+      count,
+      slangCount: slang.length,
+    }
+    await writeFile(join(outDir, 'index.json'), `${JSON.stringify(metadata)}\n`)
     await writeFile(join(outDir, 'slang.json'), `${JSON.stringify(slang)}\n`)
+    await writeFile(
+      join(outDir, 'manifest.json'),
+      `${JSON.stringify({ ...metadata, version: generatedAt, chunks })}\n`,
+    )
 
     const files = await readdir(outDir)
     let bytes = 0
@@ -292,7 +375,7 @@ export async function generateDictionary({ ptFile, frFile, outDir }) {
       bytes += (await stat(join(outDir, file))).size
     }
 
-    return { count, slangCount: slang.length, letters: sortedLetters, bytes }
+    return { count, slangCount: slang.length, letters: sortedLetters, chunks: chunks.length, bytes }
   } finally {
     await rm(tmpDir, { recursive: true, force: true })
   }
