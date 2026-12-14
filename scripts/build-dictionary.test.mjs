@@ -61,7 +61,6 @@ describe('gerador Wiktionary', () => {
       partOfSpeech: 'INTJ',
       translation: 'olá',
       translations: ['olá', 'saudação'],
-      definition: 'salutation',
       meanings: ['salutation', 'formule de politesse'],
       ipa: '/bɔ̃.ʒuʁ/',
       example: 'Bonjour à tous.',
@@ -97,7 +96,6 @@ describe('gerador Wiktionary', () => {
       id: 'wikt:peluche:NOUN',
       translation: 'peluche',
       translations: ['peluche', 'pelúcia', 'brinquedo de pelúcia'],
-      definition: 'jouet en tissu',
       meanings: ['jouet en tissu'],
       level: 'B1',
       gender: 'masculine',
@@ -111,10 +109,23 @@ describe('gerador Wiktionary', () => {
   it('limita campos opcionais para manter a base abaixo de 1 GB', () => {
     const entry = buildEntry([
       {
+        edition: 'pt',
+        word: 'mot',
+        pos: 'noun',
+        senses: [{ glosses: ['um, dois, três, quatro, cinco'] }],
+      },
+      {
         edition: 'fr',
         word: 'mot',
         pos: 'noun',
-        senses: [{ glosses: ['mot'] }],
+        senses: [
+          {
+            glosses: Array.from({ length: 8 }, (_, index) => `sens ${index}`),
+            examples: [
+              { text: 'x'.repeat(300), translation: 'y'.repeat(300) },
+            ],
+          },
+        ],
         tags: Array.from({ length: 40 }, (_, index) => `tag-${index}`),
         categories: Array.from({ length: 12 }, (_, index) => `Catégorie ${index}`),
         synonyms: Array.from({ length: 15 }, (_, index) => `syn-${index}`),
@@ -124,6 +135,11 @@ describe('gerador Wiktionary', () => {
       },
     ])
 
+    expect(entry.definition).toBeUndefined()
+    expect(entry.translations).toHaveLength(3)
+    expect(entry.meanings).toHaveLength(4)
+    expect(entry.example.length).toBeLessThanOrEqual(200)
+    expect(entry.exampleTranslation.length).toBeLessThanOrEqual(160)
     expect(entry.categories).toHaveLength(3)
     expect(entry.synonyms).toHaveLength(4)
     expect(entry.antonyms).toHaveLength(4)
@@ -184,7 +200,7 @@ describe('gerador Wiktionary', () => {
       word: 'garçon',
       normalized: 'garcon',
       translation: 'palavra garçon',
-      definition: 'mot garçon',
+      meanings: ['mot garçon'],
       ipa: '/test/',
       forms: [],
       tags: ['familiar'],

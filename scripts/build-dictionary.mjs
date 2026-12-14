@@ -11,7 +11,10 @@ import { createGunzip, gzipSync } from 'node:zlib'
 
 const PT_URL = 'https://kaikki.org/dictionary/downloads/pt/pt-extract.jsonl.gz'
 const FR_URL = 'https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz'
-const MAX_MEANINGS = 5
+const MAX_MEANINGS = 4
+const MAX_TRANSLATIONS = 3
+const MAX_EXAMPLE_CHARS = 200
+const MAX_EXAMPLE_TRANSLATION_CHARS = 160
 const MAX_BYTES = 1_000_000_000
 const DEFAULT_CHUNK_SIZE = 2000
 const MAX_TAGS = 12
@@ -116,7 +119,7 @@ function glossTranslations(record) {
       }
     }
   }
-  return [...new Set(words)].slice(0, MAX_MEANINGS)
+  return [...new Set(words)].slice(0, MAX_TRANSLATIONS)
 }
 
 function cefrLevel(tags, categories) {
@@ -137,7 +140,7 @@ export function compactRecord(edition, record) {
     : []
   const translations = [...new Set([...explicit, ...glossTranslations(record)])].slice(
     0,
-    MAX_MEANINGS,
+    MAX_TRANSLATIONS,
   )
 
   return {
@@ -196,9 +199,11 @@ export function extractFrenchData(record) {
     if (!example) {
       for (const item of sense.examples ?? []) {
         if (typeof item?.text === 'string' && item.text.trim()) {
-          example = item.text.trim()
+          example = item.text.trim().slice(0, MAX_EXAMPLE_CHARS)
           exampleTranslation =
-            typeof item.translation === 'string' ? item.translation.trim() : undefined
+            typeof item.translation === 'string'
+              ? item.translation.trim().slice(0, MAX_EXAMPLE_TRANSLATION_CHARS)
+              : undefined
           break
         }
       }
@@ -283,7 +288,6 @@ export function buildEntry(records) {
     ...(ipa ? { ipa } : {}),
     ...(translation ? { translation } : {}),
     translations,
-    ...(meanings.length ? { definition: meanings[0] } : {}),
     meanings,
     ...(frData?.example ? { example: frData.example } : {}),
     ...(frData?.exampleTranslation
