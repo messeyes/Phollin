@@ -1,0 +1,167 @@
+import { useEffect, useMemo, useState } from 'react'
+import { CalendarDays, Flame, Languages, Repeat, Trophy } from 'lucide-react'
+import { loadReviewEvents } from '../data/review-events'
+import { useLibrary } from '../data/useLibrary'
+import { useProgress } from '../data/useProgress'
+import { parseLocalDate, toLocalDate, todayLocal } from '../domain/dates'
+import type { ReviewEvent } from '../domain/review'
+import { PERSONAL_LEVEL, type Level } from '../domain/vocabulary'
+import { messages } from '../i18n'
+import {
+  buildSessions,
+  currentStreak,
+  longestStreak,
+  reviewsByDay,
+} from '../overview/overview'
+import { levelProgress } from '../planner/planner'
+import { usePlanner } from '../planner/usePlanner'
+
+function levelLabel(level: Level): string {
+  return level === PERSONAL_LEVEL ? messages.dictionary.personalLevel : level
+}
+
+function formatDate(value: string): string {
+  return parseLocalDate(value).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+export function ProfileScreen() {
+  const library = useLibrary()
+  const { progress, ready } = useProgress()
+  const planner = usePlanner()
+  const [events, setEvents] = useState<ReviewEvent[] | null>(null)
+
+  useEffect(() => {
+    let active = true
+    loadReviewEvents().then((loaded) => {
+      if (active) setEvents(loaded)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const today = todayLocal()
+  const counts = useMemo(() => reviewsByDay(events ?? []), [events])
+  const sessions = useMemo(() => buildSessions(events ?? []), [events])
+  const levels = useMemo(
+    () => levelProgress(library.vocabulary, progress).filter((entry) => entry.total > 0),
+    [library.vocabulary, progress],
+  )
+  const studiedLevel = levels.find((entry) => entry.started > 0)?.level ?? 'A1'
+  const firstName =
+    events && events.length > 0
+      ? toLocalDate(new Date(events[0].at))
+      : planner.days[0]?.date
+  const streak = currentStreak(counts, today)
+  const best = longestStreak(counts)
+
+  if (!library.ready || !ready || !planner.ready || events === null) {
+    return (
+      <section className="page">
+        <header className="page-header">
+          <h1>{messages.pages.profile.title}</h1>
+          <p>{messages.pages.profile.description}</p>
+        </header>
+        <p className="panel empty-note">{messages.profile.loading}</p>
+      </section>
+    )
+  }
+
+  const stats = [
+    {
+      icon: Languages,
+      value: studiedLevel,
+      label: messages.profile.level,
+    },
+    {
+      icon: CalendarDays,
+      value: firstName ? formatDate(firstName) : '—',
+      label: messages.profile.started,
+    },
+    {
+      icon: Repeat,
+      value: progress.size,
+      label: messages.profile.words,
+    },
+    {
+      icon: Trophy,
+      value: events.length,
+      label: messages.profile.reviews,
+    },
+    {
+      icon: Flame,
+      value: `${streak} · ${best}`,
+      label: messages.profile.streak,
+    },
+  ]
+
+  return (
+    <section className="page">
+      <header className="page-header">
+        <h1>{messages.pages.profile.title}</h1>
+        <p>{messages.pages.profile.description}</p>
+      </header>
+
+      <section className="panel profile-hero">
+        <span className="profile-monogram" aria-hidden="true">
+          FR
+        </span>
+        <div>
+          <h2>{messages.profile.heroTitle}</h2>
+          <p>{messages.profile.heroHint}</p>
+        </div>
+      </section>
+
+      <div className="profile-stats">
+        {stats.map(({ icon: Icon, value, label }) => (
+          <div key={label} className="panel profile-stat">
+            <Icon size={18} aria-hidden="true" />
+            <strong>{value}</strong>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>{messages.profile.levelsTitle}</h2>
+            <p>{messages.profile.levelsHint}</p>
+          </div>
+        </div>
+        <div className="level-list">
+          {levels.map((entry) => (
+            <div className="level-row" key={entry.level}>
+              <span className="level-name">{levelLabel(entry.level)}</span>
+              <span className="level-bar">
+                <span className="level-fill" style={{ width: `${entry.percent}%` }} />
+              </span>
+              <span className="level-count">
+                {messages.planner.levelCount(entry.started, entry.total)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="profile-totals">
+        <div className="panel">
+          <strong>{sessions.length}</strong>
+          <span>{messages.profile.sessions}</span>
+        </div>
+        <div className="panel">
+          <strong>{planner.days.length}</strong>
+          <span>{messages.profile.studyDays}</span>
+        </div>
+        <div className="panel">
+          <strong>{library.favorites.size}</strong>
+          <span>{messages.profile.favorites}</span>
+        </div>
+      </div>
+    </section>
+  )
+}

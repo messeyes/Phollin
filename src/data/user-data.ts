@@ -1,0 +1,308 @@
+import type { Deck } from '../domain/deck'
+import type { ReviewEvent, ReviewProgress } from '../domain/review'
+import type { VocabularyItem } from '../domain/vocabulary'
+import {
+  ALL_LEVELS,
+  PARTS_OF_SPEECH,
+  REGISTERS,
+  type Register,
+} from '../domain/vocabulary'
+import type { StudyDay } from '../planner/planner'
+import { db } from './db'
+import { parseProgressExport } from './progress-transfer'
+
+export const USER_DATA_VERSION = 1
+
+interface SettingRow {
+  key: string
+  value: unknown
+}
+
+export interface UserData {
+  progress: ReviewProgress[]
+  customWords: VocabularyItem[]
+  favorites: string[]
+  settings: SettingRow[]
+  studyDays: StudyDay[]
+  decks: Deck[]
+  reviewEvents: ReviewEvent[]
+}
+
+export type UserDataImportResult =
+  | { ok: true; data: UserData }
+  | { ok: false }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString)
+}
+
+function isOptionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === 'string'
+}
+
+function isValidDate(value: unknown): value is string {
+  return typeof value === 'string' && !Number.isNaN(new Date(value).getTime())
+}
+
+function parseVocabularyItem(value: unknown): VocabularyItem | null {
+  if (!isRecord(value)) return null
+
+  const {
+    id,
+    lemma,
+    partOfSpeech,
+    translations,
+    register,
+    level,
+    theme,
+    source,
+    article,
+    gender,
+    ipa,
+    example,
+    exampleTranslation,
+    region,
+  } = value
+
+  if (typeof id !== 'string' || id.length === 0) return null
+  if (typeof lemma !== 'string' || lemma.trim() === '') return null
+  if (value.language !== 'fr') return null
+  if (!PARTS_OF_SPEECH.includes(partOfSpeech as never)) return null
+  if (!isStringArray(translations) || translations.length === 0) return null
+  if (translations.some((translation) => translation.trim() === '')) return null
+  if (!REGISTERS.includes(register as Register)) return null
+  if (!ALL_LEVELS.includes(level as never)) return null
+  if (typeof theme !== 'string' || theme.trim() === '') return null
+  if (typeof source !== 'string' || source.trim() === '') return null
+  if (!isOptionalString(article) || !isOptionalString(ipa)) return null
+  if (!isOptionalString(example) || !isOptionalString(exampleTranslation)) return null
+  if (!isOptionalString(region)) return null
+  if (gender !== undefined && gender !== 'masculine' && gender !== 'feminine') {
+    return null
+  }
+
+  return {
+    id,
+    language: 'fr',
+    lemma,
+    partOfSpeech: partOfSpeech as VocabularyItem['partOfSpeech'],
+    article,
+    gender: gender as VocabularyItem['gender'],
+    ipa,
+    translations,
+    example,
+    exampleTranslation,
+    register: register as Register,
+    region,
+    level: level as VocabularyItem['level'],
+    theme,
+    source,
+  }
+}
+
+function parseDeck(value: unknown): Deck | null {
+  if (!isRecord(value)) return null
+
+  const { id, name, description, kind, theme, wordIds } = value
+
+  if (typeof id !== 'string' || id.length === 0) return null
+  if (typeof name !== 'string' || name.trim() === '') return null
+  if (typeof description !== 'string') return null
+  if (kind !== 'platform' && kind !== 'personal') return null
+  if (!isOptionalString(theme)) return null
+  if (!isStringArray(wordIds)) return null
+
+  return { id, name, description, kind, theme, wordIds }
+}
+
+function parseStudyDay(value: unknown): StudyDay | null {
+  if (!isRecord(value)) return null
+
+  const { date, cards, goal } = value
+
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
+  if (!Number.isInteger(cards) || (cards as number) < 0) return null
+  if (!Number.isInteger(goal) || (goal as number) < 0) return null
+
+  return { date, cards: cards as number, goal: goal as number }
+}
+
+function parseSetting(value: unknown): SettingRow | null {
+  if (!isRecord(value) || typeof value.key !== 'string') return null
+  return { key: value.key, value: value.value }
+}
+
+function parseReviewEvent(value: unknown): ReviewEvent | null {
+  if (!isRecord(value)) return null
+
+  const { id, wordId, rating, at } = value
+
+  if (typeof wordId !== 'string' || wordId.length === 0) return null
+  if (rating !== 'again' && rating !== 'hard' && rating !== 'good' && rating !== 'easy') {
+    return null
+  }
+  if (!isValidDate(at)) return null
+  if (id !== undefined && (!Number.isInteger(id) || (id as number) < 1)) return null
+
+  return { id: id as number | undefined, wordId, rating, at }
+}
+
+function parseList<T>(
+  value: unknown,
+  parse: (entry: unknown) => T | null,
+  uniqueKey?: (entry: T) => string,
+): T[] | null {
+  if (!Array.isArray(value)) return null
+
+  const result: T[] = []
+  const seen = new Set<string>()
+
+  for (const raw of value) {
+    const entry = parse(raw)
+    if (!entry) return null
+
+    if (uniqueKey) {
+      const key = uniqueKey(entry)
+      if (seen.has(key)) return null
+      seen.add(key)
+    }
+
+    result.push(entry)
+  }
+
+  return result
+}
+
+export async function serializeUserData(now: Date = new Date()): Promise<string> {
+  const [progress, customWords, favorites, settings, studyDays, decks, reviewEvents] =
+    await Promise.all([
+      db.progress.toArray(),
+      db.customWords.toArray(),
+      db.favorites.toArray(),
+      db.settings.toArray(),
+      db.studyDays.toArray(),
+      db.decks.toArray(),
+      db.reviewEvents.toArray(),
+    ])
+
+  return JSON.stringify(
+    {
+      version: USER_DATA_VERSION,
+      exportedAt: now.toISOString(),
+      progress,
+      customWords,
+      favorites: favorites.map((favorite) => favorite.id),
+      settings,
+      studyDays,
+      decks,
+      reviewEvents,
+    },
+    null,
+    2,
+  )
+}
+
+export function parseUserData(text: string): UserDataImportResult {
+  let raw: unknown
+
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return { ok: false }
+  }
+
+  if (!isRecord(raw) || raw.version !== USER_DATA_VERSION) {
+    return { ok: false }
+  }
+
+  const progressResult = parseProgressExport(
+    JSON.stringify({ version: 1, progress: raw.progress }),
+  )
+  if (!progressResult.ok) return { ok: false }
+
+  const customWords = parseList(
+    raw.customWords,
+    parseVocabularyItem,
+    (item) => item.id,
+  )
+  const favorites = isStringArray(raw.favorites) ? raw.favorites : null
+  const settings = parseList(raw.settings, parseSetting, (setting) => setting.key)
+  const studyDays = parseList(raw.studyDays, parseStudyDay, (day) => day.date)
+  const decks = parseList(raw.decks, parseDeck, (deck) => deck.id)
+  const reviewEvents = parseList(raw.reviewEvents, parseReviewEvent)
+
+  if (
+    !customWords ||
+    !favorites ||
+    !settings ||
+    !studyDays ||
+    !decks ||
+    !reviewEvents
+  ) {
+    return { ok: false }
+  }
+
+  if (new Set(favorites).size !== favorites.length) return { ok: false }
+
+  return {
+    ok: true,
+    data: {
+      progress: progressResult.progress,
+      customWords,
+      favorites,
+      settings,
+      studyDays,
+      decks,
+      reviewEvents,
+    },
+  }
+}
+
+export async function importUserData(text: string): Promise<UserDataImportResult> {
+  const result = parseUserData(text)
+  if (!result.ok) return result
+
+  const { data } = result
+
+  await db.transaction(
+    'rw',
+    [
+      db.progress,
+      db.customWords,
+      db.favorites,
+      db.settings,
+      db.studyDays,
+      db.decks,
+      db.reviewEvents,
+    ],
+    async () => {
+      await Promise.all([
+        db.progress.clear(),
+        db.customWords.clear(),
+        db.favorites.clear(),
+        db.settings.clear(),
+        db.studyDays.clear(),
+        db.decks.clear(),
+        db.reviewEvents.clear(),
+      ])
+
+      await db.progress.bulkPut(data.progress)
+      await db.customWords.bulkPut(data.customWords)
+      await db.favorites.bulkPut(data.favorites.map((id) => ({ id })))
+      await db.settings.bulkPut(data.settings)
+      await db.studyDays.bulkPut(data.studyDays)
+      await db.decks.bulkPut(data.decks)
+      await db.reviewEvents.bulkPut(data.reviewEvents)
+    },
+  )
+
+  return result
+}
