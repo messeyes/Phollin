@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
+  <rect width="512" height="512" fill="#F4E3E9"/>
+  <g transform="translate(51.2 51.2) scale(0.8)">
+  <g stroke="#51433F" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <!-- asas -->
+    <ellipse cx="292" cy="124" rx="38" ry="66" transform="rotate(28 292 124)" fill="#EDE9F5"/>
+    <ellipse cx="358" cy="142" rx="30" ry="52" transform="rotate(55 358 142)" fill="#FAF8F5"/>
+    <!-- antenas -->
+    <path d="M168 128 Q160 82 122 76 M208 128 Q214 84 246 68" fill="none"/>
+    <circle cx="122" cy="76" r="11" fill="#51433F"/>
+    <circle cx="246" cy="68" r="11" fill="#51433F"/>
+    <!-- P: corpo da abelha -->
+    <path id="p" d="M144 164 Q144 128 180 128 H278 C360 128 402 176 402 240 C402 306 358 350 278 350 H232 V406 Q232 440 188 454 Q144 440 144 406 Z" fill="#F6EED9"/>
+  </g>
+  <clipPath id="corpo"><path d="M144 164 Q144 128 180 128 H278 C360 128 402 176 402 240 C402 306 358 350 278 350 H232 V406 Q232 440 188 454 Q144 440 144 406 Z"/></clipPath>
+  <g clip-path="url(#corpo)" fill="#51433F">
+    <rect x="260" y="100" width="34" height="270"/>
+    <rect x="326" y="100" width="34" height="270"/>
+    <rect x="130" y="366" width="120" height="28"/>
+    <rect x="130" y="414" width="120" height="50"/>
+  </g>
+  <path d="M144 164 Q144 128 180 128 H278 C360 128 402 176 402 240 C402 306 358 350 278 350 H232 V406 Q232 440 188 454 Q144 440 144 406 Z" fill="none" stroke="#51433F" stroke-width="12" stroke-linejoin="round"/>
+  <!-- miolo do P e olho -->
+  <circle cx="240" cy="238" r="34" fill="#F4E3E9" stroke="#51433F" stroke-width="12"/>
+  <circle cx="178" cy="184" r="13" fill="#51433F"/>
+
+  </g>
+</svg>
