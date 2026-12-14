@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
 import { createCustomWord } from '../data/custom-vocabulary'
-import { recordStudyActivity } from '../data/planner-store'
 import { useLibrary } from '../data/useLibrary'
-import { useProgress } from '../data/useProgress'
 import { EMPTY_FILTERS, filterVocabulary, type VocabularyFilters } from '../dictionary/filter'
 import { analyzeFrenchText, type TextAnalysis } from '../dictionary/text-analysis'
-import { todayLocal } from '../domain/dates'
 import {
   ALL_LEVELS,
   PERSONAL_LEVEL,
@@ -13,13 +11,8 @@ import {
   type VocabularyItem,
 } from '../domain/vocabulary'
 import { messages } from '../i18n'
-import {
-  buildSelectionSession,
-  frenchText,
-  type SessionCard,
-} from '../study/session'
-import { StudySession } from '../study/StudySession'
-import { useFrenchVoice } from '../study/useFrenchVoice'
+import { VocabularyList } from './VocabularyList'
+import { WordStudy } from './WordStudy'
 
 function levelLabel(level: Level): string {
   return level === PERSONAL_LEVEL ? messages.dictionary.personalLevel : level
@@ -36,11 +29,18 @@ interface SearchTabProps {
   onStudy: (words: readonly VocabularyItem[]) => void
 }
 
-function SearchTab({ vocabulary, favorites, onToggleFavorite, onStudy }: SearchTabProps) {
+function SearchTab({
+  vocabulary,
+  favorites,
+  onToggleFavorite,
+  onStudy,
+}: SearchTabProps) {
   const [filters, setFilters] = useState<VocabularyFilters>(EMPTY_FILTERS)
-
   const themes = useMemo(
-    () => [...new Set(vocabulary.map((item) => item.theme))].sort((left, right) => left.localeCompare(right, 'pt')),
+    () =>
+      [...new Set(vocabulary.map((item) => item.theme))].sort((left, right) =>
+        left.localeCompare(right, 'pt'),
+      ),
     [vocabulary],
   )
   const filtered = useMemo(
@@ -50,17 +50,19 @@ function SearchTab({ vocabulary, favorites, onToggleFavorite, onStudy }: SearchT
 
   return (
     <>
-      <div className="dictionary-controls">
-        <input
-          className="search-input"
-          type="search"
-          value={filters.query}
-          onChange={(event) => setFilters({ ...filters, query: event.target.value })}
-          placeholder={messages.dictionary.search.placeholder}
-          aria-label={messages.dictionary.search.placeholder}
-        />
+      <section className="panel vocab-toolbar">
+        <label className="search-field">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            value={filters.query}
+            onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+            placeholder={messages.dictionary.search.placeholder}
+            aria-label={messages.dictionary.search.placeholder}
+          />
+        </label>
 
-        <div className="filters">
+        <div className="vocab-filters">
           <label className="filter-field">
             {messages.dictionary.search.level}
             <select
@@ -92,67 +94,38 @@ function SearchTab({ vocabulary, favorites, onToggleFavorite, onStudy }: SearchT
               ))}
             </select>
           </label>
+
+          <label className="toggle-pill">
+            <input
+              type="checkbox"
+              checked={filters.favoritesOnly}
+              onChange={(event) =>
+                setFilters({ ...filters, favoritesOnly: event.target.checked })
+              }
+            />
+            {messages.dictionary.search.favoritesOnly}
+          </label>
         </div>
 
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={filters.favoritesOnly}
-            onChange={(event) =>
-              setFilters({ ...filters, favoritesOnly: event.target.checked })
-            }
-          />
-          {messages.dictionary.search.favoritesOnly}
-        </label>
-      </div>
+        <div className="vocab-results">
+          <span>{messages.dictionary.search.results(filtered.length)}</span>
+          {filtered.length > 0 ? (
+            <button className="primary" onClick={() => onStudy(filtered)}>
+              {messages.dictionary.search.studySelection(filtered.length)}
+            </button>
+          ) : null}
+        </div>
+      </section>
 
-      <p className="muted small">{messages.dictionary.search.results(filtered.length)}</p>
-
-      {filtered.length > 0 ? (
-        <button className="primary" onClick={() => onStudy(filtered)}>
-          {messages.dictionary.search.studySelection(filtered.length)}
-        </button>
+      {filtered.length === 0 ? (
+        <p className="panel empty-note">{messages.dictionary.search.empty}</p>
       ) : (
-        <p className="done">{messages.dictionary.search.empty}</p>
+        <VocabularyList
+          items={filtered}
+          favorites={favorites}
+          onToggleFavorite={onToggleFavorite}
+        />
       )}
-
-      <ul className="word-list">
-        {filtered.map((item) => {
-          const favorite = favorites.has(item.id)
-
-          return (
-            <li key={item.id} className="word-item">
-              <div className="word-main">
-                <div className="word-title">
-                  {frenchText(item)}
-                  {item.ipa ? <span className="ipa"> {item.ipa}</span> : null}
-                </div>
-                <div className="word-translation">
-                  {item.translations.join(', ')}
-                </div>
-                <div className="word-meta">
-                  <span className="badge">{levelLabel(item.level)}</span>
-                  <span>{themeLabel(item.theme)}</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className={`star${favorite ? ' active' : ''}`}
-                onClick={() => onToggleFavorite(item.id)}
-                aria-label={
-                  favorite
-                    ? messages.dictionary.favoriteRemove
-                    : messages.dictionary.favoriteAdd
-                }
-                aria-pressed={favorite}
-              >
-                {favorite ? '★' : '☆'}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
     </>
   )
 }
@@ -179,9 +152,7 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
 
     const result = analyzeFrenchText(text, vocabulary)
     setAnalysis(result)
-    setTranslations(
-      Object.fromEntries(result.unknown.map((word) => [word, ''])),
-    )
+    setTranslations(Object.fromEntries(result.unknown.map((word) => [word, ''])))
     setConfirming(false)
     setStatus('')
     setError('')
@@ -225,7 +196,7 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
   }
 
   return (
-    <>
+    <section className="panel text-panel">
       <label className="filter-field">
         {messages.dictionary.text.placeholder}
         <textarea
@@ -235,11 +206,14 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
         />
       </label>
 
-      <button className="primary" onClick={analyze}>
-        {messages.dictionary.text.analyze}
-      </button>
+      <div className="vocab-results">
+        <span>{messages.dictionary.text.unknownHint}</span>
+        <button className="primary" onClick={analyze}>
+          {messages.dictionary.text.analyze}
+        </button>
+      </div>
 
-      {status ? <p className="status-ok">{status}</p> : null}
+      {status ? <p className="vocab-status">{status}</p> : null}
       {error ? (
         <p className="status-error" role="alert">
           {error}
@@ -248,17 +222,18 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
 
       {analysis ? (
         <>
-          <p className="muted small">
-            {messages.dictionary.text.known(analysis.known.length)} ·{' '}
-            {messages.dictionary.text.ignored(analysis.ignoredCount)}
+          <p className="vocab-results">
+            <span>
+              {messages.dictionary.text.known(analysis.known.length)} ·{' '}
+              {messages.dictionary.text.ignored(analysis.ignoredCount)}
+            </span>
           </p>
 
           {analysis.unknown.length === 0 ? (
-            <p className="done">{messages.dictionary.text.nothingNew}</p>
+            <p className="empty-note">{messages.dictionary.text.nothingNew}</p>
           ) : (
             <>
               <h2>{messages.dictionary.text.unknownTitle}</h2>
-              <p className="muted small">{messages.dictionary.text.unknownHint}</p>
 
               <ul className="unknown-list">
                 {analysis.unknown.map((word) => (
@@ -302,30 +277,32 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
           )}
         </>
       ) : null}
-    </>
+    </section>
   )
 }
 
 export function DictionaryScreen() {
   const library = useLibrary()
-  const { ready, record } = useProgress()
-  const voice = useFrenchVoice()
   const [tab, setTab] = useState<'search' | 'text'>('search')
-  const [running, setRunning] = useState<SessionCard[] | null>(null)
+  const [running, setRunning] = useState<readonly VocabularyItem[] | null>(null)
   const [finished, setFinished] = useState<number | null>(null)
 
-  if (!library.ready || !ready) {
-    return <p className="muted">{messages.dictionary.loading}</p>
+  if (!library.ready) {
+    return (
+      <section className="page">
+        <header className="page-header">
+          <h1>{messages.pages.dictionary.title}</h1>
+          <p>{messages.pages.dictionary.description}</p>
+        </header>
+        <p className="panel empty-note">{messages.dictionary.loading}</p>
+      </section>
+    )
   }
 
   if (running) {
     return (
-      <StudySession
-        mode="review"
-        cards={running}
-        voice={voice}
-        onAnswer={(itemId, rating) => record(itemId, rating, todayLocal())}
-        onActivity={() => void recordStudyActivity(todayLocal())}
+      <WordStudy
+        words={running}
         onFinish={(count) => {
           setFinished(count)
           setRunning(null)
@@ -335,34 +312,36 @@ export function DictionaryScreen() {
     )
   }
 
-  const studySelection = (words: readonly VocabularyItem[]) => {
-    setFinished(null)
-    setRunning(buildSelectionSession(words))
-  }
-
   return (
-    <section className="dictionary">
-      <h1>{messages.dictionary.title}</h1>
+    <section className="page">
+      <header className="page-header">
+        <h1>{messages.pages.dictionary.title}</h1>
+        <p>{messages.pages.dictionary.description}</p>
+      </header>
 
-      <div className="tabs">
+      <div className="segmented" role="tablist" aria-label={messages.dictionary.title}>
         <button
-          className={tab === 'search' ? 'tab active' : 'tab'}
+          type="button"
+          role="tab"
+          aria-selected={tab === 'search'}
+          className={tab === 'search' ? 'active' : ''}
           onClick={() => setTab('search')}
-          aria-pressed={tab === 'search'}
         >
           {messages.dictionary.tabs.search}
         </button>
         <button
-          className={tab === 'text' ? 'tab active' : 'tab'}
+          type="button"
+          role="tab"
+          aria-selected={tab === 'text'}
+          className={tab === 'text' ? 'active' : ''}
           onClick={() => setTab('text')}
-          aria-pressed={tab === 'text'}
         >
           {messages.dictionary.tabs.text}
         </button>
       </div>
 
       {finished !== null ? (
-        <p className="status-ok" role="status">
+        <p className="panel vocab-status" role="status">
           {messages.study.reviewDone} — {messages.study.answered(finished)}
         </p>
       ) : null}
@@ -372,7 +351,7 @@ export function DictionaryScreen() {
           vocabulary={library.vocabulary}
           favorites={library.favorites}
           onToggleFavorite={library.toggleFavorite}
-          onStudy={studySelection}
+          onStudy={setRunning}
         />
       ) : (
         <TextTab vocabulary={library.vocabulary} onAddWords={library.addWords} />

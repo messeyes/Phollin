@@ -1,8 +1,11 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './layout/AppShell'
+import { DictionaryScreen } from './screens/DictionaryScreen'
+import { FavoritesScreen } from './screens/FavoritesScreen'
 import { FlashcardsScreen } from './screens/FlashcardsScreen'
 import { OverviewScreen } from './screens/OverviewScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { SlangScreen } from './screens/SlangScreen'
 
 export default function App() {
   return (
@@ -12,10 +15,10 @@ export default function App() {
           <Route path="/" element={<Navigate to="/overview" replace />} />
           <Route path="/overview" element={<OverviewScreen />} />
           <Route path="/flashcards" element={<FlashcardsScreen />} />
-          <Route path="/dictionary" element={<PlaceholderScreen page="dictionary" />} />
+          <Route path="/dictionary" element={<DictionaryScreen />} />
           <Route path="/listening" element={<PlaceholderScreen page="listening" />} />
-          <Route path="/slang" element={<PlaceholderScreen page="slang" />} />
-          <Route path="/favorites" element={<PlaceholderScreen page="favorites" />} />
+          <Route path="/slang" element={<SlangScreen />} />
+          <Route path="/favorites" element={<FavoritesScreen />} />
           <Route path="/settings" element={<PlaceholderScreen page="settings" />} />
           <Route path="/profile" element={<PlaceholderScreen page="profile" />} />
           <Route path="/hoje" element={<Navigate to="/overview" replace />} />

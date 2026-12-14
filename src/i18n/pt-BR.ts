@@ -227,6 +227,13 @@ export const ptBR = {
     favoriteAdd: 'Adicionar aos favoritos',
     favoriteRemove: 'Remover dos favoritos',
     personalLevel: 'Personalizado',
+    registers: {
+      neutral: 'neutro',
+      informal: 'informal',
+      slang: 'gíria',
+    },
+    listen: 'Ouvir pronúncia',
+    noWords: 'Nenhuma palavra para mostrar.',
     text: {
       placeholder: 'Cole aqui um texto em francês.',
       analyze: 'Analisar texto',
@@ -252,4 +259,25 @@ export const ptBR = {
       failed: 'Não foi possível salvar. Tente de novo.',
     },
   },
+  slang: {
+    hint: 'Gírias, expressões e o jeito informal de falar.',
+    searchPlaceholder: 'Buscar gíria ou expressão',
+    allRegisters: 'Todos os registros',
+    results: (count: number) =>
+      `${count} ${count === 1 ? 'expressão' : 'expressões'}`,
+    empty: 'Nenhuma expressão encontrada.',
+    study: (count: number) =>
+      `Estudar seleção (${count} ${count === 1 ? 'expressão' : 'expressões'})`,
+  },
+  favorites: {
+    hint: 'Tudo o que você marcou para rever depois.',
+    count: (count: number) =>
+      `${count} ${count === 1 ? 'palavra favorita' : 'palavras favoritas'}`,
+    study: (count: number) =>
+      `Estudar seleção (${count} ${count === 1 ? 'palavra' : 'palavras'})`,
+    emptyTitle: 'Nenhum favorito ainda.',
+    emptyHint: 'Toque na estrela de uma palavra para guardá-la aqui.',
+    browse: 'Explorar o dicionário',
+  },
+
 }
