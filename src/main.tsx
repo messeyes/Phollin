@@ -7,6 +7,21 @@ import '@fontsource/figtree/700.css'
 import './index.css'
 import App from './App.tsx'
 
+let hadController = Boolean(navigator.serviceWorker?.controller)
+let refreshing = false
+
+navigator.serviceWorker?.addEventListener('controllerchange', () => {
+  if (!hadController) {
+    hadController = true
+    return
+  }
+
+  if (refreshing) return
+
+  refreshing = true
+  window.location.reload()
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
