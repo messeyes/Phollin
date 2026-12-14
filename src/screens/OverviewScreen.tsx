@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Flame, History, Repeat, Trophy } from 'lucide-react'
+import { CalendarDays, Flame, History, Repeat, Sparkles, Target, Trophy } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { recordStudyActivity } from '../data/planner-store'
+import { loadReviewEvents, logReview } from '../data/review-events'
+import { useLibrary } from '../data/useLibrary'
+import { useProgress } from '../data/useProgress'
 import { parseLocalDate, todayLocal } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
-import { loadReviewEvents } from '../data/review-events'
 import { messages } from '../i18n'
+import { buildForecast } from '../planner/planner'
+import { usePlanner } from '../planner/usePlanner'
+import { buildDailySession, buildFreeSession, type SessionCard } from '../study/session'
+import { StudySession, type StudyMode } from '../study/StudySession'
+import { useFrenchVoice } from '../study/useFrenchVoice'
 import {
   buildHeatmap,
   buildSessions,
@@ -25,6 +34,14 @@ function monthLabel(date: string): string {
 export function OverviewScreen() {
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [running, setRunning] = useState<{ mode: StudyMode; cards: SessionCard[] } | null>(
+    null,
+  )
+  const [summary, setSummary] = useState<{ mode: StudyMode; count: number } | null>(null)
+  const library = useLibrary()
+  const progressState = useProgress()
+  const planner = usePlanner()
+  const voice = useFrenchVoice()
   const today = todayLocal()
 
   useEffect(() => {
@@ -36,6 +53,11 @@ export function OverviewScreen() {
       active = false
     }
   }, [])
+
+  const daily = useMemo(
+    () => buildDailySession(library.vocabulary, progressState.progress, today),
+    [library.vocabulary, progressState.progress, today],
+  )
 
   const view = useMemo(() => {
     const byDay = reviewsByDay(events ?? [])
@@ -51,7 +73,7 @@ export function OverviewScreen() {
     }
   }, [events, today])
 
-  if (!events) {
+  if (!events || !library.ready || !progressState.ready || !planner.ready) {
     return (
       <section className="page">
         <header className="page-header">
@@ -62,6 +84,40 @@ export function OverviewScreen() {
       </section>
     )
   }
+
+  if (running) {
+    return (
+      <StudySession
+        mode={running.mode}
+        cards={running.cards}
+        voice={voice}
+        onAnswer={(itemId, rating) => {
+          progressState.record(itemId, rating, today)
+          void logReview(itemId, rating)
+        }}
+        onActivity={() => void recordStudyActivity(today)}
+        onFinish={(count) => {
+          setSummary({ mode: running.mode, count })
+          setRunning(null)
+        }}
+        onExit={() => setRunning(null)}
+      />
+    )
+  }
+
+  const start = (mode: StudyMode, cards: SessionCard[]) => {
+    setSummary(null)
+    setRunning({ mode, cards })
+  }
+
+  const todayCards = planner.days.find((day) => day.date === today)?.cards ?? 0
+  const goal = planner.settings.dailyGoal
+  const goalMet = todayCards >= goal
+  const goalPercent = Math.min(100, Math.round((todayCards / goal) * 100))
+  const isStudyDay = planner.settings.studyWeekdays.includes(
+    parseLocalDate(today).getDay(),
+  )
+  const overdue = buildForecast([...progressState.progress.values()], today, 1)[0]?.count ?? 0
 
   const days = view.weeks.flat()
   const selected: HeatmapDay =
@@ -113,6 +169,72 @@ export function OverviewScreen() {
           <span className="stat-unit">{text.session(view.sessions.length)}</span>
         </article>
       </div>
+
+      {summary ? (
+        <div className="panel vocab-status summary-row" role="status">
+          <span>
+            {summary.mode === 'free' ? messages.study.freeDone : messages.study.reviewDone} —{' '}
+            {messages.study.answered(summary.count)}
+          </span>
+          <button className="secondary" onClick={() => setSummary(null)}>
+            {messages.study.back}
+          </button>
+        </div>
+      ) : null}
+
+      <section className="panel today-plan" aria-labelledby="plan-title">
+        <header className="panel-heading">
+          <div>
+            <h2 id="plan-title">{text.planTitle}</h2>
+            <p>{text.planHint}</p>
+          </div>
+          <Target size={20} aria-hidden="true" />
+        </header>
+
+        <div className="plan-progress">
+          <strong>{messages.planner.todayProgress(todayCards, goal)}</strong>
+          <span>{goalMet ? messages.planner.goalMet : text.planRemaining(goal - todayCards)}</span>
+        </div>
+        <div className="progress-track" aria-hidden="true">
+          <span style={{ width: `${goalPercent}%` }} />
+        </div>
+        <div className="plan-meta">
+          <span>{isStudyDay ? text.studyDay : text.restDay}</span>
+          <span>{messages.planner.overdueCards(overdue)}</span>
+          <Link className="adjust-link" to="/settings">
+            {text.adjust}
+          </Link>
+        </div>
+      </section>
+
+      <section className="panel practice-panel" aria-labelledby="practice-title">
+        <header className="panel-heading">
+          <div>
+            <h2 id="practice-title">{text.practiceTitle}</h2>
+            <p>{text.practiceHint}</p>
+          </div>
+          <Sparkles size={20} aria-hidden="true" />
+        </header>
+
+        <div className="practice-actions">
+          <button
+            className="primary"
+            disabled={daily.length === 0}
+            onClick={() => start('quiz', daily)}
+          >
+            {messages.study.quiz}
+          </button>
+          <button
+            className="secondary"
+            onClick={() => start('free', buildFreeSession(library.vocabulary))}
+          >
+            {messages.study.free}
+          </button>
+        </div>
+        <p className="muted small">
+          {daily.length === 0 ? messages.study.allDone : messages.study.freeHint}
+        </p>
+      </section>
 
       <section className="panel activity-panel" aria-labelledby="activity-title">
         <header className="panel-heading">

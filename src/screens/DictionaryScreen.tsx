@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { createCustomWord } from '../data/custom-vocabulary'
+import { addWordsToDeck, loadDecks } from '../data/deck-store'
 import { useLibrary } from '../data/useLibrary'
 import { EMPTY_FILTERS, filterVocabulary, type VocabularyFilters } from '../dictionary/filter'
 import { analyzeFrenchText, type TextAnalysis } from '../dictionary/text-analysis'
@@ -182,7 +183,12 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
 
     try {
       await onAddWords(words)
-      setStatus(messages.dictionary.text.saved(words.length))
+      await loadDecks(vocabulary)
+      await addWordsToDeck(
+        'personal:vocabulario',
+        words.map((word) => word.id),
+      )
+      setStatus(messages.dictionary.text.savedToDeck(words.length))
       setAnalysis(null)
       setText('')
       setTranslations({})

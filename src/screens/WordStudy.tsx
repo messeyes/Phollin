@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useProgress } from '../data/useProgress'
 import { recordStudyActivity } from '../data/planner-store'
+import { logReview } from '../data/review-events'
 import { todayLocal } from '../domain/dates'
 import type { VocabularyItem } from '../domain/vocabulary'
 import { buildSelectionSession } from '../study/session'
@@ -23,7 +24,10 @@ export function WordStudy({ words, onFinish, onExit }: WordStudyProps) {
       mode="review"
       cards={cards}
       voice={voice}
-      onAnswer={(itemId, rating) => record(itemId, rating, todayLocal())}
+      onAnswer={(itemId, rating) => {
+        record(itemId, rating, todayLocal())
+        void logReview(itemId, rating)
+      }}
       onActivity={() => void recordStudyActivity(todayLocal())}
       onFinish={onFinish}
       onExit={onExit}

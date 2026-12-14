@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { VOCABULARY } from './vocabulary'
 import { db } from './db'
 import {
+  addWordsToDeck,
   loadDecks,
   newDeck,
   removeDeck,
@@ -68,5 +69,16 @@ describe('baralhos pessoais no IndexedDB', () => {
 
     await removeDeck(deck.id)
     expect((await loadDecks(VOCABULARY)).some((entry) => entry.id === deck.id)).toBe(false)
+  })
+
+  it('adiciona palavras sem duplicar', async () => {
+    await loadDecks(VOCABULARY)
+    await addWordsToDeck('personal:vocabulario', ['fr:bonjour:INTJ'])
+    await addWordsToDeck('personal:vocabulario', ['fr:bonjour:INTJ', 'fr:merci:INTJ'])
+
+    const deck = (await loadDecks(VOCABULARY)).find(
+      (entry) => entry.id === 'personal:vocabulario',
+    )
+    expect(deck?.wordIds).toEqual(['fr:bonjour:INTJ', 'fr:merci:INTJ'])
   })
 })

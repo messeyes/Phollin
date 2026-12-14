@@ -83,6 +83,17 @@ export async function saveDeck(deck: Deck): Promise<void> {
   await db.decks.put(deck)
 }
 
+export async function addWordsToDeck(
+  deckId: string,
+  wordIds: readonly string[],
+): Promise<void> {
+  const deck = await db.decks.get(deckId)
+  if (!deck) return
+
+  const merged = [...new Set([...deck.wordIds, ...wordIds])]
+  await db.decks.put({ ...deck, wordIds: merged })
+}
+
 export async function removeDeck(id: string): Promise<void> {
   await db.decks.delete(id)
 }

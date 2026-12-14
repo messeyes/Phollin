@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { usePlanner } from '../planner/usePlanner'
 import type { UserData } from '../data/user-data'
 import { importUserData, parseUserData, serializeUserData } from '../data/user-data'
@@ -17,6 +17,11 @@ interface PendingImport {
   data: UserData
 }
 
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 export function SettingsScreen() {
   const planner = usePlanner()
   const [goalDraft, setGoalDraft] = useState<string | null>(null)
@@ -24,6 +29,36 @@ export function SettingsScreen() {
   const [pending, setPending] = useState<PendingImport | null>(null)
   const [status, setStatus] = useState<Status>(null)
   const [busy, setBusy] = useState(false)
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
+  const [installed, setInstalled] = useState(
+    () => window.matchMedia('(display-mode: standalone)').matches,
+  )
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+    }
+    const onInstalled = () => {
+      setInstalled(true)
+      setInstallPrompt(null)
+    }
+
+    window.addEventListener('beforeinstallprompt', onPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const install = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice
+    setInstallPrompt(null)
+  }
 
   const goalValue = goalDraft ?? String(planner.settings.dailyGoal)
 
@@ -261,6 +296,19 @@ export function SettingsScreen() {
             <p>{messages.settings.aboutHint}</p>
           </div>
         </div>
+
+        {installed ? (
+          <p className="vocab-status">{messages.settings.installed}</p>
+        ) : (
+          <div className="data-actions">
+            {installPrompt ? (
+              <button className="secondary" onClick={() => void install()}>
+                {messages.settings.install}
+              </button>
+            ) : null}
+            <span className="muted small">{messages.settings.installHint}</span>
+          </div>
+        )}
       </section>
     </section>
   )

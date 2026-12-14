@@ -74,6 +74,15 @@ export const ptBR = {
     noHistory: 'Suas sessões aparecerão aqui depois da primeira revisão.',
     sessionCards: (count: number) => `${count} ${count === 1 ? 'cartão' : 'cartões'}`,
     weekdays: ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'],
+    planTitle: 'Plano de hoje',
+    planHint: 'Sua meta diária e as revisões do dia.',
+    planRemaining: (count: number) =>
+      `${count} ${count === 1 ? 'cartão restante' : 'cartões restantes'}`,
+    studyDay: 'Dia de estudo',
+    restDay: 'Dia de descanso',
+    adjust: 'Ajustar',
+    practiceTitle: 'Praticar',
+    practiceHint: 'Quiz rápido ou treino livre, sem sair da Overview.',
   },
   flashcards: {
     loading: 'Carregando baralhos…',
@@ -253,6 +262,8 @@ export const ptBR = {
       cancel: 'Cancelar',
       saved: (count: number) =>
         `${count} ${count === 1 ? 'palavra adicionada' : 'palavras adicionadas'} ao dicionário.`,
+      savedToDeck: (count: number) =>
+        `${count} ${count === 1 ? 'cartão criado' : 'cartões criados'} no baralho Vocabulário pessoal.`,
       nothingNew: 'Todas as palavras do texto já estão na base.',
       empty: 'Cole um texto para analisar.',
       missing: 'Preencha a tradução de todas as palavras.',
@@ -316,6 +327,9 @@ export const ptBR = {
     imported: 'Dados importados. Recarregando…',
     aboutTitle: 'Sobre o Phollin',
     aboutHint: 'PWA offline, sem conta e sem servidor.',
+    install: 'Adicionar à tela inicial',
+    installHint: 'Se o botão não aparecer, use o menu do navegador para instalar.',
+    installed: 'O Phollin já está instalado neste aparelho.',
   },
   profile: {
     loading: 'Carregando perfil…',
