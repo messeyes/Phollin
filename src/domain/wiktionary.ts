@@ -22,6 +22,26 @@ export interface WiktionaryEntry {
   etymology?: string[]
 }
 
+export interface DictionaryEntryRow extends WiktionaryEntry {
+  searchKeys: string[]
+}
+
+export interface DictionaryChunk {
+  file: string
+  count: number
+  bytes: number
+  sha256: string
+}
+
+export interface DictionaryManifest {
+  version: string
+  source: string
+  license: string
+  count: number
+  slangCount: number
+  chunks: DictionaryChunk[]
+}
+
 export interface WiktionaryIndex {
   generatedAt: string
   source: string

@@ -1,0 +1,153 @@
+import 'fake-indexeddb/auto'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { db } from './db'
+import { installDictionary, loadDictionaryInstallStatus } from './dictionary-store'
+import type { WiktionaryEntry } from '../domain/wiktionary'
+
+function entry(
+  word: string,
+  partOfSpeech: WiktionaryEntry['partOfSpeech'],
+  translations: string[],
+  forms: string[] = [],
+): WiktionaryEntry {
+  return {
+    id: `wikt:${word}:${partOfSpeech}`,
+    word,
+    normalized: word,
+    partOfSpeech,
+    translations,
+    meanings: [`definition of ${word}`],
+    tags: [],
+    forms,
+  }
+}
+
+async function hash(body: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+async function mockFiles(files: Record<string, string>) {
+  const fetchMock = vi.fn(async (input: string | URL | Request) => {
+    const file = String(input).split('/').pop() ?? ''
+    const body = files[file]
+    if (body === undefined) return new Response('', { status: 404 })
+    return new Response(body, { status: 200 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+async function withManifest(entries: WiktionaryEntry[], version = 'v1') {
+  const body = JSON.stringify(entries)
+  const files: Record<string, string> = {
+    'a-001.json': body,
+    'manifest.json': JSON.stringify({
+      version,
+      source: 'kaikki.org',
+      license: 'CC BY-SA 4.0',
+      count: entries.length,
+      slangCount: 0,
+      chunks: [
+        {
+          file: 'a-001.json',
+          count: entries.length,
+          bytes: new TextEncoder().encode(body).length,
+          sha256: await hash(body),
+        },
+      ],
+    }),
+  }
+  return mockFiles(files)
+}
+
+beforeEach(async () => {
+  await Promise.all([db.dictionaryEntries.clear(), db.dictionaryMeta.clear()])
+  vi.unstubAllGlobals()
+})
+
+afterAll(async () => {
+  vi.unstubAllGlobals()
+  await db.delete()
+})
+
+describe('instalação do dicionário local', () => {
+  it('instala arquivos verificados e marca a base como instalada', async () => {
+    const entries = [
+      entry('bonjour', 'INTJ', ['olá'], ['bonjours']),
+      entry('merci', 'INTJ', ['obrigado']),
+    ]
+    await withManifest(entries)
+    const progress: number[] = []
+
+    await installDictionary((done) => progress.push(done))
+
+    const status = await loadDictionaryInstallStatus()
+    expect(status.installed).toBe(true)
+    expect(status.version).toBe('v1')
+    expect(status.count).toBe(2)
+    expect(progress).toEqual([1])
+    expect(await db.dictionaryEntries.count()).toBe(2)
+    const saved = await db.dictionaryEntries.get('wikt:bonjour:INTJ')
+    expect(saved?.searchKeys).toContain('bonjour')
+    expect(saved?.searchKeys).toContain('bonjours')
+    expect(saved?.searchKeys).toContain('ola')
+  })
+
+  it('não baixa arquivos quando a mesma versão já está instalada', async () => {
+    await withManifest([entry('merci', 'INTJ', ['obrigado'])])
+    await installDictionary()
+
+    const fetchMock = await withManifest([entry('merci', 'INTJ', ['obrigado'])])
+    await installDictionary()
+
+    expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('a-001.json'))).toBe(
+      false,
+    )
+  })
+
+  it('rejeita arquivo com hash diferente', async () => {
+    const entries = [entry('merci', 'INTJ', ['obrigado'])]
+    const body = JSON.stringify(entries)
+    const files: Record<string, string> = {
+      'a-001.json': body,
+      'manifest.json': JSON.stringify({
+        version: 'v1',
+        source: 'kaikki.org',
+        license: 'CC BY-SA 4.0',
+        count: entries.length,
+        slangCount: 0,
+        chunks: [
+          {
+            file: 'a-001.json',
+            count: entries.length,
+            bytes: new TextEncoder().encode(body).length,
+            sha256: await hash(body),
+          },
+        ],
+      }),
+    }
+    await mockFiles(files)
+    const manifest = JSON.parse(files['manifest.json'])
+    manifest.chunks[0].sha256 = 'invalid'
+    files['manifest.json'] = JSON.stringify(manifest)
+
+    await expect(installDictionary()).rejects.toThrow(/hash/i)
+    expect(await db.dictionaryEntries.count()).toBe(0)
+    expect((await loadDictionaryInstallStatus()).installed).toBe(false)
+  })
+
+  it('substitui entradas antigas quando a versão muda', async () => {
+    await withManifest([entry('bonjour', 'INTJ', ['olá'])])
+    await installDictionary()
+
+    await withManifest([entry('merci', 'INTJ', ['obrigado'])], 'v2')
+    await installDictionary()
+
+    expect(await db.dictionaryEntries.count()).toBe(1)
+    expect(await db.dictionaryEntries.get('wikt:bonjour:INTJ')).toBeUndefined()
+    expect((await loadDictionaryInstallStatus()).version).toBe('v2')
+  })
+})
