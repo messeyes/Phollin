@@ -1863,3 +1863,58 @@ input[type='text']::placeholder {
     grid-template-columns: 1fr;
   }
 }
+
+.wiki-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--lavender);
+}
+
+.wiki-panel h2 {
+  font-size: 1.04rem;
+}
+
+.wiki-list {
+  display: grid;
+  gap: 10px;
+}
+
+.wiki-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--ivory);
+}
+
+.wiki-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wiki-heading h3 {
+  font-size: 1rem;
+}
+
+.wiki-translation {
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.wiki-example {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-style: italic;
+}
+
+.wiki-credit {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}

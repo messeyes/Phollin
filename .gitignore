@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+.cache/dictionary/
+public/data/dictionary/
 
 # Editor directories and files
 .vscode/*

@@ -10,7 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,json,png,svg,woff,woff2}'],
+        maximumFileSizeToCacheInBytes: 50 * 1024 * 1024,
       },
       includeAssets: [
         'favicon.svg',
@@ -21,6 +22,7 @@ export default defineConfig({
         'pwa-512x512.png',
         'pwa-maskable-192x192.png',
         'pwa-maskable-512x512.png',
+        'data/dictionary/*.json',
       ],
       manifest: {
         id: '/Phollin/',

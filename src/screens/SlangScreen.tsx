@@ -4,6 +4,7 @@ import { useLibrary } from '../data/useLibrary'
 import type { VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import { VocabularyList } from './VocabularyList'
+import { WiktionaryPanel } from './WiktionaryPanel'
 import { WordStudy } from './WordStudy'
 
 function matches(item: VocabularyItem, query: string): boolean {
@@ -106,6 +107,8 @@ export function SlangScreen() {
           onToggleFavorite={library.toggleFavorite}
         />
       )}
+
+      {query.trim() ? <WiktionaryPanel query={query} slangOnly /> : null}
     </section>
   )
 }

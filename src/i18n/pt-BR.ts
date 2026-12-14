@@ -243,6 +243,11 @@ export const ptBR = {
     },
     listen: 'Ouvir pronúncia',
     noWords: 'Nenhuma palavra para mostrar.',
+    wikiTitle: 'Dicionário offline',
+    wikiHint: 'Resultados do Wiktionary, disponíveis sem conexão.',
+    wikiEmpty: 'Nenhum resultado no dicionário offline.',
+    wikiUnavailable: 'O dicionário offline ainda não foi gerado.',
+    credits: 'Créditos: Wiktionary e kaikki.org (CC BY-SA 4.0).',
     text: {
       placeholder: 'Cole aqui um texto em francês.',
       analyze: 'Analisar texto',
@@ -279,6 +284,9 @@ export const ptBR = {
     empty: 'Nenhuma expressão encontrada.',
     study: (count: number) =>
       `Estudar seleção (${count} ${count === 1 ? 'expressão' : 'expressões'})`,
+    offlineTitle: 'Gírias do Wiktionary',
+    offlineHint: 'Termos marcados como familiar ou argot no dicionário offline.',
+    offlineEmpty: 'Nenhuma gíria encontrada no dicionário offline.',
   },
   favorites: {
     hint: 'Tudo o que você marcou para rever depois.',

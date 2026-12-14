@@ -13,6 +13,7 @@ import {
 } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import { VocabularyList } from './VocabularyList'
+import { WiktionaryPanel } from './WiktionaryPanel'
 import { WordStudy } from './WordStudy'
 
 function levelLabel(level: Level): string {
@@ -127,6 +128,8 @@ function SearchTab({
           onToggleFavorite={onToggleFavorite}
         />
       )}
+
+      {filters.query.trim() ? <WiktionaryPanel query={filters.query} /> : null}
     </>
   )
 }
