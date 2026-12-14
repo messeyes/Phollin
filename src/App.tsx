@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { messages } from './i18n'
 import { DictionaryScreen } from './screens/DictionaryScreen'
+import { PlannerScreen } from './screens/PlannerScreen'
 import { StudyScreen } from './screens/StudyScreen'
 import { TodayScreen } from './screens/TodayScreen'
 
@@ -10,15 +11,6 @@ const tabs = [
   { to: '/dicionario', label: messages.tabs.dictionary },
   { to: '/planner', label: messages.tabs.planner },
 ]
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section className="placeholder">
-      <h1>{title}</h1>
-      <p className="muted">{messages.placeholder.soon}</p>
-    </section>
-  )
-}
 
 export default function App() {
   return (
@@ -30,7 +22,7 @@ export default function App() {
             <Route path="/hoje" element={<TodayScreen />} />
             <Route path="/estudar" element={<StudyScreen />} />
             <Route path="/dicionario" element={<DictionaryScreen />} />
-            <Route path="/planner" element={<Placeholder title={messages.tabs.planner} />} />
+            <Route path="/planner" element={<PlannerScreen />} />
             <Route path="*" element={<Navigate to="/estudar" replace />} />
           </Routes>
         </main>

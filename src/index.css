@@ -132,7 +132,8 @@ button:disabled {
 .placeholder,
 .study,
 .today,
-.dictionary {
+.dictionary,
+.planner {
   display: grid;
   gap: 1.25rem;
   align-content: start;
@@ -141,7 +142,8 @@ button:disabled {
 .placeholder h1,
 .study h1,
 .today h1,
-.dictionary h1 {
+.dictionary h1,
+.planner h1 {
   font-size: 1.75rem;
 }
 
@@ -572,4 +574,240 @@ button:disabled {
 
 .feedback.wrong strong {
   color: var(--again);
+}
+
+.planner-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.planner-stats .stat {
+  padding: 0.8rem 0.6rem;
+  text-align: center;
+}
+
+.planner-stats .stat strong {
+  font-size: 1.3rem;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.month-button {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.goal-form {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.goal-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.goal-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.goal-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.secondary.compact {
+  width: auto;
+  min-height: 0;
+  padding: 0.65rem 1rem;
+}
+
+.weekday-block {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.weekday {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.weekday input {
+  accent-color: var(--accent);
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.3rem;
+  text-align: center;
+}
+
+.calendar-weekdays {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.calendar-day {
+  min-height: 2.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  font-size: 0.8rem;
+}
+
+.calendar-day.study-day {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.calendar-day.today {
+  border-color: var(--accent);
+}
+
+.calendar-day.goal-met {
+  background: color-mix(in srgb, var(--good) 20%, var(--surface));
+}
+
+.calendar-count {
+  color: var(--accent);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.calendar-day.goal-met .calendar-count {
+  color: var(--good);
+}
+
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.4rem;
+}
+
+.forecast-day {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.forecast-day strong {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.forecast-day.has-reviews {
+  border-color: var(--accent);
+}
+
+.forecast-day.today {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.forecast-weekday {
+  font-weight: 700;
+}
+
+.forecast-date {
+  font-size: 0.75rem;
+}
+
+.level-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.level-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.level-bar {
+  height: 0.55rem;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.level-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.level-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.preview-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
