@@ -52,6 +52,35 @@ export const ptBR = {
       description: 'Seu nível, início e totais de estudo.',
     },
   },
+
+  flashcards: {
+    loading: 'Carregando baralhos…',
+    platformTitle: 'Phollin Decks',
+    personalTitle: 'My Decks',
+    deckCount: (count: number) =>
+      `${count} ${count === 1 ? 'cartão' : 'cartões'}`,
+    newDeckPlaceholder: 'Nome do novo baralho',
+    newDeck: 'Criar baralho',
+    rename: 'Renomear',
+    delete: 'Apagar',
+    deleteConfirm: (name: string) => `Apagar o baralho “${name}”?`,
+    deleteHint: 'O progresso das palavras continua salvo.',
+    addCard: 'Adicionar cartão',
+    addCardPlaceholder: 'Escolha uma palavra',
+    removeCard: (word: string) => `Remover ${word} do baralho`,
+    emptyDeck: 'Este baralho ainda não tem cartões.',
+    chooseDeck: 'Escolha um baralho para revisar.',
+    reviewTitle: 'Revisão',
+    progress: (current: number, total: number) => `${current} de ${total}`,
+    flip: 'Toque para virar',
+    audio: 'Ouvir pronúncia',
+    again: 'Revisar novamente',
+    know: 'Já sei',
+    finished: 'Revisão concluída.',
+    finishedHint: 'Volte mais tarde ou escolha outro baralho.',
+    restart: 'Revisar de novo',
+    voiceUnavailable: 'Voz francesa indisponível neste dispositivo.',
+  },
   tabs: {
     label: 'Navegação principal',
     today: 'Hoje',
@@ -156,7 +185,7 @@ export const ptBR = {
   dictionary: {
     title: 'Dicionário',
     loading: 'Carregando…',
-    tabs: {
+  tabs: {
       search: 'Buscar',
       text: 'Do texto',
     },
