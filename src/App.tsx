@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './layout/AppShell'
 import { FlashcardsScreen } from './screens/FlashcardsScreen'
+import { OverviewScreen } from './screens/OverviewScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
 
 export default function App() {
@@ -9,7 +10,7 @@ export default function App() {
       <AppShell>
         <Routes>
           <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route path="/overview" element={<PlaceholderScreen page="overview" />} />
+          <Route path="/overview" element={<OverviewScreen />} />
           <Route path="/flashcards" element={<FlashcardsScreen />} />
           <Route path="/dictionary" element={<PlaceholderScreen page="dictionary" />} />
           <Route path="/listening" element={<PlaceholderScreen page="listening" />} />

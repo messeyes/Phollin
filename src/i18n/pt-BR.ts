@@ -23,7 +23,7 @@ export const ptBR = {
       title: 'Overview',
       description: 'Acompanhe sua atividade e seu ritmo de estudo.',
     },
-    flashcards: {
+  flashcards: {
       title: 'Flashcards',
       description: 'Seus baralhos e a experiência de revisão.',
     },
@@ -53,6 +53,28 @@ export const ptBR = {
     },
   },
 
+  overview: {
+    loading: 'Carregando histórico…',
+    currentStreak: 'Sequência atual',
+    bestStreak: 'Melhor sequência',
+    totalReviews: 'Revisões',
+    totalSessions: 'Sessões',
+    day: (count: number) => (count === 1 ? 'dia' : 'dias'),
+    review: (count: number) => (count === 1 ? 'revisão' : 'revisões'),
+    session: (count: number) => (count === 1 ? 'sessão' : 'sessões'),
+    activityTitle: 'Ritmo de estudo',
+    activityHint: 'Seus últimos quatro meses de revisões.',
+    selectedDay: (date: string, count: number) =>
+      `${date} · ${count} ${count === 1 ? 'revisão' : 'revisões'}`,
+    noReviews: 'Nenhuma revisão neste dia.',
+    legendLess: 'menos',
+    legendMore: 'mais',
+    historyTitle: 'Histórico recente',
+    historyHint: 'Sessões separadas por 30 minutos sem atividade.',
+    noHistory: 'Suas sessões aparecerão aqui depois da primeira revisão.',
+    sessionCards: (count: number) => `${count} ${count === 1 ? 'cartão' : 'cartões'}`,
+    weekdays: ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'],
+  },
   flashcards: {
     loading: 'Carregando baralhos…',
     platformTitle: 'Phollin Decks',
