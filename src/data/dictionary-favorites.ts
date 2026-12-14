@@ -9,7 +9,9 @@ function registerFor(entry: WiktionaryEntry): VocabularyItem['register'] {
   return 'neutral'
 }
 
-export async function addDictionaryFavorite(entry: WiktionaryEntry): Promise<void> {
+export async function addDictionaryFavorite(
+  entry: WiktionaryEntry,
+): Promise<VocabularyItem> {
   const word: VocabularyItem = {
     id: entry.id,
     language: 'fr',
@@ -33,6 +35,8 @@ export async function addDictionaryFavorite(entry: WiktionaryEntry): Promise<voi
     await db.customWords.put(word)
     await db.favorites.put({ id: entry.id })
   })
+
+  return word
 }
 
 export async function removeDictionaryFavorite(id: string): Promise<void> {

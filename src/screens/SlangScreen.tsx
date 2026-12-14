@@ -108,7 +108,13 @@ export function SlangScreen() {
         />
       )}
 
-      {query.trim() ? <WiktionaryPanel query={query} slangOnly /> : null}
+      <WiktionaryPanel
+        query={query}
+        slangOnly
+        favorites={library.favorites}
+        onToggleFavorite={library.toggleDictionaryFavorite}
+        onSelectSuggestion={setQuery}
+      />
     </section>
   )
 }

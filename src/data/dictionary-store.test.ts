@@ -1,7 +1,11 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from './db'
-import { installDictionary, loadDictionaryInstallStatus } from './dictionary-store'
+import {
+  installDictionary,
+  loadDictionaryInstallStatus,
+  loadDictionarySlangEntries,
+} from './dictionary-store'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 
 function entry(
@@ -42,8 +46,10 @@ async function mockFiles(files: Record<string, string>) {
 
 async function withManifest(entries: WiktionaryEntry[], version = 'v1') {
   const body = JSON.stringify(entries)
+  const slang = entries.filter((item) => item.tags.includes('argot'))
   const files: Record<string, string> = {
     'a-001.json': body,
+    'slang.json': JSON.stringify(slang),
     'manifest.json': JSON.stringify({
       version,
       source: 'kaikki.org',
@@ -94,6 +100,18 @@ describe('instalação do dicionário local', () => {
     expect(saved?.searchKeys).toContain('bonjour')
     expect(saved?.searchKeys).toContain('bonjours')
     expect(saved?.searchKeys).toContain('ola')
+  })
+
+  it('guarda as gírias no armazenamento local', async () => {
+    const slangEntry = {
+      ...entry('merci', 'INTJ', ['obrigado']),
+      tags: ['argot'],
+    }
+    await withManifest([slangEntry])
+
+    await installDictionary()
+
+    expect(await loadDictionarySlangEntries()).toEqual([slangEntry])
   })
 
   it('não baixa arquivos quando a mesma versão já está instalada', async () => {

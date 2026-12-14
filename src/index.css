@@ -1918,3 +1918,54 @@ input[type='text']::placeholder {
   color: var(--muted);
   font-size: 0.72rem;
 }
+
+.wiki-install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wiki-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.suggestion-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggestion-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--ivory);
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+button.suggestion-chip:hover {
+  border-color: var(--muted);
+}
+
+.dictionary-meta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.dictionary-meanings {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+
+.wiki-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}

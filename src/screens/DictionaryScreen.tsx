@@ -11,6 +11,7 @@ import {
   type Level,
   type VocabularyItem,
 } from '../domain/vocabulary'
+import type { WiktionaryEntry } from '../domain/wiktionary'
 import { messages } from '../i18n'
 import { VocabularyList } from './VocabularyList'
 import { WiktionaryPanel } from './WiktionaryPanel'
@@ -28,6 +29,7 @@ interface SearchTabProps {
   vocabulary: readonly VocabularyItem[]
   favorites: ReadonlySet<string>
   onToggleFavorite: (id: string) => void
+  onToggleDictionaryFavorite: (entry: WiktionaryEntry) => void | Promise<void>
   onStudy: (words: readonly VocabularyItem[]) => void
 }
 
@@ -35,6 +37,7 @@ function SearchTab({
   vocabulary,
   favorites,
   onToggleFavorite,
+  onToggleDictionaryFavorite,
   onStudy,
 }: SearchTabProps) {
   const [filters, setFilters] = useState<VocabularyFilters>(EMPTY_FILTERS)
@@ -129,7 +132,12 @@ function SearchTab({
         />
       )}
 
-      {filters.query.trim() ? <WiktionaryPanel query={filters.query} /> : null}
+      <WiktionaryPanel
+        query={filters.query}
+        favorites={favorites}
+        onToggleFavorite={onToggleDictionaryFavorite}
+        onSelectSuggestion={(word) => setFilters({ ...filters, query: word })}
+      />
     </>
   )
 }
@@ -360,6 +368,7 @@ export function DictionaryScreen() {
           vocabulary={library.vocabulary}
           favorites={library.favorites}
           onToggleFavorite={library.toggleFavorite}
+          onToggleDictionaryFavorite={library.toggleDictionaryFavorite}
           onStudy={setRunning}
         />
       ) : (

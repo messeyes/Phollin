@@ -8,6 +8,7 @@ import type {
 import { db } from './db'
 
 const INSTALLATION_KEY = 'dictionaryInstallation'
+const SLANG_KEY = 'dictionarySlang'
 
 interface DictionaryInstallation {
   version: string
@@ -119,6 +120,11 @@ async function saveInstallation(installation: DictionaryInstallation): Promise<v
   await db.dictionaryMeta.put({ key: INSTALLATION_KEY, value: installation })
 }
 
+export async function loadDictionarySlangEntries(): Promise<WiktionaryEntry[]> {
+  const row = await db.dictionaryMeta.get(SLANG_KEY)
+  return Array.isArray(row?.value) ? (row.value as WiktionaryEntry[]) : []
+}
+
 export async function loadDictionaryInstallStatus(): Promise<DictionaryInstallStatus> {
   const row = await db.dictionaryMeta.get(INSTALLATION_KEY)
   const installation = readInstallation(row?.value)
@@ -162,6 +168,7 @@ export async function installDictionary(
       async () => {
         await db.dictionaryEntries.clear()
         await db.dictionaryIndex.clear()
+        await db.dictionaryMeta.delete(SLANG_KEY)
         await saveInstallation(installation)
       },
     )
@@ -204,11 +211,18 @@ export async function installDictionary(
     onProgress?.(completed.size, manifest.chunks.length)
   }
 
-  await saveInstallation({
-    version: manifest.version,
-    chunks: [...completed],
-    count: manifest.count,
-    bytes: manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0),
-    complete: true,
+  const slangResponse = await fetch(dataUrl('slang.json'))
+  if (!slangResponse.ok) throw new Error('Não foi possível baixar as gírias.')
+  const slang = (await slangResponse.json()) as WiktionaryEntry[]
+
+  await db.transaction('rw', db.dictionaryMeta, async () => {
+    await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
+    await saveInstallation({
+      version: manifest.version,
+      chunks: [...completed],
+      count: manifest.count,
+      bytes: manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0),
+      complete: true,
+    })
   })
 }
