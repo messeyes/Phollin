@@ -12,6 +12,7 @@ beforeEach(async () => {
     db.studyDays.clear(),
     db.decks.clear(),
     db.reviewEvents.clear(),
+    db.listeningResources.clear(),
   ])
 })
 
@@ -55,6 +56,15 @@ describe('dados do usuário', () => {
       rating: 'good',
       at: '2026-12-14T10:00:00.000Z',
     })
+    await db.listeningResources.put({
+      id: 'listening:teste',
+      title: 'Meu recurso',
+      description: 'Recurso de teste.',
+      kind: 'youtube',
+      level: 'A2',
+      url: 'https://example.com/video',
+      source: 'Exemplo',
+    })
 
     const parsed = parseUserData(await serializeUserData())
 
@@ -68,6 +78,7 @@ describe('dados do usuário', () => {
     expect(parsed.data.studyDays).toHaveLength(1)
     expect(parsed.data.decks).toHaveLength(1)
     expect(parsed.data.reviewEvents).toHaveLength(1)
+    expect(parsed.data.listeningResources).toHaveLength(1)
   })
 
   it('recusa versão desconhecida e favoritos duplicados', () => {
@@ -85,5 +96,23 @@ describe('dados do usuário', () => {
     })
 
     expect(parseUserData(duplicated).ok).toBe(false)
+  })
+
+  it('aceita exportações antigas sem recursos de listening', () => {
+    const old = JSON.stringify({
+      version: 1,
+      progress: [],
+      customWords: [],
+      favorites: [],
+      settings: [],
+      studyDays: [],
+      decks: [],
+      reviewEvents: [],
+    })
+
+    const parsed = parseUserData(old)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.data.listeningResources).toEqual([])
   })
 })

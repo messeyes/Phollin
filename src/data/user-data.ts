@@ -1,4 +1,5 @@
 import type { Deck } from '../domain/deck'
+import { LISTENING_KINDS, type ListeningResource } from '../domain/listening'
 import type { ReviewEvent, ReviewProgress } from '../domain/review'
 import type { VocabularyItem } from '../domain/vocabulary'
 import {
@@ -26,6 +27,7 @@ export interface UserData {
   studyDays: StudyDay[]
   decks: Deck[]
   reviewEvents: ReviewEvent[]
+  listeningResources: ListeningResource[]
 }
 
 export type UserDataImportResult =
@@ -123,6 +125,29 @@ function parseDeck(value: unknown): Deck | null {
   return { id, name, description, kind, theme, wordIds }
 }
 
+function parseListeningResource(value: unknown): ListeningResource | null {
+  if (!isRecord(value)) return null
+
+  const { id, title, description, kind, level, url, source } = value
+
+  if (typeof id !== 'string' || id.length === 0) return null
+  if (typeof title !== 'string' || title.trim() === '') return null
+  if (typeof description !== 'string' || typeof source !== 'string') return null
+  if (typeof url !== 'string' || url.trim() === '') return null
+  if (!LISTENING_KINDS.includes(kind as never)) return null
+  if (!ALL_LEVELS.includes(level as never)) return null
+
+  return {
+    id,
+    title,
+    description,
+    kind: kind as ListeningResource['kind'],
+    level: level as ListeningResource['level'],
+    url,
+    source,
+  }
+}
+
 function parseStudyDay(value: unknown): StudyDay | null {
   if (!isRecord(value)) return null
 
@@ -182,16 +207,25 @@ function parseList<T>(
 }
 
 export async function serializeUserData(now: Date = new Date()): Promise<string> {
-  const [progress, customWords, favorites, settings, studyDays, decks, reviewEvents] =
-    await Promise.all([
-      db.progress.toArray(),
-      db.customWords.toArray(),
-      db.favorites.toArray(),
-      db.settings.toArray(),
-      db.studyDays.toArray(),
-      db.decks.toArray(),
-      db.reviewEvents.toArray(),
-    ])
+  const [
+    progress,
+    customWords,
+    favorites,
+    settings,
+    studyDays,
+    decks,
+    reviewEvents,
+    listeningResources,
+  ] = await Promise.all([
+    db.progress.toArray(),
+    db.customWords.toArray(),
+    db.favorites.toArray(),
+    db.settings.toArray(),
+    db.studyDays.toArray(),
+    db.decks.toArray(),
+    db.reviewEvents.toArray(),
+    db.listeningResources.toArray(),
+  ])
 
   return JSON.stringify(
     {
@@ -204,6 +238,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
       studyDays,
       decks,
       reviewEvents,
+      listeningResources,
     },
     null,
     2,
@@ -238,6 +273,11 @@ export function parseUserData(text: string): UserDataImportResult {
   const studyDays = parseList(raw.studyDays, parseStudyDay, (day) => day.date)
   const decks = parseList(raw.decks, parseDeck, (deck) => deck.id)
   const reviewEvents = parseList(raw.reviewEvents, parseReviewEvent)
+  const listeningResources = parseList(
+    raw.listeningResources === undefined ? [] : raw.listeningResources,
+    parseListeningResource,
+    (resource) => resource.id,
+  )
 
   if (
     !customWords ||
@@ -245,7 +285,8 @@ export function parseUserData(text: string): UserDataImportResult {
     !settings ||
     !studyDays ||
     !decks ||
-    !reviewEvents
+    !reviewEvents ||
+    !listeningResources
   ) {
     return { ok: false }
   }
@@ -262,6 +303,7 @@ export function parseUserData(text: string): UserDataImportResult {
       studyDays,
       decks,
       reviewEvents,
+      listeningResources,
     },
   }
 }
@@ -282,6 +324,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
       db.studyDays,
       db.decks,
       db.reviewEvents,
+      db.listeningResources,
     ],
     async () => {
       await Promise.all([
@@ -292,6 +335,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
         db.studyDays.clear(),
         db.decks.clear(),
         db.reviewEvents.clear(),
+        db.listeningResources.clear(),
       ])
 
       await db.progress.bulkPut(data.progress)
@@ -301,6 +345,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
       await db.studyDays.bulkPut(data.studyDays)
       await db.decks.bulkPut(data.decks)
       await db.reviewEvents.bulkPut(data.reviewEvents)
+      await db.listeningResources.bulkPut(data.listeningResources)
     },
   )
 

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { Deck } from '../domain/deck'
+import type { ListeningResource } from '../domain/listening'
 import type { ReviewEvent, ReviewProgress } from '../domain/review'
 import type { VocabularyItem } from '../domain/vocabulary'
 import type { StudyDay } from '../planner/planner'
@@ -21,6 +22,7 @@ class PhollinDatabase extends Dexie {
   studyDays!: Table<StudyDay, string>
   decks!: Table<Deck, string>
   reviewEvents!: Table<ReviewEvent, number>
+  listeningResources!: Table<ListeningResource, string>
 
   constructor() {
     super('phollin')
@@ -47,6 +49,16 @@ class PhollinDatabase extends Dexie {
       studyDays: 'date',
       decks: 'id, kind',
       reviewEvents: '++id, wordId, at',
+    })
+    this.version(5).stores({
+      progress: 'id, nextReview, introducedOn',
+      customWords: 'id, level, theme',
+      favorites: 'id',
+      settings: 'key',
+      studyDays: 'date',
+      decks: 'id, kind',
+      reviewEvents: '++id, wordId, at',
+      listeningResources: 'id, kind',
     })
   }
 }
