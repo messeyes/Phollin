@@ -1,4 +1,57 @@
 export const ptBR = {
+  nav: {
+    label: 'Navegação principal',
+    accountLabel: 'Conta',
+    workspace: 'WORKSPACE',
+    language: 'FR · Français',
+    overview: 'Overview',
+    flashcards: 'Flashcards',
+    dictionary: 'Dictionary',
+    listening: 'Listening',
+    slang: 'Slang & Expressions',
+    favorites: 'Favorites',
+    settings: 'Settings',
+    profile: 'My profile',
+    openMenu: 'Abrir menu',
+    closeMenu: 'Fechar menu',
+  },
+  shell: {
+    comingSoon: 'Em breve.',
+  },
+  pages: {
+    overview: {
+      title: 'Overview',
+      description: 'Acompanhe sua atividade e seu ritmo de estudo.',
+    },
+    flashcards: {
+      title: 'Flashcards',
+      description: 'Seus baralhos e a experiência de revisão.',
+    },
+    dictionary: {
+      title: 'Dictionary',
+      description: 'Busque palavras e monte seu vocabulário.',
+    },
+    listening: {
+      title: 'Listening',
+      description: 'Immerse yourself in the language.',
+    },
+    slang: {
+      title: 'Slang & Expressions',
+      description: 'Learn how people really speak.',
+    },
+    favorites: {
+      title: 'Favorites',
+      description: 'Palavras, gírias e conteúdos que você favoritou.',
+    },
+    settings: {
+      title: 'Settings',
+      description: 'Meta diária, dias de estudo, aparência e dados.',
+    },
+    profile: {
+      title: 'My profile',
+      description: 'Seu nível, início e totais de estudo.',
+    },
+  },
   tabs: {
     label: 'Navegação principal',
     today: 'Hoje',

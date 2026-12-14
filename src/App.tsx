@@ -1,40 +1,28 @@
-import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
-import { messages } from './i18n'
-import { DictionaryScreen } from './screens/DictionaryScreen'
-import { PlannerScreen } from './screens/PlannerScreen'
-import { StudyScreen } from './screens/StudyScreen'
-import { TodayScreen } from './screens/TodayScreen'
-
-const tabs = [
-  { to: '/hoje', label: messages.tabs.today },
-  { to: '/estudar', label: messages.tabs.study },
-  { to: '/dicionario', label: messages.tabs.dictionary },
-  { to: '/planner', label: messages.tabs.planner },
-]
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppShell } from './layout/AppShell'
+import { PlaceholderScreen } from './screens/PlaceholderScreen'
 
 export default function App() {
   return (
     <HashRouter>
-      <div className="app-shell">
-        <main className="content">
-          <Routes>
-            <Route path="/" element={<Navigate to="/estudar" replace />} />
-            <Route path="/hoje" element={<TodayScreen />} />
-            <Route path="/estudar" element={<StudyScreen />} />
-            <Route path="/dicionario" element={<DictionaryScreen />} />
-            <Route path="/planner" element={<PlannerScreen />} />
-            <Route path="*" element={<Navigate to="/estudar" replace />} />
-          </Routes>
-        </main>
-
-        <nav className="tabbar" aria-label={messages.tabs.label}>
-          {tabs.map((tab) => (
-            <NavLink key={tab.to} to={tab.to}>
-              {tab.label}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+      <AppShell>
+        <Routes>
+          <Route path="/" element={<Navigate to="/overview" replace />} />
+          <Route path="/overview" element={<PlaceholderScreen page="overview" />} />
+          <Route path="/flashcards" element={<PlaceholderScreen page="flashcards" />} />
+          <Route path="/dictionary" element={<PlaceholderScreen page="dictionary" />} />
+          <Route path="/listening" element={<PlaceholderScreen page="listening" />} />
+          <Route path="/slang" element={<PlaceholderScreen page="slang" />} />
+          <Route path="/favorites" element={<PlaceholderScreen page="favorites" />} />
+          <Route path="/settings" element={<PlaceholderScreen page="settings" />} />
+          <Route path="/profile" element={<PlaceholderScreen page="profile" />} />
+          <Route path="/hoje" element={<Navigate to="/overview" replace />} />
+          <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
+          <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />
+          <Route path="/planner" element={<Navigate to="/overview" replace />} />
+          <Route path="*" element={<Navigate to="/overview" replace />} />
+        </Routes>
+      </AppShell>
     </HashRouter>
   )
 }
