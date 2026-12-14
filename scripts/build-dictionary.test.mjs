@@ -124,13 +124,13 @@ describe('gerador Wiktionary', () => {
       },
     ])
 
-    expect(entry.categories).toHaveLength(5)
-    expect(entry.synonyms).toHaveLength(8)
-    expect(entry.antonyms).toHaveLength(8)
-    expect(entry.forms).toHaveLength(24)
-    expect(entry.tags.length).toBeLessThanOrEqual(24)
+    expect(entry.categories).toHaveLength(3)
+    expect(entry.synonyms).toHaveLength(4)
+    expect(entry.antonyms).toHaveLength(4)
+    expect(entry.forms).toHaveLength(16)
+    expect(entry.tags.length).toBeLessThanOrEqual(12)
     expect(entry.etymology).toHaveLength(1)
-    expect(entry.etymology[0].length).toBeLessThanOrEqual(240)
+    expect(entry.etymology[0].length).toBeLessThanOrEqual(160)
   })
 
   it('gera arquivos pequenos por letra com manifesto e hash', async () => {

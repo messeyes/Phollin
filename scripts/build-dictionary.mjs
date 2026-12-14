@@ -14,11 +14,11 @@ const FR_URL = 'https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz'
 const MAX_MEANINGS = 5
 const MAX_BYTES = 1_000_000_000
 const DEFAULT_CHUNK_SIZE = 2000
-const MAX_TAGS = 24
-const MAX_FORMS = 24
-const MAX_CATEGORIES = 5
-const MAX_RELATIONS = 8
-const MAX_ETYMOLOGY_CHARS = 240
+const MAX_TAGS = 12
+const MAX_FORMS = 16
+const MAX_CATEGORIES = 3
+const MAX_RELATIONS = 4
+const MAX_ETYMOLOGY_CHARS = 160
 
 const POS_MAP = {
   noun: 'NOUN',
