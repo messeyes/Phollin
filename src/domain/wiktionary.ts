@@ -26,6 +26,11 @@ export interface DictionaryEntryRow extends WiktionaryEntry {
   searchKeys: string[]
 }
 
+export interface DictionaryKeyRow {
+  key: string
+  entryId: string
+}
+
 export interface DictionaryChunk {
   file: string
   count: number

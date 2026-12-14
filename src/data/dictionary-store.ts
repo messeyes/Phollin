@@ -1,6 +1,7 @@
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
 import type {
   DictionaryEntryRow,
+  DictionaryKeyRow,
   DictionaryManifest,
   WiktionaryEntry,
 } from '../domain/wiktionary'
@@ -100,6 +101,20 @@ function toRow(entry: WiktionaryEntry): DictionaryEntryRow {
   return { ...entry, searchKeys: [...keys] }
 }
 
+function toKeyRows(rows: DictionaryEntryRow[]): DictionaryKeyRow[] {
+  const seen = new Set<string>()
+  const result: DictionaryKeyRow[] = []
+  for (const row of rows) {
+    for (const key of row.searchKeys) {
+      const composite = `${key}\u0000${row.id}`
+      if (seen.has(composite)) continue
+      seen.add(composite)
+      result.push({ key, entryId: row.id })
+    }
+  }
+  return result
+}
+
 async function saveInstallation(installation: DictionaryInstallation): Promise<void> {
   await db.dictionaryMeta.put({ key: INSTALLATION_KEY, value: installation })
 }
@@ -139,10 +154,17 @@ export async function installDictionary(
         }
 
   if (!status.installed || status.version !== manifest.version) {
-    await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
-      await db.dictionaryEntries.clear()
-      await saveInstallation(installation)
-    })
+    await db.transaction(
+      'rw',
+      db.dictionaryEntries,
+      db.dictionaryIndex,
+      db.dictionaryMeta,
+      async () => {
+        await db.dictionaryEntries.clear()
+        await db.dictionaryIndex.clear()
+        await saveInstallation(installation)
+      },
+    )
   }
 
   const completed = new Set(installation.chunks)
@@ -161,16 +183,23 @@ export async function installDictionary(
     const rows = entries.map(toRow)
     completed.add(chunk.file)
 
-    await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
-      await db.dictionaryEntries.bulkPut(rows)
-      await saveInstallation({
-        version: manifest.version,
-        chunks: [...completed],
-        count: await db.dictionaryEntries.count(),
-        bytes: 0,
-        complete: false,
-      })
-    })
+    await db.transaction(
+      'rw',
+      db.dictionaryEntries,
+      db.dictionaryIndex,
+      db.dictionaryMeta,
+      async () => {
+        await db.dictionaryEntries.bulkPut(rows)
+        await db.dictionaryIndex.bulkPut(toKeyRows(rows))
+        await saveInstallation({
+          version: manifest.version,
+          chunks: [...completed],
+          count: await db.dictionaryEntries.count(),
+          bytes: 0,
+          complete: false,
+        })
+      },
+    )
 
     onProgress?.(completed.size, manifest.chunks.length)
   }
