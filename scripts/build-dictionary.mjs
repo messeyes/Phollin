@@ -1,4 +1,4 @@
-import { appendFile, mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -52,6 +52,41 @@ export function mapPos(value) {
 
 function stringList(value) {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
+}
+
+export function compactRecord(edition, record) {
+  return {
+    edition,
+    word: record.word,
+    pos: record.pos,
+    tags: stringList(record.tags),
+    translations:
+      edition === 'pt'
+        ? (record.translations ?? [])
+            .filter((item) => item?.lang === 'pt' && typeof item.word === 'string')
+            .map((item) => ({ lang: 'pt', word: item.word }))
+        : [],
+    senses: (record.senses ?? []).map((sense) => ({
+      glosses: stringList(sense.glosses),
+      tags: stringList(sense.tags),
+      examples: (sense.examples ?? [])
+        .map((item) => ({
+          text: typeof item?.text === 'string' ? item.text.trim() : '',
+          translation:
+            typeof item?.translation === 'string' ? item.translation.trim() : undefined,
+        }))
+        .filter((item) => item.text),
+    })),
+    sounds: (record.sounds ?? [])
+      .map((sound) => (typeof sound?.ipa === 'string' ? { ipa: sound.ipa } : null))
+      .filter(Boolean),
+    forms: (record.forms ?? [])
+      .map((form) => ({
+        form: typeof form?.form === 'string' ? form.form.trim() : '',
+        tags: stringList(form.tags),
+      }))
+      .filter((form) => form.form),
+  }
 }
 
 function allTags(record) {
@@ -159,7 +194,7 @@ export async function processJsonl(file, onRecord) {
   for await (const line of lines) {
     if (!line.trim()) continue
     try {
-      onRecord(JSON.parse(line))
+      await onRecord(JSON.parse(line))
       records += 1
     } catch {
       skipped += 1
@@ -170,67 +205,97 @@ export async function processJsonl(file, onRecord) {
 }
 
 export async function generateDictionary({ ptFile, frFile, outDir }) {
-  const entries = new Map()
-
-  const addRecord = (edition, record) => {
-    if (record?.lang_code !== 'fr' || typeof record.word !== 'string') return
-    const key = `${normalizeWord(record.word)}|${mapPos(record.pos)}`
-    const group = entries.get(key) ?? []
-    group.push({ edition, ...record })
-    entries.set(key, group)
-  }
-
-  await processJsonl(ptFile, (record) => addRecord('pt', record))
-  await processJsonl(frFile, (record) => addRecord('fr', record))
-
-  const built = [...entries.values()]
-    .map((records) => buildEntry(records))
-    .filter((entry) => entry !== null)
-    .sort((left, right) => left.normalized.localeCompare(right.normalized, 'fr'))
-
-  await mkdir(outDir, { recursive: true })
-  const groups = new Map()
+  const tmpDir = await mkdtemp(join(tmpdir(), 'phollin-dictionary-'))
+  const letters = new Set()
+  const batches = new Map()
   const slang = []
+  let count = 0
 
-  for (const entry of built) {
-    const letter = /^[a-z]$/.test(entry.normalized[0] ?? '') ? entry.normalized[0] : '#'
-    const group = groups.get(letter) ?? []
-    group.push(entry)
-    groups.set(letter, group)
-    if (entry.tags.some((tag) => tag === 'familiar' || tag === 'argot')) {
-      slang.push(entry)
+  const addRecord = (edition) => async (record) => {
+    if (record?.lang_code !== 'fr' || typeof record.word !== 'string') return
+    const normalized = normalizeWord(record.word)
+    const letter = /^[a-z]$/.test(normalized[0] ?? '') ? normalized[0] : '#'
+    letters.add(letter)
+    const batch = batches.get(letter) ?? []
+    batch.push(JSON.stringify(compactRecord(edition, record)))
+    batches.set(letter, batch)
+    if (batch.length >= 1000) {
+      await appendFile(join(tmpDir, `raw-${letter}.ndjson`), `${batch.join('\n')}\n`)
+      batch.length = 0
     }
   }
 
-  const letters = [...groups.keys()].sort((left, right) => {
-    if (left === '#') return 1
-    if (right === '#') return -1
-    return left.localeCompare(right)
-  })
+  try {
+    await processJsonl(ptFile, addRecord('pt'))
+    await processJsonl(frFile, addRecord('fr'))
+    for (const [letter, batch] of batches) {
+      if (batch.length > 0) {
+        await appendFile(join(tmpDir, `raw-${letter}.ndjson`), `${batch.join('\n')}\n`)
+      }
+    }
+    batches.clear()
 
-  await writeFile(
-    join(outDir, 'index.json'),
-    `${JSON.stringify({
-      generatedAt: new Date().toISOString(),
-      source: 'Wiktionary via kaikki.org',
-      license: 'CC BY-SA 4.0',
-      letters,
-      count: built.length,
-      slangCount: slang.length,
-    })}\n`,
-  )
-  for (const letter of letters) {
-    await writeFile(join(outDir, `${letter}.json`), `${JSON.stringify(groups.get(letter))}\n`)
+    await mkdir(outDir, { recursive: true })
+    const sortedLetters = [...letters].sort((left, right) => {
+      if (left === '#') return 1
+      if (right === '#') return -1
+      return left.localeCompare(right)
+    })
+
+    for (const letter of sortedLetters) {
+      const file = join(tmpDir, `raw-${letter}.ndjson`)
+      const grouped = new Map()
+      const lines = createInterface({
+        input: createReadStream(file),
+        crlfDelay: Infinity,
+      })
+
+      for await (const line of lines) {
+        const record = JSON.parse(line)
+        const key = `${normalizeWord(record.word)}|${mapPos(record.pos)}`
+        const group = grouped.get(key) ?? []
+        group.push(record)
+        grouped.set(key, group)
+      }
+
+      const entries = [...grouped.values()]
+        .map((records) => buildEntry(records))
+        .filter((entry) => entry !== null)
+        .sort((left, right) => left.normalized.localeCompare(right.normalized, 'fr'))
+
+      await writeFile(join(outDir, `${letter}.json`), `${JSON.stringify(entries)}\n`)
+      count += entries.length
+      for (const entry of entries) {
+        if (entry.tags.some((tag) => tag === 'familiar' || tag === 'argot')) {
+          slang.push(entry)
+        }
+      }
+      await unlink(file)
+    }
+
+    await writeFile(
+      join(outDir, 'index.json'),
+      `${JSON.stringify({
+        generatedAt: new Date().toISOString(),
+        source: 'Wiktionary via kaikki.org',
+        license: 'CC BY-SA 4.0',
+        letters: sortedLetters,
+        count,
+        slangCount: slang.length,
+      })}\n`,
+    )
+    await writeFile(join(outDir, 'slang.json'), `${JSON.stringify(slang)}\n`)
+
+    const files = await readdir(outDir)
+    let bytes = 0
+    for (const file of files) {
+      bytes += (await stat(join(outDir, file))).size
+    }
+
+    return { count, slangCount: slang.length, letters: sortedLetters, bytes }
+  } finally {
+    await rm(tmpDir, { recursive: true, force: true })
   }
-  await writeFile(join(outDir, 'slang.json'), `${JSON.stringify(slang)}\n`)
-
-  const files = await readdir(outDir)
-  let bytes = 0
-  for (const file of files) {
-    bytes += (await stat(join(outDir, file))).size
-  }
-
-  return { count: built.length, slangCount: slang.length, letters, bytes }
 }
 
 async function download(url, destination) {

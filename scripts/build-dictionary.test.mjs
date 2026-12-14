@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   buildEntry,
+  compactRecord,
   fixtureGz,
   generateDictionary,
   mapPos,
@@ -109,6 +110,33 @@ describe('gerador Wiktionary', () => {
     })
     expect(slang).toHaveLength(1)
     expect(await readFile(join(outDir, 'index.json'), 'utf8')).toContain('CC BY-SA 4.0')
+  })
+
+  it('comprime registros e aguarda escrita assíncrona no stream', async () => {
+    const compact = compactRecord('fr', {
+      word: 'café',
+      pos: 'noun',
+      tags: ['masculine'],
+      senses: [{ glosses: ['boisson'], tags: [], examples: [{ text: 'Un café.' }] }],
+      sounds: [{ ipa: '/ka.fe/' }],
+      forms: [{ form: 'cafés', tags: [] }],
+      translations: [{ lang: 'de', word: 'Kaffee' }],
+      extra: 'descartado',
+    })
+
+    expect(compact).not.toHaveProperty('extra')
+    expect(compact.translations).toEqual([])
+    expect(compact.edition).toBe('fr')
+
+    const file = await fixtureGz(`${JSON.stringify({ word: 'a', lang_code: 'fr' })}\n`)
+    const seen = []
+    const result = await processJsonl(file, async (record) => {
+      await Promise.resolve()
+      seen.push(record.word)
+    })
+
+    expect(seen).toEqual(['a'])
+    expect(result).toEqual({ records: 1, skipped: 0 })
   })
 
   it('processa JSONL comprimido e conta registros ignorados', async () => {
