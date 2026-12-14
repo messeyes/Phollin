@@ -78,8 +78,9 @@ export function StudySession({
   const french = frenchText(item)
   const isQuiz = mode === 'quiz'
   const isFree = mode === 'free'
-  const prompt = direction === 'fr-pt' ? french : item.translation
-  const answer = direction === 'fr-pt' ? item.translation : french
+  const translation = item.translations.join(', ')
+  const prompt = direction === 'fr-pt' ? french : translation
+  const answer = direction === 'fr-pt' ? translation : french
 
   const advance = (answeredCount: number) => {
     if (index + 1 >= total) {

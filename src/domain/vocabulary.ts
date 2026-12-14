@@ -10,6 +10,7 @@ export const PARTS_OF_SPEECH = [
   'PREP',
   'CONJ',
   'INTJ',
+  'NUM',
   'OTHER',
 ] as const
 
@@ -27,6 +28,10 @@ export const PERSONAL_THEME = 'personalizado'
 
 export type Gender = 'masculine' | 'feminine'
 
+export const REGISTERS = ['neutral', 'informal', 'slang'] as const
+
+export type Register = (typeof REGISTERS)[number]
+
 export interface VocabularyItem {
   id: string
   language: Language
@@ -35,9 +40,11 @@ export interface VocabularyItem {
   article?: string
   gender?: Gender
   ipa?: string
-  translation: string
+  translations: string[]
   example?: string
   exampleTranslation?: string
+  register: Register
+  region?: string
   level: Level
   theme: string
   source: string

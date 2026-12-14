@@ -127,7 +127,9 @@ function SearchTab({ vocabulary, favorites, onToggleFavorite, onStudy }: SearchT
                   {frenchText(item)}
                   {item.ipa ? <span className="ipa"> {item.ipa}</span> : null}
                 </div>
-                <div className="word-translation">{item.translation}</div>
+                <div className="word-translation">
+                  {item.translations.join(', ')}
+                </div>
                 <div className="word-meta">
                   <span className="badge">{levelLabel(item.level)}</span>
                   <span>{themeLabel(item.theme)}</span>

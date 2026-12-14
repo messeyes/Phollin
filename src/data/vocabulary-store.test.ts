@@ -43,11 +43,11 @@ describe('palavras pessoais no IndexedDB', () => {
 
   it('substitui a palavra de mesmo id', async () => {
     await addCustomWords([MÉLANGE])
-    await addCustomWords([{ ...MÉLANGE, translation: 'mistura corrigida' }])
+    await addCustomWords([{ ...MÉLANGE, translations: ['mistura corrigida'] }])
 
     const loaded = await loadCustomWords()
     expect(loaded).toHaveLength(1)
-    expect(loaded[0]?.translation).toBe('mistura corrigida')
+    expect(loaded[0]?.translations).toEqual(['mistura corrigida'])
   })
 })
 

@@ -14,6 +14,13 @@ export interface ReviewProgress {
   introducedOn?: LocalDate
 }
 
+export interface ReviewEvent {
+  id?: number
+  wordId: string
+  rating: ReviewRating
+  at: string
+}
+
 export function initialProgress(id: string): ReviewProgress {
   return { id, ease: INITIAL_EASE, interval: 0, repetitions: 0 }
 }

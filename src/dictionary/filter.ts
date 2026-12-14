@@ -29,6 +29,8 @@ export function filterVocabulary(
     if (filters.favoritesOnly && !favorites.has(item.id)) return false
     if (!query) return true
 
-    return normalizeKey(`${frenchText(item)} ${item.translation}`).includes(query)
+    return normalizeKey(
+      `${frenchText(item)} ${item.translations.join(' ')}`,
+    ).includes(query)
   })
 }

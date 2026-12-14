@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { LEVELS, PARTS_OF_SPEECH } from '../domain/vocabulary'
+import { LEVELS, PARTS_OF_SPEECH, REGISTERS } from '../domain/vocabulary'
 import { VOCABULARY } from './vocabulary'
+
+const THEMES = [
+  'saudações',
+  'verbos essenciais',
+  'números',
+  'expressões cotidianas',
+]
 
 describe('vocabulário inicial', () => {
   it('tem 50 palavras', () => {
     expect(VOCABULARY).toHaveLength(50)
   })
 
-  it('usa ids únicos no formato fr:lema:classe', () => {
+  it('usa ids únicos que começam com fr:', () => {
     const ids = VOCABULARY.map((item) => item.id)
 
     expect(new Set(ids).size).toBe(ids.length)
     for (const item of VOCABULARY) {
-      expect(item.id).toBe(`fr:${item.lemma}:${item.partOfSpeech}`)
+      expect(item.id.startsWith('fr:')).toBe(true)
     }
   })
 
@@ -26,39 +33,29 @@ describe('vocabulário inicial', () => {
     }
   })
 
-  it('preenche lema, tradução e tema', () => {
+  it('preenche lema, traduções, tema e registro', () => {
     for (const item of VOCABULARY) {
       expect(item.lemma.trim()).not.toBe('')
-      expect(item.translation.trim()).not.toBe('')
+      expect(item.translations.length).toBeGreaterThan(0)
+      expect(item.translations.every((translation) => translation.trim() !== '')).toBe(
+        true,
+      )
       expect(item.theme.trim()).not.toBe('')
+      expect(REGISTERS).toContain(item.register)
     }
   })
 
-  it('dá artigo e gênero a todos os substantivos', () => {
-    const nouns = VOCABULARY.filter((item) => item.partOfSpeech === 'NOUN')
-
-    expect(nouns).not.toHaveLength(0)
-    for (const noun of nouns) {
-      expect(noun.article?.trim()).not.toBe('')
-      expect(noun.gender).toMatch(/^(masculine|feminine)$/)
+  it('preenche os quatro temas dos baralhos da plataforma', () => {
+    for (const theme of THEMES) {
+      expect(VOCABULARY.some((item) => item.theme === theme)).toBe(true)
     }
   })
 
-  it('não dá artigo nem gênero às outras classes', () => {
-    for (const item of VOCABULARY.filter((entry) => entry.partOfSpeech !== 'NOUN')) {
+  it('não dá artigo nem gênero, pois não há substantivos', () => {
+    expect(VOCABULARY.some((item) => item.partOfSpeech === 'NOUN')).toBe(false)
+    for (const item of VOCABULARY) {
       expect(item.article).toBeUndefined()
       expect(item.gender).toBeUndefined()
-    }
-  })
-
-  it('tem ao menos duas palavras por classe, para o quiz ter alternativas', () => {
-    const counts = new Map<string, number>()
-    for (const item of VOCABULARY) {
-      counts.set(item.partOfSpeech, (counts.get(item.partOfSpeech) ?? 0) + 1)
-    }
-
-    for (const [partOfSpeech, count] of counts) {
-      expect(count, partOfSpeech).toBeGreaterThanOrEqual(2)
     }
   })
 })

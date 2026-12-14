@@ -79,6 +79,38 @@ export function buildDailySession(
   }))
 }
 
+export function buildDeckSession(
+  vocabulary: readonly VocabularyItem[],
+  wordIds: readonly string[],
+  progressById: ReadonlyMap<string, ReviewProgress>,
+  today: LocalDate,
+  limits: DailyLimits = DEFAULT_DAILY_LIMITS,
+): VocabularyItem[] {
+  const deckIds = new Set(wordIds)
+  const deckVocabulary = vocabulary.filter((item) => deckIds.has(item.id))
+  const introducedToday = [...progressById.values()].filter(
+    (progress) => progress.introducedOn === today,
+  ).length
+
+  const due = deckVocabulary
+    .filter((item) => {
+      const progress = progressById.get(item.id)
+      return progress !== undefined && isDue(progress, today)
+    })
+    .sort((left, right) => {
+      const leftDue = progressById.get(left.id)?.nextReview ?? ''
+      const rightDue = progressById.get(right.id)?.nextReview ?? ''
+      return leftDue.localeCompare(rightDue)
+    })
+    .slice(0, limits.reviews)
+
+  const newCards = deckVocabulary
+    .filter((item) => !progressById.has(item.id))
+    .slice(0, Math.max(0, limits.newCards - introducedToday))
+
+  return [...due, ...newCards]
+}
+
 export function buildFreeSession(
   vocabulary: readonly VocabularyItem[],
   size = DEFAULT_DAILY_LIMITS.reviews,
@@ -106,7 +138,7 @@ export function buildQuizQuestion(
   random: () => number = Math.random,
 ): QuizQuestion | null {
   const textOf = (entry: VocabularyItem) =>
-    direction === 'fr-pt' ? entry.translation : entry.lemma
+    direction === 'fr-pt' ? entry.translations[0] ?? '' : entry.lemma
 
   const answer = textOf(item)
   const seen = new Set([answer])
