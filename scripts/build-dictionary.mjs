@@ -14,6 +14,11 @@ const FR_URL = 'https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz'
 const MAX_MEANINGS = 5
 const MAX_BYTES = 1_000_000_000
 const DEFAULT_CHUNK_SIZE = 2000
+const MAX_TAGS = 24
+const MAX_FORMS = 24
+const MAX_CATEGORIES = 5
+const MAX_RELATIONS = 8
+const MAX_ETYMOLOGY_CHARS = 240
 
 const POS_MAP = {
   noun: 'NOUN',
@@ -62,6 +67,39 @@ function wordList(value) {
     .map((item) => (typeof item === 'string' ? item : item?.word))
     .filter((item) => typeof item === 'string' && item.trim())
     .map((item) => item.trim())
+}
+
+function uniqueLimited(values, limit) {
+  return [...new Set(values)].slice(0, limit)
+}
+
+const PRIORITY_TAGS = new Set([
+  'masculine',
+  'feminine',
+  'familiar',
+  'argot',
+  'slang',
+  'informal',
+  'colloquial',
+  'vulgar',
+  'A1',
+  'A2',
+  'B1',
+  'B2',
+  'C1',
+  'C2',
+])
+
+function limitedTags(values) {
+  const unique = [...new Set(values)]
+  const priority = unique.filter((tag) => PRIORITY_TAGS.has(tag) || /^(A1|A2|B1|B2|C1|C2)$/i.test(tag))
+  const rest = unique.filter((tag) => !priority.includes(tag))
+  return [...priority, ...rest].slice(0, MAX_TAGS)
+}
+
+function limitedEtymology(values) {
+  const first = values.find((value) => typeof value === 'string' && value.trim())
+  return first ? [first.trim().slice(0, MAX_ETYMOLOGY_CHARS)] : []
 }
 
 function cleanGloss(value) {
@@ -181,13 +219,13 @@ export function extractFrenchData(record) {
     exampleTranslation: exampleTranslation || undefined,
     ipa: ipa || undefined,
     gender,
-    tags,
-    categories,
+    tags: limitedTags(tags),
+    categories: uniqueLimited(categories, MAX_CATEGORIES),
     level: cefrLevel(tags, categories),
-    forms: [...new Set(forms)],
-    synonyms: wordList(record.synonyms),
-    antonyms: wordList(record.antonyms),
-    etymology: stringList(record.etymology_texts),
+    forms: uniqueLimited(forms, MAX_FORMS),
+    synonyms: uniqueLimited(wordList(record.synonyms), MAX_RELATIONS),
+    antonyms: uniqueLimited(wordList(record.antonyms), MAX_RELATIONS),
+    etymology: limitedEtymology(stringList(record.etymology_texts)),
   }
 }
 
@@ -211,12 +249,27 @@ export function buildEntry(records) {
 
   const normalized = normalizeWord(word)
   const partOfSpeech = mapPos(source.pos)
-  const tags = [...new Set([...(frData?.tags ?? []), ...(ptData?.tags ?? [])])]
-  const categories = [...new Set([...(frData?.categories ?? []), ...(ptData?.categories ?? [])])]
-  const forms = [...new Set([...(frData?.forms ?? []), ...(ptData?.forms ?? [])])]
-  const synonyms = [...new Set([...(frData?.synonyms ?? []), ...(ptData?.synonyms ?? [])])]
-  const antonyms = [...new Set([...(frData?.antonyms ?? []), ...(ptData?.antonyms ?? [])])]
-  const etymology = [...new Set([...(frData?.etymology ?? []), ...(ptData?.etymology ?? [])])]
+  const tags = limitedTags([...(frData?.tags ?? []), ...(ptData?.tags ?? [])])
+  const categories = uniqueLimited(
+    [...(frData?.categories ?? []), ...(ptData?.categories ?? [])],
+    MAX_CATEGORIES,
+  )
+  const forms = uniqueLimited(
+    [...(frData?.forms ?? []), ...(ptData?.forms ?? [])],
+    MAX_FORMS,
+  )
+  const synonyms = uniqueLimited(
+    [...(frData?.synonyms ?? []), ...(ptData?.synonyms ?? [])],
+    MAX_RELATIONS,
+  )
+  const antonyms = uniqueLimited(
+    [...(frData?.antonyms ?? []), ...(ptData?.antonyms ?? [])],
+    MAX_RELATIONS,
+  )
+  const etymology = limitedEtymology([
+    ...(frData?.etymology ?? []),
+    ...(ptData?.etymology ?? []),
+  ])
   const ipa = frData?.ipa ?? ptData?.ipa
   const gender = frData?.gender ?? ptData?.gender
   const level = frData?.level ?? ptData?.level

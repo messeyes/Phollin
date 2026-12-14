@@ -108,6 +108,31 @@ describe('gerador Wiktionary', () => {
     })
   })
 
+  it('limita campos opcionais para manter a base abaixo de 1 GB', () => {
+    const entry = buildEntry([
+      {
+        edition: 'fr',
+        word: 'mot',
+        pos: 'noun',
+        senses: [{ glosses: ['mot'] }],
+        tags: Array.from({ length: 40 }, (_, index) => `tag-${index}`),
+        categories: Array.from({ length: 12 }, (_, index) => `Catégorie ${index}`),
+        synonyms: Array.from({ length: 15 }, (_, index) => `syn-${index}`),
+        antonyms: Array.from({ length: 15 }, (_, index) => `ant-${index}`),
+        etymology_texts: ['x'.repeat(500), 'segunda'],
+        forms: Array.from({ length: 40 }, (_, index) => ({ form: `mot-${index}` })),
+      },
+    ])
+
+    expect(entry.categories).toHaveLength(5)
+    expect(entry.synonyms).toHaveLength(8)
+    expect(entry.antonyms).toHaveLength(8)
+    expect(entry.forms).toHaveLength(24)
+    expect(entry.tags.length).toBeLessThanOrEqual(24)
+    expect(entry.etymology).toHaveLength(1)
+    expect(entry.etymology[0].length).toBeLessThanOrEqual(240)
+  })
+
   it('gera arquivos pequenos por letra com manifesto e hash', async () => {
     const words = ['garçon', 'gateau', 'glace']
     const ptFile = await fixtureGz(
