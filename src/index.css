@@ -1622,9 +1622,38 @@ input[type='text']::placeholder {
 
 .profile-hero {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   background: var(--rose);
+}
+
+.profile-hero-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.profile-name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.profile-name-form .filter-field {
+  flex: 1;
+  min-width: 220px;
+}
+
+.profile-name-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-hero-copy .settings-saved {
+  margin-top: 4px;
 }
 
 .profile-avatar,

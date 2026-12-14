@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, Flame, Languages, Repeat, Trophy } from 'lucide-react'
+import {
+  loadProfileName,
+  profileInitials,
+  saveProfileName,
+} from '../data/profile-name'
 import { loadReviewEvents } from '../data/review-events'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
@@ -33,12 +38,23 @@ export function ProfileScreen() {
   const { progress, ready } = useProgress()
   const planner = usePlanner()
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
+  const [profileName, setProfileName] = useState('')
+  const [nameDraft, setNameDraft] = useState('')
+  const [nameReady, setNameReady] = useState(false)
+  const [nameSaved, setNameSaved] = useState(false)
 
   useEffect(() => {
     let active = true
-    loadReviewEvents().then((loaded) => {
-      if (active) setEvents(loaded)
+
+    Promise.all([loadReviewEvents(), loadProfileName()]).then(([loaded, name]) => {
+      if (!active) return
+
+      setEvents(loaded)
+      setProfileName(name)
+      setNameDraft(name)
+      setNameReady(true)
     })
+
     return () => {
       active = false
     }
@@ -52,14 +68,30 @@ export function ProfileScreen() {
     [library.vocabulary, progress],
   )
   const studiedLevel = levels.find((entry) => entry.started > 0)?.level ?? 'A1'
-  const firstName =
+  const startedOn =
     events && events.length > 0
       ? toLocalDate(new Date(events[0].at))
       : planner.days[0]?.date
   const streak = currentStreak(counts, today)
   const best = longestStreak(counts)
 
-  if (!library.ready || !ready || !planner.ready || events === null) {
+  const saveName = async (event: FormEvent) => {
+    event.preventDefault()
+    const name = nameDraft.trim()
+    await saveProfileName(name)
+    setProfileName(name)
+    setNameDraft(name)
+    setNameSaved(true)
+  }
+
+  const clearName = async () => {
+    await saveProfileName('')
+    setProfileName('')
+    setNameDraft('')
+    setNameSaved(false)
+  }
+
+  if (!library.ready || !ready || !planner.ready || events === null || !nameReady) {
     return (
       <section className="page">
         <header className="page-header">
@@ -79,7 +111,7 @@ export function ProfileScreen() {
     },
     {
       icon: CalendarDays,
-      value: firstName ? formatDate(firstName) : '—',
+      value: startedOn ? formatDate(startedOn) : '—',
       label: messages.profile.started,
     },
     {
@@ -108,11 +140,43 @@ export function ProfileScreen() {
 
       <section className="panel profile-hero">
         <span className="profile-monogram" aria-hidden="true">
-          FR
+          {profileInitials(profileName)}
         </span>
-        <div>
-          <h2>{messages.profile.heroTitle}</h2>
+        <div className="profile-hero-copy">
+          <h2>{profileName || messages.profile.heroTitle}</h2>
           <p>{messages.profile.heroHint}</p>
+          <form className="profile-name-form" onSubmit={saveName}>
+            <label className="filter-field">
+              {messages.profile.nameLabel}
+              <input
+                type="text"
+                value={nameDraft}
+                onChange={(event) => {
+                  setNameDraft(event.target.value)
+                  setNameSaved(false)
+                }}
+                placeholder={messages.profile.namePlaceholder}
+              />
+            </label>
+            <div className="profile-name-actions">
+              <button
+                type="submit"
+                className="button button-primary"
+                disabled={nameDraft.trim() === profileName}
+              >
+                {messages.profile.nameSave}
+              </button>
+              <button
+                type="button"
+                className="button button-ghost"
+                onClick={clearName}
+                disabled={!profileName}
+              >
+                {messages.profile.nameClear}
+              </button>
+            </div>
+          </form>
+          {nameSaved ? <span className="settings-saved">{messages.profile.nameSaved}</span> : null}
         </div>
       </section>
 
