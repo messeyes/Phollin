@@ -6,7 +6,7 @@ import {
   type ReviewProgress,
   type ReviewRating,
 } from '../domain/review'
-import { loadProgress, saveProgress } from './progress-store'
+import { loadProgress, replaceProgress, saveProgress } from './progress-store'
 
 export function useProgress() {
   const [progress, setProgress] = useState<Map<string, ReviewProgress>>(new Map())
@@ -38,5 +38,12 @@ export function useProgress() {
     void saveProgress(next)
   }, [])
 
-  return { progress, ready, record }
+  const replaceAll = useCallback(async (next: readonly ReviewProgress[]) => {
+    const map = new Map(next.map((item) => [item.id, item]))
+    progressRef.current = map
+    setProgress(map)
+    await replaceProgress(next)
+  }, [])
+
+  return { progress, ready, record, replaceAll }
 }

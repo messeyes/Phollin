@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { createCustomWord } from '../data/custom-vocabulary'
+import { recordStudyActivity } from '../data/planner-store'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { EMPTY_FILTERS, filterVocabulary, type VocabularyFilters } from '../dictionary/filter'
@@ -322,6 +323,7 @@ export function DictionaryScreen() {
         cards={running}
         voice={voice}
         onAnswer={(itemId, rating) => record(itemId, rating, todayLocal())}
+        onActivity={() => void recordStudyActivity(todayLocal())}
         onFinish={(count) => {
           setFinished(count)
           setRunning(null)

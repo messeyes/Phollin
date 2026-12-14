@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { recordStudyActivity } from '../data/planner-store'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { todayLocal } from '../domain/dates'
@@ -30,6 +31,7 @@ export function StudyScreen() {
         cards={running.cards}
         voice={voice}
         onAnswer={(itemId, rating) => record(itemId, rating, todayLocal())}
+        onActivity={() => void recordStudyActivity(todayLocal())}
         onFinish={(count) => {
           setSummary({ mode: running.mode, count })
           setRunning(null)

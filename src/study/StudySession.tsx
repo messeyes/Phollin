@@ -17,6 +17,7 @@ interface StudySessionProps {
   cards: SessionCard[]
   voice: FrenchVoice
   onAnswer: (itemId: string, rating: ReviewRating) => void
+  onActivity?: () => void
   onFinish: (answered: number) => void
   onExit: () => void
 }
@@ -40,6 +41,7 @@ export function StudySession({
   cards,
   voice,
   onAnswer,
+  onActivity,
   onFinish,
   onExit,
 }: StudySessionProps) {
@@ -92,12 +94,14 @@ export function StudySession({
 
   const rate = (rating: ReviewRating) => {
     onAnswer(item.id, rating)
+    onActivity?.()
     const count = answered + 1
     setAnswered(count)
     advance(count)
   }
 
   const nextFree = () => {
+    onActivity?.()
     const count = answered + 1
     setAnswered(count)
     advance(count)
@@ -108,6 +112,7 @@ export function StudySession({
 
     setSelected(optionIndex)
     onAnswer(item.id, optionIndex === question?.correctIndex ? 'good' : 'again')
+    onActivity?.()
     setAnswered(answered + 1)
   }
 
