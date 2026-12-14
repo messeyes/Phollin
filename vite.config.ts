@@ -9,6 +9,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+      },
       includeAssets: [
         'favicon.svg',
         'apple-touch-icon.png',
@@ -25,8 +28,8 @@ export default defineConfig({
         scope: '/Phollin/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f5f6f8',
-        theme_color: '#2563eb',
+        background_color: '#faf8f5',
+        theme_color: '#51433f',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           {
