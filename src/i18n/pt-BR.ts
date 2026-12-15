@@ -253,6 +253,15 @@ export const ptBR = {
     installing: 'Instalando…',
     installProgress: (completed: number, total: number) => `${completed}/${total} partes`,
     installFailed: 'Não foi possível instalar o dicionário. Verifique a conexão e tente de novo.',
+    downloading: 'Baixando dicionário…',
+    downloadSize: (done: string, total: string) => `${done} de ${total}`,
+    downloadNetworkFailed:
+      'Não foi possível baixar o dicionário. Verifique a conexão e tente de novo.',
+    downloadSpaceFailed:
+      'Não há espaço suficiente no aparelho para o dicionário. Libere espaço e tente de novo.',
+    downloadFailed: 'Não foi possível baixar o dicionário. Tente de novo.',
+    retry: 'Tentar de novo',
+    lettersLabel: 'Atalhos de A a Z',
     updateDictionary: 'Atualizar dicionário',
     installedInfo: (count: number, size: string) =>
       `${count.toLocaleString('pt-BR')} palavras · ${size} no aparelho`,

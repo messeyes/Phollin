@@ -13,6 +13,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { messages } from '../i18n'
+import { startDictionaryInstall } from '../data/dictionary-store'
+import { formatDictionarySize, useDictionaryInstall } from '../data/useDictionaryInstall'
 
 interface NavItem {
   to: string
@@ -55,6 +57,15 @@ function NavItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
+  const download = useDictionaryInstall(true)
+  const downloadPercent =
+    download.total > 0 ? Math.min(100, Math.round((download.downloaded / download.total) * 100)) : 0
+  const downloadError =
+    download.error === 'quota'
+      ? messages.dictionary.downloadSpaceFailed
+      : download.error === 'network'
+        ? messages.dictionary.downloadNetworkFailed
+        : messages.dictionary.downloadFailed
 
   useEffect(() => {
     if (!menuOpen) return
@@ -110,6 +121,33 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <main className="main">
+        {download.phase === 'checking' || download.phase === 'downloading' ? (
+          <div className="dictionary-download" role="status" aria-live="polite">
+            <div className="progress-track">
+              <span style={{ width: `${downloadPercent}%` }} />
+            </div>
+            <span className="dictionary-download-text">
+              {messages.dictionary.downloading}
+              {download.total > 0
+                ? ` · ${messages.dictionary.downloadSize(
+                    formatDictionarySize(download.downloaded),
+                    formatDictionarySize(download.total),
+                  )}`
+                : ''}
+            </span>
+          </div>
+        ) : download.phase === 'error' ? (
+          <div className="dictionary-download error" role="alert">
+            <span className="dictionary-download-text">{downloadError}</span>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void startDictionaryInstall()}
+            >
+              {messages.dictionary.retry}
+            </button>
+          </div>
+        ) : null}
         <div className="content">{children}</div>
       </main>
     </div>

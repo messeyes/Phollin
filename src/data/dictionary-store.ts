@@ -1,13 +1,14 @@
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
 import type {
   DictionaryEntryRow,
-  DictionaryKeyRow,
   DictionaryManifest,
   WiktionaryEntry,
 } from '../domain/wiktionary'
 import { db } from './db'
 
 const INSTALLATION_KEY = 'dictionaryInstallation'
+const STAGING_KEY = 'dictionaryStaging'
+const STAGING_SLANG_KEY = 'dictionaryStagingSlang'
 const SLANG_KEY = 'dictionarySlang'
 
 interface DictionaryInstallation {
@@ -18,12 +19,84 @@ interface DictionaryInstallation {
   complete: boolean
 }
 
+interface DictionaryProgressRecord {
+  version: string
+  chunks: string[]
+  count: number
+  bytes: number
+}
+
 export interface DictionaryInstallStatus {
   installed: boolean
   version: string | null
   count: number
   bytes: number
   chunks: string[]
+}
+
+export type DictionaryInstallErrorKind = 'network' | 'quota' | 'invalid'
+export type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
+
+export interface DictionaryInstallState {
+  phase: DictionaryInstallPhase
+  downloaded: number
+  total: number
+  completedChunks: number
+  totalChunks: number
+  version: string | null
+  updating: boolean
+  error: DictionaryInstallErrorKind | null
+}
+
+class DictionaryInstallFailure extends Error {
+  kind: DictionaryInstallErrorKind
+
+  constructor(kind: DictionaryInstallErrorKind, message: string) {
+    super(message)
+    this.kind = kind
+  }
+}
+
+let installState: DictionaryInstallState = {
+  phase: 'idle',
+  downloaded: 0,
+  total: 0,
+  completedChunks: 0,
+  totalChunks: 0,
+  version: null,
+  updating: false,
+  error: null,
+}
+
+const installListeners = new Set<() => void>()
+
+function updateInstallState(patch: Partial<DictionaryInstallState>): void {
+  installState = { ...installState, ...patch }
+  for (const listener of installListeners) listener()
+}
+
+export function subscribeDictionaryInstall(listener: () => void): () => void {
+  installListeners.add(listener)
+  return () => {
+    installListeners.delete(listener)
+  }
+}
+
+export function getDictionaryInstallState(): DictionaryInstallState {
+  return installState
+}
+
+function errorKind(error: unknown): DictionaryInstallErrorKind {
+  if (error instanceof DictionaryInstallFailure) return error.kind
+  const name = typeof error === 'object' && error !== null && 'name' in error ? String(error.name) : ''
+  const message = error instanceof Error ? error.message : String(error)
+  if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || /quota/i.test(message)) {
+    return 'quota'
+  }
+  if (error instanceof TypeError || /fetch|network|conexão|baixar/i.test(message)) {
+    return 'network'
+  }
+  return 'invalid'
 }
 
 function dataUrl(file: string): string {
@@ -55,9 +128,35 @@ function readInstallation(value: unknown): DictionaryInstallation | null {
   }
 }
 
+function readProgressRecord(value: unknown): DictionaryProgressRecord | null {
+  if (typeof value !== 'object' || value === null) return null
+  const record = value as Record<string, unknown>
+  if (
+    typeof record.version !== 'string' ||
+    !isStringArray(record.chunks) ||
+    typeof record.count !== 'number' ||
+    typeof record.bytes !== 'number'
+  ) {
+    return null
+  }
+  return {
+    version: record.version,
+    chunks: record.chunks,
+    count: record.count,
+    bytes: record.bytes,
+  }
+}
+
 async function fetchManifest(): Promise<DictionaryManifest> {
-  const response = await fetch(dataUrl('manifest.json'))
-  if (!response.ok) throw new Error('Não foi possível ler o manifesto do dicionário.')
+  let response: Response
+  try {
+    response = await fetch(dataUrl('manifest.json'))
+  } catch {
+    throw new DictionaryInstallFailure('network', 'Não foi possível ler o manifesto do dicionário.')
+  }
+  if (!response.ok) {
+    throw new DictionaryInstallFailure('network', 'Não foi possível ler o manifesto do dicionário.')
+  }
 
   const raw = (await response.json()) as Record<string, unknown>
   if (
@@ -75,7 +174,7 @@ async function fetchManifest(): Promise<DictionaryManifest> {
       )
     })
   ) {
-    throw new Error('Manifesto do dicionário inválido.')
+    throw new DictionaryInstallFailure('invalid', 'Manifesto do dicionário inválido.')
   }
 
   return raw as unknown as DictionaryManifest
@@ -102,22 +201,259 @@ function toRow(entry: WiktionaryEntry): DictionaryEntryRow {
   return { ...entry, searchKeys: [...keys] }
 }
 
-function toKeyRows(rows: DictionaryEntryRow[]): DictionaryKeyRow[] {
-  const seen = new Set<string>()
-  const result: DictionaryKeyRow[] = []
-  for (const row of rows) {
-    for (const key of row.searchKeys) {
-      const composite = `${key}\u0000${row.id}`
-      if (seen.has(composite)) continue
-      seen.add(composite)
-      result.push({ key, entryId: row.id })
-    }
-  }
-  return result
-}
-
 async function saveInstallation(installation: DictionaryInstallation): Promise<void> {
   await db.dictionaryMeta.put({ key: INSTALLATION_KEY, value: installation })
+}
+
+async function saveStaging(progress: DictionaryProgressRecord): Promise<void> {
+  await db.dictionaryMeta.put({ key: STAGING_KEY, value: progress })
+}
+
+async function requestPersistentStorage(): Promise<void> {
+  try {
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.storage &&
+      typeof navigator.storage.persist === 'function'
+    ) {
+      await navigator.storage.persist()
+    }
+  } catch {
+    // Persistence is a best-effort request; the dictionary still installs without it.
+  }
+}
+
+async function fetchChunkEntries(chunk: DictionaryManifest['chunks'][number]): Promise<WiktionaryEntry[]> {
+  let response: Response
+  try {
+    response = await fetch(dataUrl(chunk.file))
+  } catch {
+    throw new DictionaryInstallFailure('network', `Não foi possível baixar ${chunk.file}.`)
+  }
+  if (!response.ok) {
+    throw new DictionaryInstallFailure('network', `Não foi possível baixar ${chunk.file}.`)
+  }
+
+  const buffer = await response.arrayBuffer()
+  if ((await sha256(buffer)) !== chunk.sha256) {
+    throw new DictionaryInstallFailure('invalid', `Hash de ${chunk.file} não confere.`)
+  }
+
+  try {
+    return JSON.parse(new TextDecoder().decode(buffer)) as WiktionaryEntry[]
+  } catch {
+    throw new DictionaryInstallFailure('invalid', `Arquivo ${chunk.file} inválido.`)
+  }
+}
+
+async function fetchSlang(): Promise<WiktionaryEntry[]> {
+  let response: Response
+  try {
+    response = await fetch(dataUrl('slang.json'))
+  } catch {
+    throw new DictionaryInstallFailure('network', 'Não foi possível baixar as gírias.')
+  }
+  if (!response.ok) {
+    throw new DictionaryInstallFailure('network', 'Não foi possível baixar as gírias.')
+  }
+  try {
+    return (await response.json()) as WiktionaryEntry[]
+  } catch {
+    throw new DictionaryInstallFailure('invalid', 'Arquivo de gírias inválido.')
+  }
+}
+
+function progressCallback(
+  onProgress: ((completed: number, total: number, bytes: number, totalBytes: number) => void) | undefined,
+  completed: number,
+  total: number,
+  bytes: number,
+  totalBytes: number,
+): void {
+  onProgress?.(completed, total, bytes, totalBytes)
+}
+
+async function installFresh(
+  manifest: DictionaryManifest,
+  installation: DictionaryInstallation | null,
+  totalBytes: number,
+  onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
+): Promise<void> {
+  const resumable =
+    installation && !installation.complete && installation.version === manifest.version
+      ? installation
+      : null
+
+  if (!resumable) {
+    await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
+      await db.dictionaryEntries.clear()
+      await db.dictionaryMeta.delete(SLANG_KEY)
+      await saveInstallation({
+        version: manifest.version,
+        chunks: [],
+        count: 0,
+        bytes: 0,
+        complete: false,
+      })
+    })
+  }
+
+  const completed = new Set(resumable?.chunks ?? [])
+  let count = resumable?.count ?? 0
+  let downloaded = resumable?.bytes ?? 0
+  const totalChunks = manifest.chunks.length
+
+  if (resumable) {
+    updateInstallState({
+      phase: 'downloading',
+      downloaded,
+      completedChunks: completed.size,
+      totalChunks,
+      version: manifest.version,
+      updating: false,
+    })
+  }
+
+  for (const chunk of manifest.chunks) {
+    if (completed.has(chunk.file)) continue
+
+    const entries = await fetchChunkEntries(chunk)
+    const rows = entries.map(toRow)
+    completed.add(chunk.file)
+    count += rows.length
+    downloaded += chunk.bytes
+
+    await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
+      await db.dictionaryEntries.bulkPut(rows)
+      await saveInstallation({
+        version: manifest.version,
+        chunks: [...completed],
+        count,
+        bytes: downloaded,
+        complete: false,
+      })
+    })
+
+    updateInstallState({
+      phase: 'downloading',
+      downloaded,
+      completedChunks: completed.size,
+      totalChunks,
+      version: manifest.version,
+    })
+    progressCallback(onProgress, completed.size, totalChunks, downloaded, totalBytes)
+  }
+
+  const slang = await fetchSlang()
+  await db.transaction('rw', db.dictionaryMeta, async () => {
+    await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
+    await saveInstallation({
+      version: manifest.version,
+      chunks: [...completed],
+      count: manifest.count,
+      bytes: totalBytes,
+      complete: true,
+    })
+  })
+}
+
+async function installUpdate(
+  manifest: DictionaryManifest,
+  totalBytes: number,
+  onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
+): Promise<void> {
+  const stagingRow = await db.dictionaryMeta.get(STAGING_KEY)
+  const existing = readProgressRecord(stagingRow?.value)
+  const resumable = existing && existing.version === manifest.version ? existing : null
+
+  if (!resumable) {
+    await db.transaction('rw', db.dictionaryStageEntries, db.dictionaryMeta, async () => {
+      await db.dictionaryStageEntries.clear()
+      await db.dictionaryMeta.delete(STAGING_KEY)
+      await db.dictionaryMeta.delete(STAGING_SLANG_KEY)
+    })
+  }
+
+  const completed = new Set(resumable?.chunks ?? [])
+  let count = resumable?.count ?? 0
+  let downloaded = resumable?.bytes ?? 0
+  const totalChunks = manifest.chunks.length
+
+  if (resumable) {
+    updateInstallState({
+      phase: 'downloading',
+      downloaded,
+      completedChunks: completed.size,
+      totalChunks,
+      version: manifest.version,
+      updating: true,
+    })
+  }
+
+  for (const chunk of manifest.chunks) {
+    if (completed.has(chunk.file)) continue
+
+    const entries = await fetchChunkEntries(chunk)
+    const rows = entries.map(toRow)
+    completed.add(chunk.file)
+    count += rows.length
+    downloaded += chunk.bytes
+
+    await db.transaction('rw', db.dictionaryStageEntries, db.dictionaryMeta, async () => {
+      await db.dictionaryStageEntries.bulkPut(rows)
+      await saveStaging({
+        version: manifest.version,
+        chunks: [...completed],
+        count,
+        bytes: downloaded,
+      })
+    })
+
+    updateInstallState({
+      phase: 'downloading',
+      downloaded,
+      completedChunks: completed.size,
+      totalChunks,
+      version: manifest.version,
+      updating: true,
+    })
+    progressCallback(onProgress, completed.size, totalChunks, downloaded, totalBytes)
+  }
+
+  const slang = await fetchSlang()
+
+  await db.transaction(
+    'rw',
+    db.dictionaryEntries,
+    db.dictionaryStageEntries,
+    db.dictionaryMeta,
+    async () => {
+      await db.dictionaryEntries.clear()
+
+      let lastKey: string | null = null
+      while (true) {
+        const batch: DictionaryEntryRow[] =
+          lastKey === null
+            ? await db.dictionaryStageEntries.orderBy(':id').limit(500).toArray()
+            : await db.dictionaryStageEntries.where(':id').above(lastKey).limit(500).toArray()
+        if (batch.length === 0) break
+        await db.dictionaryEntries.bulkPut(batch)
+        lastKey = batch[batch.length - 1].id
+      }
+
+      await db.dictionaryStageEntries.clear()
+      await db.dictionaryMeta.delete(STAGING_KEY)
+      await db.dictionaryMeta.delete(STAGING_SLANG_KEY)
+      await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
+      await saveInstallation({
+        version: manifest.version,
+        chunks: [...completed],
+        count: manifest.count,
+        bytes: totalBytes,
+        complete: true,
+      })
+    },
+  )
 }
 
 export async function loadDictionarySlangEntries(): Promise<WiktionaryEntry[]> {
@@ -138,91 +474,102 @@ export async function loadDictionaryInstallStatus(): Promise<DictionaryInstallSt
 }
 
 export async function installDictionary(
-  onProgress?: (completed: number, total: number) => void,
+  onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
 ): Promise<void> {
-  const manifest = await fetchManifest()
-  const status = await loadDictionaryInstallStatus()
-  const installation: DictionaryInstallation =
-    status.installed && status.version === manifest.version
-      ? {
-          version: manifest.version,
-          chunks: status.chunks,
-          count: status.count,
-          bytes: status.bytes,
-          complete: true,
-        }
-      : {
-          version: manifest.version,
-          chunks: [],
-          count: 0,
-          bytes: 0,
-          complete: false,
-        }
+  updateInstallState({
+    phase: 'checking',
+    downloaded: 0,
+    total: 0,
+    completedChunks: 0,
+    totalChunks: 0,
+    version: null,
+    updating: false,
+    error: null,
+  })
 
-  if (!status.installed || status.version !== manifest.version) {
-    await db.transaction(
-      'rw',
-      db.dictionaryEntries,
-      db.dictionaryIndex,
-      db.dictionaryMeta,
-      async () => {
-        await db.dictionaryEntries.clear()
-        await db.dictionaryIndex.clear()
-        await db.dictionaryMeta.delete(SLANG_KEY)
-        await saveInstallation(installation)
-      },
-    )
-  }
+  try {
+    await requestPersistentStorage()
+    const status = await loadDictionaryInstallStatus()
+    let manifest: DictionaryManifest
 
-  const completed = new Set(installation.chunks)
-  for (const chunk of manifest.chunks) {
-    if (completed.has(chunk.file)) continue
-
-    const response = await fetch(dataUrl(chunk.file))
-    if (!response.ok) throw new Error(`Não foi possível baixar ${chunk.file}.`)
-
-    const buffer = await response.arrayBuffer()
-    if ((await sha256(buffer)) !== chunk.sha256) {
-      throw new Error(`Hash de ${chunk.file} não confere.`)
+    try {
+      manifest = await fetchManifest()
+    } catch (error) {
+      if (status.installed) {
+        updateInstallState({
+          phase: 'complete',
+          downloaded: status.bytes,
+          total: status.bytes,
+          completedChunks: status.chunks.length,
+          totalChunks: status.chunks.length,
+          version: status.version,
+        })
+        return
+      }
+      throw error
     }
 
-    const entries = JSON.parse(new TextDecoder().decode(buffer)) as WiktionaryEntry[]
-    const rows = entries.map(toRow)
-    completed.add(chunk.file)
+    const totalBytes = manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0)
+    const totalChunks = manifest.chunks.length
 
-    await db.transaction(
-      'rw',
-      db.dictionaryEntries,
-      db.dictionaryIndex,
-      db.dictionaryMeta,
-      async () => {
-        await db.dictionaryEntries.bulkPut(rows)
-        await db.dictionaryIndex.bulkPut(toKeyRows(rows))
-        await saveInstallation({
-          version: manifest.version,
-          chunks: [...completed],
-          count: await db.dictionaryEntries.count(),
-          bytes: 0,
-          complete: false,
-        })
-      },
-    )
+    if (status.installed && status.version === manifest.version) {
+      updateInstallState({
+        phase: 'complete',
+        downloaded: totalBytes,
+        total: totalBytes,
+        completedChunks: totalChunks,
+        totalChunks,
+        version: manifest.version,
+        updating: false,
+        error: null,
+      })
+      return
+    }
 
-    onProgress?.(completed.size, manifest.chunks.length)
-  }
-
-  const slangResponse = await fetch(dataUrl('slang.json'))
-  if (!slangResponse.ok) throw new Error('Não foi possível baixar as gírias.')
-  const slang = (await slangResponse.json()) as WiktionaryEntry[]
-
-  await db.transaction('rw', db.dictionaryMeta, async () => {
-    await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
-    await saveInstallation({
+    const updating = status.installed
+    updateInstallState({
+      phase: 'downloading',
+      downloaded: 0,
+      total: totalBytes,
+      completedChunks: 0,
+      totalChunks,
       version: manifest.version,
-      chunks: [...completed],
-      count: manifest.count,
-      bytes: manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0),
-      complete: true,
+      updating,
+      error: null,
     })
-  })
+
+    if (updating) {
+      await installUpdate(manifest, totalBytes, onProgress)
+    } else {
+      const row = await db.dictionaryMeta.get(INSTALLATION_KEY)
+      await installFresh(manifest, readInstallation(row?.value), totalBytes, onProgress)
+    }
+
+    updateInstallState({
+      phase: 'complete',
+      downloaded: totalBytes,
+      total: totalBytes,
+      completedChunks: totalChunks,
+      totalChunks,
+      version: manifest.version,
+      updating: false,
+      error: null,
+    })
+  } catch (error) {
+    updateInstallState({ phase: 'error', error: errorKind(error) })
+    throw error
+  }
+}
+
+let activeInstall: Promise<void> | null = null
+
+export function startDictionaryInstall(): Promise<void> {
+  if (activeInstall) return activeInstall
+  activeInstall = installDictionary()
+    .then(() => {})
+    .catch(() => {})
+    .finally(() => {
+      activeInstall = null
+    })
+  return activeInstall
 }

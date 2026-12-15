@@ -13,17 +13,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,json,png,svg,woff,woff2}'],
         globIgnores: ['**/data/dictionary/*.json'],
         maximumFileSizeToCacheInBytes: 50 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/Phollin/data/dictionary/'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'phollin-dictionary',
-              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
       includeAssets: [
         'favicon.svg',
@@ -34,7 +23,6 @@ export default defineConfig({
         'pwa-512x512.png',
         'pwa-maskable-192x192.png',
         'pwa-maskable-512x512.png',
-        'data/dictionary/*.json',
       ],
       manifest: {
         id: '/Phollin/',
