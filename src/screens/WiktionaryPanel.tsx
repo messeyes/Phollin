@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Download, Star, Volume2 } from 'lucide-react'
+import { Star, Volume2 } from 'lucide-react'
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
 import {
-  installDictionary,
   loadDictionaryInstallStatus,
   loadDictionarySlangEntries,
   type DictionaryInstallStatus,
 } from '../data/dictionary-store'
 import { searchDictionaryEntries, suggestDictionaryEntries } from '../data/dictionary-search'
+import {
+  formatDictionarySize,
+  useDictionaryInstall,
+} from '../data/useDictionaryInstall'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { messages } from '../i18n'
 import { useFrenchVoice } from '../study/useFrenchVoice'
@@ -21,11 +24,7 @@ interface WiktionaryPanelProps {
 }
 
 const PAGE_SIZE = 20
-
-function formatSize(bytes: number): string {
-  if (bytes <= 0) return '0 MB'
-  return `${Math.round(bytes / 1_000_000)} MB`
-}
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
 export function WiktionaryPanel({
   query,
@@ -34,21 +33,24 @@ export function WiktionaryPanel({
   onToggleFavorite,
   onSelectSuggestion,
 }: WiktionaryPanelProps) {
+  const download = useDictionaryInstall()
   const [status, setStatus] = useState<DictionaryInstallStatus | null>(null)
   const [entries, setEntries] = useState<WiktionaryEntry[]>([])
   const [total, setTotal] = useState(0)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [page, setPage] = useState(0)
+  const [letter, setLetter] = useState<string | null>(null)
   const [lastQuery, setLastQuery] = useState(query)
-  const [installing, setInstalling] = useState(false)
-  const [progress, setProgress] = useState<[number, number]>([0, 0])
-  const [installError, setInstallError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const voice = useFrenchVoice()
 
   if (lastQuery !== query) {
     setLastQuery(query)
     setPage(0)
+  }
+
+  if (query.trim() && letter !== null) {
+    setLetter(null)
   }
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function WiktionaryPanel({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [download.phase, download.version])
 
   useEffect(() => {
     let cancelled = false
@@ -76,16 +78,6 @@ export function WiktionaryPanel({
 
     const timer = window.setTimeout(async () => {
       setLoading(true)
-
-      if (!status?.installed) {
-        if (!cancelled) {
-          setEntries([])
-          setTotal(0)
-          setSuggestions([])
-          setLoading(false)
-        }
-        return
-      }
 
       try {
         if (slangOnly) {
@@ -108,18 +100,28 @@ export function WiktionaryPanel({
           setEntries(filtered.slice(offset, offset + PAGE_SIZE))
           setTotal(filtered.length)
           setSuggestions([])
-          return
+        } else {
+          const [result, words] = await Promise.all([
+            searchDictionaryEntries({
+              query: term,
+              letter: term ? undefined : (letter ?? undefined),
+              limit: PAGE_SIZE,
+              offset,
+            }),
+            term ? suggestDictionaryEntries(term) : Promise.resolve<string[]>([]),
+          ])
+          if (cancelled) return
+
+          setEntries(result.entries)
+          setTotal(result.total)
+          setSuggestions(words)
         }
-
-        const [result, words] = await Promise.all([
-          searchDictionaryEntries({ query: term, limit: PAGE_SIZE, offset }),
-          term ? suggestDictionaryEntries(term) : Promise.resolve<string[]>([]),
-        ])
-        if (cancelled) return
-
-        setEntries(result.entries)
-        setTotal(result.total)
-        setSuggestions(words)
+      } catch {
+        if (!cancelled) {
+          setEntries([])
+          setTotal(0)
+          setSuggestions([])
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -129,28 +131,14 @@ export function WiktionaryPanel({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [query, slangOnly, page, status?.installed, status?.version])
+  }, [query, letter, slangOnly, page, download.completedChunks, download.phase, download.version])
 
-  const install = async () => {
-    setInstalling(true)
-    setInstallError(null)
-    setProgress([0, 0])
-
-    try {
-      await installDictionary((completed, totalParts) => {
-        setProgress([completed, totalParts])
-      })
-      setStatus(await loadDictionaryInstallStatus())
-    } catch {
-      setInstallError(messages.dictionary.installFailed)
-    } finally {
-      setInstalling(false)
-    }
-  }
-
-  const installed = status?.installed ?? false
-  const showPager = installed && total > PAGE_SIZE
+  const downloadingDictionary =
+    download.phase === 'checking' ||
+    (download.phase === 'downloading' && download.completedChunks === 0)
+  const showPager = total > PAGE_SIZE
   const hasNext = page * PAGE_SIZE + entries.length < total
+  const emptyMessage = slangOnly ? messages.slang.offlineEmpty : messages.dictionary.wikiEmpty
 
   return (
     <section className="wiki-panel">
@@ -159,38 +147,36 @@ export function WiktionaryPanel({
         {slangOnly ? messages.slang.offlineHint : messages.dictionary.wikiHint}
       </p>
 
-      {status === null ? (
-        <p className="empty-note">{messages.dictionary.loading}</p>
-      ) : installed ? (
-        <div className="wiki-install">
-          <span>{messages.dictionary.installedInfo(status.count, formatSize(status.bytes))}</span>
-          <button type="button" className="secondary" onClick={() => void install()} disabled={installing}>
-            <Download size={16} aria-hidden="true" />
-            {installing ? messages.dictionary.installing : messages.dictionary.updateDictionary}
-          </button>
-        </div>
-      ) : (
-        <div className="wiki-install">
-          <span>{messages.dictionary.installHint}</span>
-          <button type="button" className="primary" onClick={() => void install()} disabled={installing}>
-            <Download size={16} aria-hidden="true" />
-            {installing ? messages.dictionary.installing : messages.dictionary.installDictionary}
-          </button>
-        </div>
-      )}
+      {status?.installed ? (
+        <p className="dictionary-meta">
+          {messages.dictionary.installedInfo(
+            status.count,
+            formatDictionarySize(status.bytes),
+          )}
+        </p>
+      ) : null}
 
-      {installing && progress[1] > 0 ? (
-        <p className="empty-note" role="status">
-          {messages.dictionary.installProgress(progress[0], progress[1])}
-        </p>
-      ) : null}
-      {installError ? (
-        <p className="empty-note" role="alert">
-          {installError}
-        </p>
-      ) : null}
-      {!installed && status !== null ? (
-        <p className="empty-note">{messages.dictionary.wikiUnavailable}</p>
+      {!slangOnly && onSelectSuggestion ? (
+        <div className="wiki-letters" role="group" aria-label={messages.dictionary.lettersLabel}>
+          {LETTERS.map((item) => {
+            const value = item.toLowerCase()
+            return (
+              <button
+                key={item}
+                type="button"
+                className={`letter-button${letter === value ? ' active' : ''}`}
+                aria-pressed={letter === value}
+                onClick={() => {
+                  setLetter(letter === value ? null : value)
+                  setPage(0)
+                  onSelectSuggestion('')
+                }}
+              >
+                {item}
+              </button>
+            )
+          })}
+        </div>
       ) : null}
 
       {suggestions.length > 0 ? (
@@ -214,7 +200,13 @@ export function WiktionaryPanel({
         </div>
       ) : null}
 
-      {installed && entries.length > 0 ? (
+      {total > 0 ? (
+        <p className="dictionary-meta" role="status">
+          {messages.dictionary.search.results(total)}
+        </p>
+      ) : null}
+
+      {entries.length > 0 ? (
         <div className="wiki-list">
           {entries.map((entry) => {
             const isFavorite = favorites?.has(entry.id) ?? false
@@ -236,17 +228,27 @@ export function WiktionaryPanel({
             ]
               .filter(Boolean)
               .join(' · ')
+            const playEntry = () => {
+              if (entry.audio) {
+                const audio = new Audio(entry.audio)
+                void audio.play().catch(() => {
+                  if (voice.available) voice.speak(entry.word)
+                })
+              } else {
+                voice.speak(entry.word)
+              }
+            }
 
             return (
               <article className="wiki-card" key={entry.id}>
                 <div className="wiki-heading">
                   <h3>{entry.word}</h3>
                   <div className="wiki-heading-actions">
-                    {voice.available ? (
+                    {entry.audio || voice.available ? (
                       <button
                         type="button"
                         className="icon-button"
-                        onClick={() => voice.speak(entry.word)}
+                        onClick={playEntry}
                         aria-label={`${messages.dictionary.listen}: ${entry.word}`}
                       >
                         <Volume2 size={17} aria-hidden="true" />
@@ -278,7 +280,9 @@ export function WiktionaryPanel({
 
                 {meanings.length > 0 ? (
                   <>
-                    <p className="dictionary-meta">{messages.dictionary.definitionFr}</p>
+                    {translations.length === 0 ? (
+                      <p className="dictionary-meta">{messages.dictionary.definitionFr}</p>
+                    ) : null}
                     <ul className="dictionary-meanings">
                       {meanings.map((meaning, index) => (
                         <li key={`${meaning}-${index}`}>{meaning}</li>
@@ -321,11 +325,11 @@ export function WiktionaryPanel({
             )
           })}
         </div>
-      ) : installed && !loading ? (
-        <p className="empty-note">
-          {slangOnly ? messages.slang.offlineEmpty : messages.dictionary.wikiEmpty}
-        </p>
-      ) : null}
+      ) : loading || downloadingDictionary ? (
+        <p className="empty-note">{messages.dictionary.loading}</p>
+      ) : (
+        <p className="empty-note">{emptyMessage}</p>
+      )}
 
       {showPager ? (
         <div className="wiki-pager">

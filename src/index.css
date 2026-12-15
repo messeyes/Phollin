@@ -1864,6 +1864,32 @@ input[type='text']::placeholder {
   }
 }
 
+.dictionary-download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 1080px;
+  margin: 0 auto 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ivory);
+}
+
+.dictionary-download .progress-track {
+  flex: 1 1 160px;
+}
+
+.dictionary-download-text {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.dictionary-download.error {
+  background: var(--honey);
+}
+
 .wiki-panel {
   display: grid;
   gap: 12px;
@@ -1872,6 +1898,32 @@ input[type='text']::placeholder {
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--lavender);
+}
+
+.wiki-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.letter-button {
+  min-width: 28px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--ivory);
+  color: var(--cocoa);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.letter-button:hover {
+  border-color: var(--muted);
+}
+
+.letter-button.active {
+  border-color: var(--cocoa);
+  background: var(--rose);
 }
 
 .wiki-panel h2 {
