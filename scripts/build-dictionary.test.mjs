@@ -208,6 +208,80 @@ describe('gerador Wiktionary', () => {
     expect(result.bytes).toBeGreaterThan(0)
   })
 
+  it('preserva a grafia original no id e agrupa cote, côte e côté separadamente', async () => {
+    const words = ['cote', 'côte', 'côté']
+    const ptFile = await fixtureGz('')
+    const frFile = await fixtureGz(
+      words
+        .map(
+          (word) =>
+            `${JSON.stringify({
+              word,
+              lang_code: 'fr',
+              pos: 'noun',
+              senses: [{ glosses: [`sens ${word}`] }],
+            })}\n`,
+        )
+        .join(''),
+    )
+    const outDir = await mkdtemp(join(tmpdir(), 'phollin-out-'))
+
+    const result = await generateDictionary({ ptFile, frFile, outDir })
+    const entries = JSON.parse(await readFile(join(outDir, 'c-001.json'), 'utf8'))
+
+    expect(result.count).toBe(3)
+    expect(entries.map((entry) => entry.id)).toEqual([
+      'wikt:cote:NOUN',
+      'wikt:côte:NOUN',
+      'wikt:côté:NOUN',
+    ])
+    expect(entries.map((entry) => entry.meanings[0])).toEqual([
+      'sens cote',
+      'sens côte',
+      'sens côté',
+    ])
+  })
+
+  it('mescla significados de vários registros da mesma fonte e guarda áudio', () => {
+    const entry = buildEntry([
+      {
+        edition: 'fr',
+        word: 'café',
+        pos: 'noun',
+        senses: [{ glosses: ['boisson chaude'] }],
+        sounds: [{ ipa: '/ka.fe/', mp3_url: 'https://example.test/cafe.mp3' }],
+      },
+      {
+        edition: 'fr',
+        word: 'café',
+        pos: 'noun',
+        senses: [{ glosses: ['graine de caféier'] }],
+        sounds: [],
+      },
+      {
+        edition: 'pt',
+        word: 'café',
+        pos: 'noun',
+        translations: [{ lang: 'pt', word: 'café' }],
+      },
+      {
+        edition: 'pt',
+        word: 'café',
+        pos: 'noun',
+        translations: [{ lang: 'pt', word: 'grão' }],
+      },
+    ])
+
+    expect(entry).toMatchObject({
+      id: 'wikt:café:NOUN',
+      normalized: 'cafe',
+      meanings: ['boisson chaude', 'graine de caféier'],
+      translations: ['café', 'grão'],
+      ipa: '/ka.fe/',
+      audio: 'https://example.test/cafe.mp3',
+    })
+  })
+
   it('comprime registros e aguarda escrita assíncrona no stream', async () => {
     const compact = compactRecord('pt', {
       word: 'café',

@@ -7,6 +7,7 @@ export interface WiktionaryEntry {
   partOfSpeech: PartOfSpeech
   gender?: string
   ipa?: string
+  audio?: string
   translation?: string
   translations: string[]
   definition?: string

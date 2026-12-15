@@ -132,6 +132,13 @@ function cefrLevel(tags, categories) {
   return undefined
 }
 
+function soundAudio(sound) {
+  for (const value of [sound?.audio, sound?.mp3_url, sound?.ogg_url]) {
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return undefined
+}
+
 export function compactRecord(edition, record) {
   const explicit = edition === 'pt'
     ? (record.translations ?? [])
@@ -162,7 +169,11 @@ export function compactRecord(edition, record) {
         .filter((item) => item.text),
     })),
     sounds: (record.sounds ?? [])
-      .map((sound) => (typeof sound?.ipa === 'string' ? { ipa: sound.ipa } : null))
+      .map((sound) => {
+        const ipa = typeof sound?.ipa === 'string' ? sound.ipa : undefined
+        const audio = soundAudio(sound)
+        return ipa || audio ? { ...(ipa ? { ipa } : {}), ...(audio ? { audio } : {}) } : null
+      })
       .filter(Boolean),
     forms: (record.forms ?? [])
       .map((form) => ({
@@ -211,6 +222,7 @@ export function extractFrenchData(record) {
   }
 
   const ipa = (record.sounds ?? []).find((sound) => typeof sound?.ipa === 'string')?.ipa
+  const audio = (record.sounds ?? []).map(soundAudio).find(Boolean)
   const tags = allTags(record)
   const categories = stringList(record.categories)
   const gender = tags.find((tag) => tag === 'masculine' || tag === 'feminine')
@@ -223,6 +235,7 @@ export function extractFrenchData(record) {
     example,
     exampleTranslation: exampleTranslation || undefined,
     ipa: ipa || undefined,
+    audio: audio || undefined,
     gender,
     tags: limitedTags(tags),
     categories: uniqueLimited(categories, MAX_CATEGORIES),
@@ -234,16 +247,59 @@ export function extractFrenchData(record) {
   }
 }
 
+function mergeFrenchData(records) {
+  const data = records.map(extractFrenchData)
+  if (data.length === 0) return null
+  if (data.length === 1) return data[0]
+
+  return {
+    meanings: uniqueLimited(
+      data.flatMap((item) => item.meanings),
+      MAX_MEANINGS,
+    ),
+    example: data.find((item) => item.example)?.example,
+    exampleTranslation: data.find((item) => item.exampleTranslation)?.exampleTranslation,
+    ipa: data.find((item) => item.ipa)?.ipa,
+    audio: data.find((item) => item.audio)?.audio,
+    gender: data.find((item) => item.gender)?.gender,
+    tags: limitedTags(data.flatMap((item) => item.tags)),
+    categories: uniqueLimited(
+      data.flatMap((item) => item.categories),
+      MAX_CATEGORIES,
+    ),
+    level: data.find((item) => item.level)?.level,
+    forms: uniqueLimited(
+      data.flatMap((item) => item.forms),
+      MAX_FORMS,
+    ),
+    synonyms: uniqueLimited(
+      data.flatMap((item) => item.synonyms),
+      MAX_RELATIONS,
+    ),
+    antonyms: uniqueLimited(
+      data.flatMap((item) => item.antonyms),
+      MAX_RELATIONS,
+    ),
+    etymology: limitedEtymology(data.flatMap((item) => item.etymology)),
+  }
+}
+
+function translationsFor(record) {
+  return compactRecord('pt', record).translations.map((item) => item.word)
+}
+
 export function buildEntry(records) {
-  const french = records.find((record) => record.edition === 'fr')
-  const portuguese = records.find((record) => record.edition === 'pt')
-  const source = french ?? portuguese
+  const frenchRecords = records.filter((record) => record.edition === 'fr')
+  const portugueseRecords = records.filter((record) => record.edition === 'pt')
+  const source = frenchRecords[0] ?? portugueseRecords[0]
   if (!source) return null
 
-  const frData = french ? extractFrenchData(french) : null
-  const ptCompact = portuguese ? compactRecord('pt', portuguese) : null
-  const ptData = portuguese ? extractFrenchData(ptCompact) : null
-  const translations = (ptCompact?.translations ?? []).map((item) => item.word)
+  const frData = mergeFrenchData(frenchRecords)
+  const ptData = mergeFrenchData(portugueseRecords)
+  const translations = uniqueLimited(
+    portugueseRecords.flatMap(translationsFor),
+    MAX_TRANSLATIONS,
+  )
   const translation = translations[0]
   const meanings = frData?.meanings ?? []
 
@@ -276,16 +332,18 @@ export function buildEntry(records) {
     ...(ptData?.etymology ?? []),
   ])
   const ipa = frData?.ipa ?? ptData?.ipa
+  const audio = frData?.audio ?? ptData?.audio
   const gender = frData?.gender ?? ptData?.gender
   const level = frData?.level ?? ptData?.level
 
   return {
-    id: `wikt:${normalized}:${partOfSpeech}`,
+    id: `wikt:${word}:${partOfSpeech}`,
     word,
     normalized,
     partOfSpeech,
     ...(gender ? { gender } : {}),
     ...(ipa ? { ipa } : {}),
+    ...(audio ? { audio } : {}),
     ...(translation ? { translation } : {}),
     translations,
     meanings,
@@ -376,7 +434,7 @@ export async function generateDictionary({ ptFile, frFile, outDir, chunkSize = D
 
       for await (const line of lines) {
         const record = JSON.parse(line)
-        const key = `${normalizeWord(record.word)}|${mapPos(record.pos)}`
+        const key = `${record.word.trim()}|${mapPos(record.pos)}`
         const group = grouped.get(key) ?? []
         group.push(record)
         grouped.set(key, group)
