@@ -5,6 +5,7 @@ import { db } from './db'
 
 export interface DictionarySearchOptions {
   query?: string
+  letter?: string
   level?: Level
   limit?: number
   offset?: number
@@ -15,43 +16,53 @@ export interface DictionarySearchResult {
   total: number
 }
 
-function loadEntries(
-  ids: string[],
-  level: Level | undefined,
-): Promise<(WiktionaryEntry | undefined)[]> {
-  return db.dictionaryEntries.bulkGet(ids).then((entries) =>
-    level ? entries.filter((entry) => entry?.level === level) : entries,
-  )
-}
-
 export async function searchDictionaryEntries(
   options: DictionarySearchOptions = {},
 ): Promise<DictionarySearchResult> {
   const normalized = normalizeWiktionaryWord(options.query ?? '')
-  const limit = options.limit ?? 20
-  const offset = options.offset ?? 0
+  const limit = Math.max(0, options.limit ?? 20)
+  const offset = Math.max(0, options.offset ?? 0)
 
   if (!normalized) {
-    const collection = options.level
-      ? db.dictionaryEntries.where('level').equals(options.level)
+    const letter = normalizeWiktionaryWord(options.letter ?? '')
+    const base = letter
+      ? db.dictionaryEntries.where('normalized').between(letter, `${letter}\uffff`, true, true)
       : db.dictionaryEntries.orderBy('normalized')
+    const collection = options.level
+      ? base.filter((entry) => entry.level === options.level)
+      : base
     const total = await collection.count()
     const rows = await collection.offset(offset).limit(limit).toArray()
     return { entries: rows, total }
   }
 
-  const collection = db.dictionaryIndex
-    .where('key')
-    .between(normalized, `${normalized}\uffff`, true, true)
+  const exact = (await db.dictionaryEntries.where('normalized').equals(normalized).toArray())
+    .filter((entry) => !options.level || entry.level === options.level)
+    .sort(
+      (left, right) =>
+        left.word.localeCompare(right.word, 'fr') ||
+        left.partOfSpeech.localeCompare(right.partOfSpeech),
+    )
+  const seen = new Set(exact.map((entry) => entry.id))
+  const entries: WiktionaryEntry[] = []
+  let total = exact.length
 
-  const total = await collection.count()
-  const keys = await collection.offset(offset).limit(limit).toArray()
-  const ids = [...new Set(keys.map((key) => key.entryId))]
-  const entries = await loadEntries(ids, options.level)
-  return {
-    entries: entries.filter((entry) => entry !== undefined),
-    total,
+  const addPageEntry = (entry: WiktionaryEntry, position: number) => {
+    if (position >= offset && position < offset + limit) entries.push(entry)
   }
+
+  exact.forEach((entry, index) => addPageEntry(entry, index))
+
+  const prefix = db.dictionaryEntries.where('searchKeys').startsWith(normalized)
+  await prefix.each((row) => {
+    if (seen.has(row.id)) return
+    seen.add(row.id)
+    if (options.level && row.level !== options.level) return
+    addPageEntry(row, total)
+    total += 1
+  })
+
+  return { entries, total }
 }
 
 export async function suggestDictionaryEntries(

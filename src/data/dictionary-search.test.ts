@@ -49,6 +49,12 @@ describe('dictionary-search', () => {
     expect(result.total).toBe(3)
   })
 
+  it('filtra pela letra inicial sem digitar', async () => {
+    const result = await searchDictionaryEntries({ letter: 'l' })
+    expect(result.entries.map((entry) => entry.word)).toEqual(['livre'])
+    expect(result.total).toBe(1)
+  })
+
   it('encontra palavra por prefixo sem acento', async () => {
     const result = await searchDictionaryEntries({ query: 'chante' })
     expect(result.entries.map((entry) => entry.word)).toEqual(['chanter'])
@@ -73,5 +79,47 @@ describe('dictionary-search', () => {
   it('sugere palavras únicas a partir de formas e traduções', async () => {
     const suggestions = await suggestDictionaryEntries('chant')
     expect(suggestions).toEqual(['chanter'])
+  })
+
+  it('conta e pagina entradas únicas, não chaves do índice', async () => {
+    await db.dictionaryEntries.clear()
+    const entry = row('aimer', {
+      forms: ['aime'],
+      translations: ['amar', 'adorar'],
+    })
+    await db.dictionaryEntries.put(entry)
+
+    const result = await searchDictionaryEntries({ query: 'a' })
+
+    expect(result.total).toBe(1)
+    expect(result.entries.map((item) => item.word)).toEqual(['aimer'])
+  })
+
+  it('coloca a correspondência exata antes das demais', async () => {
+    await db.dictionaryEntries.clear()
+    await db.dictionaryEntries.bulkPut([
+      row('abri', { translations: ['chat'] }),
+      row('chat', { translations: ['gato'] }),
+    ])
+
+    const result = await searchDictionaryEntries({ query: 'chat' })
+
+    expect(result.entries.map((entry) => entry.word)).toEqual(['chat', 'abri'])
+  })
+
+  it('mantém cote, côte e côté como entradas distintas na busca sem acento', async () => {
+    await db.dictionaryEntries.clear()
+    await db.dictionaryEntries.bulkPut([
+      row('cote', { normalized: 'cote' }),
+      row('côte', { normalized: 'cote' }),
+      row('côté', { normalized: 'cote' }),
+    ])
+
+    const result = await searchDictionaryEntries({ query: 'cote' })
+
+    expect(result.total).toBe(3)
+    expect(new Set(result.entries.map((entry) => entry.word))).toEqual(
+      new Set(['cote', 'côte', 'côté']),
+    )
   })
 })
