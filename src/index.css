@@ -2033,3 +2033,51 @@ button.suggestion-chip:hover {
   justify-content: space-between;
   gap: 10px;
 }
+
+.wiki-panel,
+.dictionary-download,
+.search-field {
+  color-scheme: light;
+}
+
+.dictionary-download {
+  border-color: var(--line);
+  color: #51433f;
+}
+
+.dictionary-download-text {
+  color: #51433f;
+}
+
+.wiki-panel {
+  border-color: var(--line);
+  color: #51433f;
+}
+
+.wiki-card,
+.letter-button,
+.suggestion-chip {
+  border-color: var(--line);
+  background: var(--ivory);
+}
+
+.wiki-panel h2,
+.wiki-panel h3,
+.wiki-card,
+.wiki-translation,
+.dictionary-meanings,
+.dictionary-meanings li,
+.letter-button,
+.suggestion-chip,
+.wiki-panel .muted,
+.wiki-panel .small,
+.wiki-panel .dictionary-meta,
+.wiki-panel .wiki-example,
+.wiki-panel .wiki-credit,
+.wiki-panel .empty-note,
+.wiki-panel .icon-button,
+.wiki-pager .secondary,
+.search-field,
+.search-field input {
+  color: #51433f;
+}
