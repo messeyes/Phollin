@@ -1,30 +1,21 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Check, Layers, Pencil, RotateCw, Trash2, Volume2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, RotateCw, Volume2 } from 'lucide-react'
+import { DEFAULT_FLASHCARD_PREFERENCES } from '../data/flashcard-preferences'
+import { loadFlashcardPreferences, saveFlashcardPreferences } from '../data/flashcard-preferences'
+import type { FlashcardPreferences } from '../data/flashcard-preferences'
+import { logReview } from '../data/review-events'
 import { todayLocal } from '../domain/dates'
-import type { Deck } from '../domain/deck'
 import type { ReviewRating } from '../domain/review'
 import { LEVELS, type VocabularyItem } from '../domain/vocabulary'
-import {
-  DEFAULT_FLASHCARD_PREFERENCES,
-  loadDecks,
-  loadFlashcardPreferences,
-  newDeck,
-  removeDeck,
-  saveDeck,
-  saveFlashcardPreferences,
-  type FlashcardPreferences,
-} from '../data/deck-store'
-import { logReview } from '../data/review-events'
+import { messages } from '../i18n'
+import { buildFlashcardSession, frenchText } from '../study/session'
+import { useFrenchVoice } from '../study/useFrenchVoice'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
-import { messages } from '../i18n'
-import { buildDeckSelection, frenchText } from '../study/session'
-import { useFrenchVoice } from '../study/useFrenchVoice'
 
 const text = messages.flashcards
 
 interface ActiveSession {
-  deckId: string
   items: VocabularyItem[]
   index: number
   flipped: boolean
@@ -34,50 +25,50 @@ export function FlashcardsScreen() {
   const { vocabulary, ready: libraryReady } = useLibrary()
   const { progress, ready: progressReady, record } = useProgress()
   const voice = useFrenchVoice()
-  const [decks, setDecks] = useState<Deck[]>([])
-  const [decksReady, setDecksReady] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [session, setSession] = useState<ActiveSession | null>(null)
-  const [newDeckName, setNewDeckName] = useState('')
   const [preferences, setPreferences] = useState<FlashcardPreferences>(
     DEFAULT_FLASHCARD_PREFERENCES,
   )
+  const [session, setSession] = useState<ActiveSession | null>(null)
+  const progressRef = useRef(progress)
+  useEffect(() => {
+    progressRef.current = progress
+  }, [progress])
+
+  const buildSession = useCallback(
+    (preferencesToUse: FlashcardPreferences): ActiveSession => {
+      const pool = vocabulary.filter(
+        (item) => preferencesToUse.level === 'ALL' || item.level === preferencesToUse.level,
+      )
+
+      return {
+        items: buildFlashcardSession(pool, progressRef.current, preferencesToUse.perSession),
+        index: 0,
+        flipped: false,
+      }
+    },
+    [vocabulary],
+  )
 
   useEffect(() => {
-    if (!libraryReady) return
+    if (!libraryReady || !progressReady) return
     let active = true
 
-    Promise.all([loadDecks(vocabulary), loadFlashcardPreferences()]).then(
-      ([loaded, saved]) => {
-        if (!active) return
-        setDecks(loaded)
-        setPreferences(saved)
-        setDecksReady(true)
-      },
-    )
+    loadFlashcardPreferences().then((saved) => {
+      if (!active) return
+      setPreferences(saved)
+      setSession(buildSession(saved))
+    })
 
     return () => {
       active = false
     }
-  }, [libraryReady, vocabulary])
+  }, [libraryReady, progressReady, buildSession])
 
-  const selectedDeck = decks.find((deck) => deck.id === selectedId) ?? null
-
-  function updatePreferences(patch: Partial<FlashcardPreferences>) {
-    const next = { ...preferences, ...patch }
+  function changeLevel(level: FlashcardPreferences['level']) {
+    const next = { ...preferences, level }
     setPreferences(next)
     void saveFlashcardPreferences(next)
-  }
-
-  function startReview(deck: Deck) {
-    if (!progressReady) return
-    setSelectedId(deck.id)
-    setSession({
-      deckId: deck.id,
-      items: buildDeckSelection(vocabulary, deck.wordIds, progress, preferences.perSession),
-      index: 0,
-      flipped: false,
-    })
+    setSession(buildSession(next))
   }
 
   function rate(rating: Extract<ReviewRating, 'again' | 'good'>) {
@@ -94,94 +85,7 @@ export function FlashcardsScreen() {
     })
   }
 
-  async function updateDeck(deck: Deck) {
-    await saveDeck(deck)
-    setDecks((current) => current.map((entry) => (entry.id === deck.id ? deck : entry)))
-  }
-
-  async function createDeck(event: FormEvent) {
-    event.preventDefault()
-    const name = newDeckName.trim()
-    if (!name) return
-
-    const pool = vocabulary.filter(
-      (item) => preferences.level === 'ALL' || item.level === preferences.level,
-    )
-    const wordIds = buildDeckSelection(
-      vocabulary,
-      pool.map((item) => item.id),
-      progress,
-      preferences.perSession,
-    ).map((item) => item.id)
-    const deck = { ...newDeck(name), wordIds }
-
-    await saveDeck(deck)
-    setDecks((current) => [...current, deck])
-    setNewDeckName('')
-  }
-
-  async function renameDeck(deck: Deck) {
-    const name = window.prompt(text.rename, deck.name)?.trim()
-    if (!name || name === deck.name) return
-    await updateDeck({ ...deck, name })
-  }
-
-  async function deleteDeck(deck: Deck) {
-    if (!window.confirm(text.deleteConfirm(deck.name))) return
-    await removeDeck(deck.id)
-    setDecks((current) => current.filter((entry) => entry.id !== deck.id))
-    if (selectedId === deck.id) {
-      setSelectedId(null)
-      setSession(null)
-    }
-  }
-
-  function renderDeckList(decksToShow: Deck[]) {
-    return (
-      <ul className="deck-list">
-        {decksToShow.map((deck) => (
-          <li key={deck.id} className="deck-row">
-            <button
-              type="button"
-              className="deck-button"
-              onClick={() => startReview(deck)}
-              aria-pressed={selectedId === deck.id}
-            >
-              <span className="deck-icon" aria-hidden="true">
-                <Layers size={18} />
-              </span>
-              <span className="deck-copy">
-                <span className="deck-name">{deck.name}</span>
-                <span className="deck-meta">{text.deckCount(deck.wordIds.length)}</span>
-              </span>
-            </button>
-            {deck.kind === 'personal' ? (
-              <div className="deck-actions">
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`${text.rename}: ${deck.name}`}
-                  onClick={() => void renameDeck(deck)}
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`${text.delete}: ${deck.name}`}
-                  onClick={() => void deleteDeck(deck)}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    )
-  }
-
-  if (!decksReady || !progressReady) {
+  if (!libraryReady || !progressReady || !session) {
     return (
       <section className="page">
         <header className="page-header">
@@ -193,9 +97,7 @@ export function FlashcardsScreen() {
     )
   }
 
-  const platformDecks = decks.filter((deck) => deck.kind === 'platform')
-  const personalDecks = decks.filter((deck) => deck.kind === 'personal')
-  const currentItem = session?.items[session.index]
+  const currentItem = session.items[session.index]
 
   return (
     <section className="page">
@@ -204,79 +106,39 @@ export function FlashcardsScreen() {
         <p>{messages.pages.flashcards.description}</p>
       </header>
 
-      <div className="deck-columns">
-        <section className="panel deck-panel deck-panel-platform" aria-labelledby="platform-decks">
-          <h2 id="platform-decks">{text.platformTitle}</h2>
-          {renderDeckList(platformDecks)}
-        </section>
-
-        <section className="panel deck-panel deck-panel-personal" aria-labelledby="personal-decks">
-          <h2 id="personal-decks">{text.personalTitle}</h2>
-          {renderDeckList(personalDecks)}
-          <form className="new-deck-form" onSubmit={(event) => void createDeck(event)}>
-            <input
-              type="text"
-              value={newDeckName}
-              onChange={(event) => setNewDeckName(event.target.value)}
-              placeholder={text.newDeckPlaceholder}
-              aria-label={text.newDeckPlaceholder}
-              maxLength={40}
-            />
-            <select
-              value={preferences.level}
-              onChange={(event) => updatePreferences({ level: event.target.value as FlashcardPreferences['level'] })}
-              aria-label={text.level}
-            >
-              <option value="ALL">{text.allLevels}</option>
-              {LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min={1}
-              max={200}
-              value={preferences.perSession}
-              onChange={(event) => {
-                const value = Number(event.target.value)
-                if (Number.isInteger(value) && value >= 1 && value <= 200) {
-                  updatePreferences({ perSession: value })
-                }
-              }}
-              aria-label={text.perSession}
-            />
-            <button type="submit" className="button button-primary" disabled={!newDeckName.trim()}>
-              {text.newDeck}
-            </button>
-          </form>
-        </section>
-      </div>
+      <section className="panel flashcard-settings" aria-labelledby="flashcard-level">
+        <label className="filter-field" htmlFor="flashcard-level">
+          {text.level}
+          <select
+            id="flashcard-level"
+            value={preferences.level}
+            onChange={(event) =>
+              changeLevel(event.target.value as FlashcardPreferences['level'])
+            }
+          >
+            <option value="ALL">{text.allLevels}</option>
+            {LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
 
       <section className="panel review-panel" aria-labelledby="review-title">
         <header className="review-head">
-          <h2 id="review-title">
-            {selectedDeck ? selectedDeck.name : text.reviewTitle}
-          </h2>
-          {session && session.items.length > 0 && session.index < session.items.length ? (
+          <h2 id="review-title">{text.reviewTitle}</h2>
+          {session.items.length > 0 && session.index < session.items.length ? (
             <span className="review-counter">
               {text.progress(session.index + 1, session.items.length)}
             </span>
           ) : null}
         </header>
 
-        {!session ? (
-          <p className="review-hint">{text.chooseDeck}</p>
-        ) : session.items.length === 0 ? (
+        {session.items.length === 0 ? (
           <div className="review-finished">
-            <Check size={28} aria-hidden="true" />
-            <p className="review-finished-title">
-              {selectedDeck?.wordIds.length === 0 ? text.emptyDeck : text.finished}
-            </p>
-            {selectedDeck && selectedDeck.wordIds.length > 0 ? (
-              <p className="review-hint">{text.finishedHint}</p>
-            ) : null}
+            <p className="review-finished-title">{text.emptyLevel}</p>
           </div>
         ) : !currentItem ? (
           <div className="review-finished">
@@ -286,7 +148,7 @@ export function FlashcardsScreen() {
             <button
               type="button"
               className="button button-primary"
-              onClick={() => selectedDeck && startReview(selectedDeck)}
+              onClick={() => setSession(buildSession(preferences))}
             >
               {text.restart}
             </button>

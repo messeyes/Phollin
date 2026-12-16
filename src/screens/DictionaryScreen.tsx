@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { createCustomWord } from '../data/custom-vocabulary'
-import { addWordsToDeck, loadDecks } from '../data/deck-store'
 import { useLibrary } from '../data/useLibrary'
 import { analyzeFrenchText, type TextAnalysis } from '../dictionary/text-analysis'
 import type { VocabularyItem } from '../domain/vocabulary'
@@ -94,12 +93,7 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
 
     try {
       await onAddWords(words)
-      await loadDecks(vocabulary)
-      await addWordsToDeck(
-        'personal:vocabulario',
-        words.map((word) => word.id),
-      )
-      setStatus(messages.dictionary.text.savedToDeck(words.length))
+      setStatus(messages.dictionary.text.saved(words.length))
       setAnalysis(null)
       setText('')
       setTranslations({})

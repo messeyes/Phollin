@@ -240,99 +240,10 @@ button:disabled {
   color: var(--muted);
 }
 
-.deck-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.deck-panel {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-}
-
-.deck-panel-platform {
-  background: var(--rose);
-}
-
-.deck-panel-personal {
-  background: var(--sage);
-}
-
-.deck-panel h2,
-.deck-editor h2,
 .review-head h2 {
   font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-}
-
-.deck-list {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.deck-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.deck-button {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--cocoa);
-  text-align: left;
-}
-
-.deck-button:hover,
-.deck-button[aria-pressed='true'] {
-  background: rgb(255 255 255 / 48%);
-}
-
-.deck-icon {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 9px;
-  background: rgb(255 255 255 / 55%);
-  color: var(--muted);
-}
-
-.deck-copy {
-  min-width: 0;
-  display: grid;
-}
-
-.deck-name {
-  overflow: hidden;
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.deck-meta {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.deck-actions {
-  display: flex;
-  flex: none;
 }
 
 .icon-button {
@@ -349,12 +260,6 @@ button:disabled {
 .icon-button:hover {
   background: rgb(255 255 255 / 55%);
   color: var(--cocoa);
-}
-
-.new-deck-form {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
 }
 
 .button {
@@ -412,12 +317,6 @@ input[type='text']::placeholder {
   color: var(--muted);
 }
 
-.deck-editor {
-  display: grid;
-  gap: 14px;
-}
-
-.deck-editor-head,
 .review-head {
   display: flex;
   align-items: center;
@@ -425,31 +324,6 @@ input[type='text']::placeholder {
   gap: 12px;
 }
 
-.add-card-form {
-  display: flex;
-  gap: 8px;
-}
-
-.card-chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card-chip-list li {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 4px 4px 10px;
-  border-radius: 999px;
-  background: var(--honey);
-  font-size: 0.85rem;
-}
-
-.deck-empty,
 .review-hint {
   color: var(--muted);
   font-size: 0.9rem;
@@ -1281,15 +1155,6 @@ input[type='text']::placeholder {
 }
 
 @media (max-width: 700px) {
-  .deck-columns {
-    grid-template-columns: 1fr;
-  }
-
-  .add-card-form,
-  .new-deck-form {
-    flex-direction: column;
-  }
-
   .flashcard {
     min-height: 250px;
     padding: 24px 18px;
