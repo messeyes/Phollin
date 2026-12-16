@@ -5,9 +5,11 @@ import { db } from './db'
 import {
   addWordsToDeck,
   loadDecks,
+  loadFlashcardPreferences,
   newDeck,
   removeDeck,
   saveDeck,
+  saveFlashcardPreferences,
 } from './deck-store'
 
 beforeEach(async () => {
@@ -69,6 +71,17 @@ describe('baralhos pessoais no IndexedDB', () => {
 
     await removeDeck(deck.id)
     expect((await loadDecks(VOCABULARY)).some((entry) => entry.id === deck.id)).toBe(false)
+  })
+
+  it('guarda e valida as preferências de estudo', async () => {
+    await saveFlashcardPreferences({ level: 'B1', perSession: 15 })
+    expect(await loadFlashcardPreferences()).toEqual({ level: 'B1', perSession: 15 })
+
+    await db.settings.bulkPut([
+      { key: 'flashcardLevel', value: 'invalido' },
+      { key: 'flashcardsPerSession', value: 999 },
+    ])
+    expect(await loadFlashcardPreferences()).toEqual({ level: 'ALL', perSession: 10 })
   })
 
   it('adiciona palavras sem duplicar', async () => {

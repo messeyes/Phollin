@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewProgress } from '../domain/review'
 import type { VocabularyItem } from '../domain/vocabulary'
-import { buildDeckSession } from './session'
+import { buildDeckSelection, buildDeckSession } from './session'
 
 const TODAY = '2026-12-14'
 
@@ -112,5 +112,24 @@ describe('buildDeckSession', () => {
 
   it('devolve vazio quando o baralho não tem cartões', () => {
     expect(buildDeckSession([], [], new Map(), TODAY)).toEqual([])
+  })
+})
+
+describe('buildDeckSelection', () => {
+  it('amostra sem repetição e prioriza os cartões não dominados', () => {
+    const vocabulary = Array.from({ length: 6 }, (_, index) =>
+      word(`fr:p${index}:OTHER`),
+    )
+    const ids = vocabulary.map((item) => item.id)
+    const progressById = new Map([
+      ['fr:p0:OTHER', progress('fr:p0:OTHER', { repetitions: 10 })],
+      ['fr:p1:OTHER', progress('fr:p1:OTHER', { repetitions: 8 })],
+    ])
+
+    const session = buildDeckSelection(vocabulary, ids, progressById, 3, () => 0.5)
+
+    expect(session).toHaveLength(3)
+    expect(new Set(session.map((item) => item.id)).size).toBe(3)
+    expect(session.every((item) => !progressById.has(item.id))).toBe(true)
   })
 })

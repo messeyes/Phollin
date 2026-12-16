@@ -111,6 +111,24 @@ export function buildDeckSession(
   return [...due, ...newCards]
 }
 
+export function buildDeckSelection(
+  vocabulary: readonly VocabularyItem[],
+  wordIds: readonly string[],
+  progressById: ReadonlyMap<string, ReviewProgress>,
+  size: number,
+  random: () => number = Math.random,
+): VocabularyItem[] {
+  const ids = new Set(wordIds)
+  const score = (item: VocabularyItem) => {
+    const progress = progressById.get(item.id)
+    return progress ? progress.repetitions + progress.ease : 0
+  }
+
+  return shuffle(vocabulary.filter((item) => ids.has(item.id)), random)
+    .sort((left, right) => score(left) - score(right))
+    .slice(0, Math.max(0, Math.floor(size)))
+}
+
 export function buildFreeSession(
   vocabulary: readonly VocabularyItem[],
   size = DEFAULT_DAILY_LIMITS.reviews,

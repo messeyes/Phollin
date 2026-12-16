@@ -1,28 +1,24 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import {
-  Check,
-  Layers,
-  ListPlus,
-  Pencil,
-  RotateCw,
-  Trash2,
-  Volume2,
-} from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Check, Layers, Pencil, RotateCw, Trash2, Volume2 } from 'lucide-react'
 import { todayLocal } from '../domain/dates'
 import type { Deck } from '../domain/deck'
 import type { ReviewRating } from '../domain/review'
-import type { VocabularyItem } from '../domain/vocabulary'
+import { LEVELS, type VocabularyItem } from '../domain/vocabulary'
 import {
+  DEFAULT_FLASHCARD_PREFERENCES,
   loadDecks,
+  loadFlashcardPreferences,
   newDeck,
   removeDeck,
   saveDeck,
+  saveFlashcardPreferences,
+  type FlashcardPreferences,
 } from '../data/deck-store'
 import { logReview } from '../data/review-events'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { messages } from '../i18n'
-import { buildDeckSession, frenchText } from '../study/session'
+import { buildDeckSelection, frenchText } from '../study/session'
 import { useFrenchVoice } from '../study/useFrenchVoice'
 
 const text = messages.flashcards
@@ -41,20 +37,24 @@ export function FlashcardsScreen() {
   const [decks, setDecks] = useState<Deck[]>([])
   const [decksReady, setDecksReady] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [cardToAdd, setCardToAdd] = useState('')
   const [session, setSession] = useState<ActiveSession | null>(null)
   const [newDeckName, setNewDeckName] = useState('')
+  const [preferences, setPreferences] = useState<FlashcardPreferences>(
+    DEFAULT_FLASHCARD_PREFERENCES,
+  )
 
   useEffect(() => {
     if (!libraryReady) return
     let active = true
 
-    loadDecks(vocabulary).then((loaded) => {
-      if (!active) return
-      setDecks(loaded)
-      setDecksReady(true)
-    })
+    Promise.all([loadDecks(vocabulary), loadFlashcardPreferences()]).then(
+      ([loaded, saved]) => {
+        if (!active) return
+        setDecks(loaded)
+        setPreferences(saved)
+        setDecksReady(true)
+      },
+    )
 
     return () => {
       active = false
@@ -62,22 +62,19 @@ export function FlashcardsScreen() {
   }, [libraryReady, vocabulary])
 
   const selectedDeck = decks.find((deck) => deck.id === selectedId) ?? null
-  const editingDeck = decks.find((deck) => deck.id === editingId) ?? null
-  const wordsById = useMemo(
-    () => new Map(vocabulary.map((item) => [item.id, item])),
-    [vocabulary],
-  )
-  const availableWords = editingDeck
-    ? vocabulary.filter((item) => !editingDeck.wordIds.includes(item.id))
-    : []
+
+  function updatePreferences(patch: Partial<FlashcardPreferences>) {
+    const next = { ...preferences, ...patch }
+    setPreferences(next)
+    void saveFlashcardPreferences(next)
+  }
 
   function startReview(deck: Deck) {
     if (!progressReady) return
     setSelectedId(deck.id)
-    setEditingId(null)
     setSession({
       deckId: deck.id,
-      items: buildDeckSession(vocabulary, deck.wordIds, progress, todayLocal()),
+      items: buildDeckSelection(vocabulary, deck.wordIds, progress, preferences.perSession),
       index: 0,
       flipped: false,
     })
@@ -107,7 +104,17 @@ export function FlashcardsScreen() {
     const name = newDeckName.trim()
     if (!name) return
 
-    const deck = newDeck(name)
+    const pool = vocabulary.filter(
+      (item) => preferences.level === 'ALL' || item.level === preferences.level,
+    )
+    const wordIds = buildDeckSelection(
+      vocabulary,
+      pool.map((item) => item.id),
+      progress,
+      preferences.perSession,
+    ).map((item) => item.id)
+    const deck = { ...newDeck(name), wordIds }
+
     await saveDeck(deck)
     setDecks((current) => [...current, deck])
     setNewDeckName('')
@@ -127,25 +134,6 @@ export function FlashcardsScreen() {
       setSelectedId(null)
       setSession(null)
     }
-    if (editingId === deck.id) setEditingId(null)
-  }
-
-  async function addCard(event: FormEvent) {
-    event.preventDefault()
-    if (!editingDeck || !cardToAdd || editingDeck.wordIds.includes(cardToAdd)) return
-
-    await updateDeck({
-      ...editingDeck,
-      wordIds: [...editingDeck.wordIds, cardToAdd],
-    })
-    setCardToAdd('')
-  }
-
-  async function removeCard(deck: Deck, wordId: string) {
-    await updateDeck({
-      ...deck,
-      wordIds: deck.wordIds.filter((id) => id !== wordId),
-    })
   }
 
   function renderDeckList(decksToShow: Deck[]) {
@@ -169,17 +157,6 @@ export function FlashcardsScreen() {
             </button>
             {deck.kind === 'personal' ? (
               <div className="deck-actions">
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`${text.addCard}: ${deck.name}`}
-                  onClick={() => {
-                    setEditingId(editingId === deck.id ? null : deck.id)
-                    setCardToAdd('')
-                  }}
-                >
-                  <ListPlus size={16} />
-                </button>
                 <button
                   type="button"
                   className="icon-button"
@@ -245,67 +222,37 @@ export function FlashcardsScreen() {
               aria-label={text.newDeckPlaceholder}
               maxLength={40}
             />
+            <select
+              value={preferences.level}
+              onChange={(event) => updatePreferences({ level: event.target.value as FlashcardPreferences['level'] })}
+              aria-label={text.level}
+            >
+              <option value="ALL">{text.allLevels}</option>
+              {LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              max={200}
+              value={preferences.perSession}
+              onChange={(event) => {
+                const value = Number(event.target.value)
+                if (Number.isInteger(value) && value >= 1 && value <= 200) {
+                  updatePreferences({ perSession: value })
+                }
+              }}
+              aria-label={text.perSession}
+            />
             <button type="submit" className="button button-primary" disabled={!newDeckName.trim()}>
               {text.newDeck}
             </button>
           </form>
         </section>
       </div>
-
-      {editingDeck ? (
-        <section className="panel deck-editor" aria-labelledby="deck-editor-title">
-          <header className="deck-editor-head">
-            <h2 id="deck-editor-title">{editingDeck.name}</h2>
-            <button
-              type="button"
-              className="button button-ghost"
-              onClick={() => setEditingId(null)}
-            >
-              {messages.study.exit}
-            </button>
-          </header>
-          <form className="add-card-form" onSubmit={(event) => void addCard(event)}>
-            <select
-              value={cardToAdd}
-              onChange={(event) => setCardToAdd(event.target.value)}
-              aria-label={text.addCardPlaceholder}
-            >
-              <option value="">{text.addCardPlaceholder}</option>
-              {availableWords.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {frenchText(item)} — {item.translations.join(', ')}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="button button-primary" disabled={!cardToAdd}>
-              {text.addCard}
-            </button>
-          </form>
-          {editingDeck.wordIds.length === 0 ? (
-            <p className="deck-empty">{text.emptyDeck}</p>
-          ) : (
-            <ul className="card-chip-list">
-              {editingDeck.wordIds.map((wordId) => {
-                const item = wordsById.get(wordId)
-                if (!item) return null
-                return (
-                  <li key={wordId}>
-                    <span>{frenchText(item)}</span>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={text.removeCard(frenchText(item))}
-                      onClick={() => void removeCard(editingDeck, wordId)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
 
       <section className="panel review-panel" aria-labelledby="review-title">
         <header className="review-head">
