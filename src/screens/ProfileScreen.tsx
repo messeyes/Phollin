@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CalendarDays, Flame, Languages, Repeat, Trophy } from 'lucide-react'
+import { CalendarDays, Flame, Languages, Pencil, Repeat, Trophy } from 'lucide-react'
 import {
   loadProfileName,
   profileInitials,
@@ -42,6 +42,7 @@ export function ProfileScreen() {
   const [nameDraft, setNameDraft] = useState('')
   const [nameReady, setNameReady] = useState(false)
   const [nameSaved, setNameSaved] = useState(false)
+  const [editingName, setEditingName] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -78,10 +79,25 @@ export function ProfileScreen() {
   const saveName = async (event: FormEvent) => {
     event.preventDefault()
     const name = nameDraft.trim()
+    if (!name) return
+
     await saveProfileName(name)
     setProfileName(name)
     setNameDraft(name)
     setNameSaved(true)
+    setEditingName(false)
+  }
+
+  const startEditing = () => {
+    setNameDraft(profileName)
+    setNameSaved(false)
+    setEditingName(true)
+  }
+
+  const cancelEditing = () => {
+    setNameDraft(profileName)
+    setNameSaved(false)
+    setEditingName(false)
   }
 
   const clearName = async () => {
@@ -89,6 +105,7 @@ export function ProfileScreen() {
     setProfileName('')
     setNameDraft('')
     setNameSaved(false)
+    setEditingName(false)
   }
 
   if (!library.ready || !ready || !planner.ready || events === null || !nameReady) {
@@ -145,37 +162,56 @@ export function ProfileScreen() {
         <div className="profile-hero-copy">
           <h2>{profileName || messages.profile.heroTitle}</h2>
           <p>{messages.profile.heroHint}</p>
-          <form className="profile-name-form" onSubmit={saveName}>
-            <label className="filter-field">
-              {messages.profile.nameLabel}
-              <input
-                type="text"
-                value={nameDraft}
-                onChange={(event) => {
-                  setNameDraft(event.target.value)
-                  setNameSaved(false)
-                }}
-                placeholder={messages.profile.namePlaceholder}
-              />
-            </label>
+          {profileName && !editingName ? (
             <div className="profile-name-actions">
-              <button
-                type="submit"
-                className="button button-primary"
-                disabled={nameDraft.trim() === profileName}
-              >
-                {messages.profile.nameSave}
+              <button type="button" className="button button-ghost" onClick={startEditing}>
+                <Pencil size={14} aria-hidden="true" />
+                {messages.profile.nameEdit}
               </button>
-              <button
-                type="button"
-                className="button button-ghost"
-                onClick={clearName}
-                disabled={!profileName}
-              >
+              <button type="button" className="button button-ghost" onClick={clearName}>
                 {messages.profile.nameClear}
               </button>
             </div>
-          </form>
+          ) : (
+            <form className="profile-name-form" onSubmit={saveName}>
+              <label className="filter-field">
+                {messages.profile.nameLabel}
+                <input
+                  type="text"
+                  value={nameDraft}
+                  onChange={(event) => {
+                    setNameDraft(event.target.value)
+                    setNameSaved(false)
+                  }}
+                  placeholder={messages.profile.namePlaceholder}
+                  required
+                />
+              </label>
+              <div className="profile-name-actions">
+                <button
+                  type="submit"
+                  className="button button-primary"
+                  disabled={!nameDraft.trim() || nameDraft.trim() === profileName}
+                >
+                  {messages.profile.nameSave}
+                </button>
+                {profileName ? (
+                  <button
+                    type="button"
+                    className="button button-ghost"
+                    onClick={cancelEditing}
+                  >
+                    {messages.profile.nameCancel}
+                  </button>
+                ) : null}
+                {profileName ? (
+                  <button type="button" className="button button-ghost" onClick={clearName}>
+                    {messages.profile.nameClear}
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          )}
           {nameSaved ? <span className="settings-saved">{messages.profile.nameSaved}</span> : null}
         </div>
       </section>

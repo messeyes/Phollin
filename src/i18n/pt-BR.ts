@@ -403,6 +403,8 @@ export const ptBR = {
     nameLabel: 'Seu nome',
     namePlaceholder: 'Como quer ser chamado?',
     nameSave: 'Salvar nome',
+    nameEdit: 'Editar nome',
+    nameCancel: 'Cancelar',
     nameClear: 'Apagar nome',
     nameSaved: 'Nome salvo neste aparelho.',
     level: 'Nível',
