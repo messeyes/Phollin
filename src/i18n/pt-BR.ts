@@ -358,6 +358,9 @@ export const ptBR = {
     rhythmTitle: 'Seu ritmo',
     goal: 'Meta diária',
     goalHint: 'Cartões respondidos por dia.',
+    cardsPerSession: 'Cards por sessão',
+    cardsPerSessionHint:
+      'Quantidade gerada automaticamente em cada revisão.',
     studyDays: 'Dias de estudo',
     weekdays: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
     save: 'Salvar configurações',

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { usePlanner } from '../planner/usePlanner'
+import {
+  DEFAULT_FLASHCARD_PREFERENCES,
+  loadFlashcardPreferences,
+  saveFlashcardPreferences,
+  type FlashcardPreferences,
+} from '../data/flashcard-preferences'
 import type { UserData } from '../data/user-data'
 import { importUserData, parseUserData, serializeUserData } from '../data/user-data'
 import { todayLocal } from '../domain/dates'
@@ -25,6 +31,11 @@ interface InstallPromptEvent extends Event {
 export function SettingsScreen() {
   const planner = usePlanner()
   const [goalDraft, setGoalDraft] = useState<string | null>(null)
+  const [sessionDraft, setSessionDraft] = useState<string | null>(null)
+  const [flashcardPrefs, setFlashcardPrefs] = useState<FlashcardPreferences>(
+    DEFAULT_FLASHCARD_PREFERENCES,
+  )
+  const [flashcardsReady, setFlashcardsReady] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<PendingImport | null>(null)
   const [status, setStatus] = useState<Status>(null)
@@ -53,6 +64,13 @@ export function SettingsScreen() {
     }
   }, [])
 
+  useEffect(() => {
+    loadFlashcardPreferences().then((saved) => {
+      setFlashcardPrefs(saved)
+      setFlashcardsReady(true)
+    })
+  }, [])
+
   const install = async () => {
     if (!installPrompt) return
     await installPrompt.prompt()
@@ -61,10 +79,14 @@ export function SettingsScreen() {
   }
 
   const goalValue = goalDraft ?? String(planner.settings.dailyGoal)
+  const sessionValue = sessionDraft ?? String(flashcardPrefs.perSession)
 
-  const saveSettings = async (goal: number, weekdays: number[]) => {
+  const saveSettings = async (goal: number, weekdays: number[], perSession: number) => {
     try {
-      await planner.updateSettings({ dailyGoal: goal, studyWeekdays: weekdays })
+      await Promise.all([
+        planner.updateSettings({ dailyGoal: goal, studyWeekdays: weekdays }),
+        saveFlashcardPreferences({ ...flashcardPrefs, perSession }),
+      ])
       setStatus({ kind: 'saved' })
     } catch {
       setStatus({ kind: 'error' })
@@ -73,14 +95,23 @@ export function SettingsScreen() {
 
   const submitGoal = (event: FormEvent) => {
     event.preventDefault()
-    const value = Number(goalValue)
+    const goal = Number(goalValue)
+    const perSession = Number(sessionValue)
 
-    if (!Number.isInteger(value) || value < 1 || value > 200) {
+    if (
+      !Number.isInteger(goal) ||
+      goal < 1 ||
+      goal > 200 ||
+      !Number.isInteger(perSession) ||
+      perSession < 1 ||
+      perSession > 100
+    ) {
       setGoalDraft(null)
+      setSessionDraft(null)
       return
     }
 
-    void saveSettings(value, planner.settings.studyWeekdays)
+    void saveSettings(goal, planner.settings.studyWeekdays, perSession)
   }
 
   const toggleWeekday = (weekday: number) => {
@@ -90,7 +121,7 @@ export function SettingsScreen() {
       : [...planner.settings.studyWeekdays, weekday].sort((left, right) => left - right)
 
     if (next.length === 0) return
-    void saveSettings(planner.settings.dailyGoal, next)
+    void saveSettings(planner.settings.dailyGoal, next, flashcardPrefs.perSession)
   }
 
   const exportData = async () => {
@@ -154,7 +185,7 @@ export function SettingsScreen() {
     }
   }
 
-  if (!planner.ready) {
+  if (!planner.ready || !flashcardsReady) {
     return (
       <section className="page">
         <header className="page-header">
@@ -200,6 +231,28 @@ export function SettingsScreen() {
               {messages.settings.save}
             </button>
           </div>
+        </form>
+
+        <form className="goal-form" onSubmit={submitGoal}>
+          <label className="goal-label" htmlFor="settings-cards-per-session">
+            {messages.settings.cardsPerSession}
+          </label>
+          <div className="goal-row">
+            <input
+              id="settings-cards-per-session"
+              className="goal-input"
+              type="number"
+              min={1}
+              max={100}
+              inputMode="numeric"
+              value={sessionValue}
+              onChange={(event) => setSessionDraft(event.target.value)}
+            />
+            <button className="primary" type="submit">
+              {messages.settings.save}
+            </button>
+          </div>
+          <p className="muted small">{messages.settings.cardsPerSessionHint}</p>
         </form>
 
         <div className="weekday-block">
