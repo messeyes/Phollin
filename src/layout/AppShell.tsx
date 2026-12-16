@@ -63,9 +63,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const downloadError =
     download.error === 'quota'
       ? messages.dictionary.downloadSpaceFailed
-      : download.error === 'network'
-        ? messages.dictionary.downloadNetworkFailed
-        : messages.dictionary.downloadFailed
+      : download.error === 'notfound'
+        ? messages.dictionary.downloadNotFound
+        : download.error === 'hash'
+          ? messages.dictionary.downloadHashFailed
+          : download.error === 'invalid'
+            ? messages.dictionary.downloadInvalid
+            : download.error === 'network'
+              ? messages.dictionary.downloadNetworkFailed
+              : messages.dictionary.downloadFailed
 
   useEffect(() => {
     if (!menuOpen) return

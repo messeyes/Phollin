@@ -191,8 +191,82 @@ describe('instalação do dicionário local', () => {
     files['manifest.json'] = JSON.stringify(manifest)
 
     await expect(installDictionary()).rejects.toThrow(/hash/i)
+    expect(getDictionaryInstallState().error).toBe('hash')
     expect(await db.dictionaryEntries.count()).toBe(0)
     expect((await loadDictionaryInstallStatus()).installed).toBe(false)
+  })
+
+  it('classifica erro de arquivo não encontrado e permite tentar de novo', async () => {
+    const entries = [entry('merci', 'INTJ', ['obrigado'])]
+    const body = JSON.stringify(entries)
+    const files: Record<string, string> = {
+      'manifest.json': JSON.stringify({
+        version: 'v1',
+        source: 'kaikki.org',
+        license: 'CC BY-SA 4.0',
+        count: entries.length,
+        slangCount: 0,
+        chunks: [
+          {
+            file: 'a-001.json',
+            count: entries.length,
+            bytes: new TextEncoder().encode(body).length,
+            sha256: await hash(body),
+          },
+        ],
+      }),
+    }
+    await mockFiles(files)
+
+    await expect(installDictionary()).rejects.toThrow()
+    expect(getDictionaryInstallState().phase).toBe('error')
+    expect(getDictionaryInstallState().error).toBe('notfound')
+
+    const complete = { ...files, 'a-001.json': body, 'slang.json': JSON.stringify([]) }
+    await mockFiles(complete)
+    await installDictionary()
+    expect(getDictionaryInstallState().phase).toBe('complete')
+  })
+
+  it('codifica nomes de arquivo com # na URL de download', async () => {
+    const entries = [entry('merci', 'INTJ', ['obrigado'])]
+    const body = JSON.stringify(entries)
+    const files: Record<string, string> = {
+      ['#-001.json']: body,
+      'slang.json': JSON.stringify([]),
+      'manifest.json': JSON.stringify({
+        version: 'v1',
+        source: 'kaikki.org',
+        license: 'CC BY-SA 4.0',
+        count: entries.length,
+        slangCount: 0,
+        chunks: [
+          {
+            file: '#-001.json',
+            count: entries.length,
+            bytes: new TextEncoder().encode(body).length,
+            sha256: await hash(body),
+          },
+        ],
+      }),
+    }
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        calls.push(String(input))
+        const file = decodeURIComponent(String(input).split('/').pop() ?? '')
+        const b = files[file]
+        if (b === undefined) return new Response('', { status: 404 })
+        return new Response(b, { status: 200 })
+      }),
+    )
+
+    await installDictionary()
+
+    expect(calls.some((url) => url.includes('%23'))).toBe(true)
+    expect(calls.some((url) => url.includes('#-001.json'))).toBe(false)
+    expect((await loadDictionaryInstallStatus()).installed).toBe(true)
   })
 
   it('substitui entradas antigas quando a versão muda', async () => {

@@ -245,6 +245,12 @@ export const ptBR = {
     downloadSize: (done: string, total: string) => `${done} de ${total}`,
     downloadNetworkFailed:
       'Não foi possível baixar o dicionário. Verifique a conexão e tente de novo.',
+    downloadNotFound:
+      'Arquivo do dicionário não encontrado no servidor. Tente instalar novamente.',
+    downloadHashFailed:
+      'Arquivo do dicionário corrompido. Tente instalar novamente.',
+    downloadInvalid:
+      'Arquivo do dicionário inválido. Tente instalar novamente.',
     downloadSpaceFailed:
       'Não há espaço suficiente no aparelho para o dicionário. Libere espaço e tente de novo.',
     downloadFailed: 'Não foi possível baixar o dicionário. Tente de novo.',

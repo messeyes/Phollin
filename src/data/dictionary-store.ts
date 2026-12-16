@@ -34,7 +34,12 @@ export interface DictionaryInstallStatus {
   chunks: string[]
 }
 
-export type DictionaryInstallErrorKind = 'network' | 'quota' | 'invalid'
+export type DictionaryInstallErrorKind =
+  | 'network'
+  | 'quota'
+  | 'invalid'
+  | 'hash'
+  | 'notfound'
 export type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
 
 export interface DictionaryInstallState {
@@ -93,14 +98,38 @@ function errorKind(error: unknown): DictionaryInstallErrorKind {
   if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || /quota/i.test(message)) {
     return 'quota'
   }
+  if (/not found|404|não encontrado|arquivo não/i.test(message)) {
+    return 'notfound'
+  }
+  if (/hash/i.test(message)) {
+    return 'hash'
+  }
   if (error instanceof TypeError || /fetch|network|conexão|baixar/i.test(message)) {
     return 'network'
   }
   return 'invalid'
 }
 
+function logFailure(context: string, error: unknown, response?: Response): void {
+  const detail: Record<string, unknown> = { context }
+  if (response) {
+    detail.status = response.status
+    detail.statusText = response.statusText
+    detail.url = response.url
+    detail.contentType = response.headers.get('content-type')
+    detail.size = response.headers.get('content-length')
+  }
+  if (error instanceof Error) {
+    detail.message = error.message
+    detail.stack = error.stack
+  } else {
+    detail.message = String(error)
+  }
+  console.error('Falha no download do dicionário:', JSON.stringify(detail, null, 2))
+}
+
 function dataUrl(file: string): string {
-  return `${import.meta.env.BASE_URL}data/dictionary/${file}`
+  return `${import.meta.env.BASE_URL}data/dictionary/${encodeURIComponent(file)}`
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -151,11 +180,16 @@ async function fetchManifest(): Promise<DictionaryManifest> {
   let response: Response
   try {
     response = await fetch(dataUrl('manifest.json'))
-  } catch {
+  } catch (error) {
+    logFailure('manifest fetch', error)
     throw new DictionaryInstallFailure('network', 'Não foi possível ler o manifesto do dicionário.')
   }
   if (!response.ok) {
-    throw new DictionaryInstallFailure('network', 'Não foi possível ler o manifesto do dicionário.')
+    logFailure('manifest response', null, response)
+    throw new DictionaryInstallFailure(
+      response.status === 404 ? 'notfound' : 'network',
+      `Não foi possível ler o manifesto do dicionário (${response.status}).`,
+    )
   }
 
   const raw = (await response.json()) as Record<string, unknown>
@@ -227,21 +261,27 @@ async function fetchChunkEntries(chunk: DictionaryManifest['chunks'][number]): P
   let response: Response
   try {
     response = await fetch(dataUrl(chunk.file))
-  } catch {
+  } catch (error) {
+    logFailure(`chunk fetch ${chunk.file}`, error)
     throw new DictionaryInstallFailure('network', `Não foi possível baixar ${chunk.file}.`)
   }
   if (!response.ok) {
-    throw new DictionaryInstallFailure('network', `Não foi possível baixar ${chunk.file}.`)
+    logFailure(`chunk response ${chunk.file}`, null, response)
+    throw new DictionaryInstallFailure(
+      response.status === 404 ? 'notfound' : 'network',
+      `Não foi possível baixar ${chunk.file} (${response.status}).`,
+    )
   }
 
   const buffer = await response.arrayBuffer()
   if ((await sha256(buffer)) !== chunk.sha256) {
-    throw new DictionaryInstallFailure('invalid', `Hash de ${chunk.file} não confere.`)
+    throw new DictionaryInstallFailure('hash', `Hash de ${chunk.file} não confere.`)
   }
 
   try {
     return JSON.parse(new TextDecoder().decode(buffer)) as WiktionaryEntry[]
-  } catch {
+  } catch (error) {
+    logFailure(`chunk json ${chunk.file}`, error)
     throw new DictionaryInstallFailure('invalid', `Arquivo ${chunk.file} inválido.`)
   }
 }
@@ -250,15 +290,21 @@ async function fetchSlang(): Promise<WiktionaryEntry[]> {
   let response: Response
   try {
     response = await fetch(dataUrl('slang.json'))
-  } catch {
+  } catch (error) {
+    logFailure('slang fetch', error)
     throw new DictionaryInstallFailure('network', 'Não foi possível baixar as gírias.')
   }
   if (!response.ok) {
-    throw new DictionaryInstallFailure('network', 'Não foi possível baixar as gírias.')
+    logFailure('slang response', null, response)
+    throw new DictionaryInstallFailure(
+      response.status === 404 ? 'notfound' : 'network',
+      'Não foi possível baixar as gírias.',
+    )
   }
   try {
     return (await response.json()) as WiktionaryEntry[]
-  } catch {
+  } catch (error) {
+    logFailure('slang json', error)
     throw new DictionaryInstallFailure('invalid', 'Arquivo de gírias inválido.')
   }
 }
