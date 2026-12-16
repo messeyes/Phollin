@@ -246,23 +246,34 @@ export function OverviewScreen() {
         </header>
 
         <div className="heatmap-scroll">
-          <div className="heatmap-months" aria-hidden="true">
+          <div className="heatmap-calendar">
             {months.map((month, index) => (
-              <span key={view.weeks[index]?.[0]?.date}>{month}</span>
+              <span
+                key={view.weeks[index]?.[0]?.date}
+                className="heatmap-month"
+                style={{ gridColumn: index + 2, gridRow: 1 }}
+                aria-hidden="true"
+              >
+                {month}
+              </span>
             ))}
-          </div>
-          <div className="heatmap-body">
-            <div className="heatmap-weekdays" aria-hidden="true">
-              {text.weekdays.map((day) => (
-                <span key={day}>{day}</span>
-              ))}
-            </div>
-            <div className="heatmap-grid">
-              {days.map((day) => (
+            {text.weekdays.map((day, index) => (
+              <span
+                key={day}
+                className="heatmap-weekday"
+                style={{ gridColumn: 1, gridRow: index + 2 }}
+                aria-hidden="true"
+              >
+                {day}
+              </span>
+            ))}
+            {view.weeks.map((week, weekIndex) =>
+              week.map((day, dayIndex) => (
                 <button
                   key={day.date}
                   type="button"
                   className={`heat-cell heat-level-${day.level}`}
+                  style={{ gridColumn: weekIndex + 2, gridRow: dayIndex + 2 }}
                   aria-label={text.selectedDay(
                     parseLocalDate(day.date).toLocaleDateString('pt-BR'),
                     day.count,
@@ -270,8 +281,8 @@ export function OverviewScreen() {
                   aria-pressed={selected.date === day.date}
                   onClick={() => setSelectedDate(day.date)}
                 />
-              ))}
-            </div>
+              )),
+            )}
           </div>
         </div>
 
