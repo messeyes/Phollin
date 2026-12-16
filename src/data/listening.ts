@@ -1,15 +1,13 @@
 import type { ListeningResource } from '../domain/listening'
 
+export const LEGACY_LISTENING_IDS = [
+  'coffee-break-french',
+  'rfi-savoirs',
+  'tv5monde-apprendre',
+  'comme-une-francaise',
+]
+
 export const LISTENING_RESOURCES: ListeningResource[] = [
-  {
-    id: 'coffee-break-french',
-    title: 'Coffee Break French',
-    description: 'Lições em formato de conversa, do nível iniciante ao avançado.',
-    kind: 'podcast',
-    level: 'A1',
-    url: 'https://coffeebreaklanguages.com/coffeebreakfrench/',
-    source: 'Coffee Break Languages',
-  },
   {
     id: 'innerfrench',
     title: 'InnerFrench',
@@ -27,24 +25,6 @@ export const LISTENING_RESOURCES: ListeningResource[] = [
     level: 'A2',
     url: 'https://www.francaisauthentique.com/',
     source: 'Français Authentique',
-  },
-  {
-    id: 'rfi-savoirs',
-    title: 'RFI Savoirs',
-    description: 'Notícias e exercícios de escuta para aprender francês.',
-    kind: 'radio',
-    level: 'A2',
-    url: 'https://savoirs.rfi.fr/',
-    source: 'RFI',
-  },
-  {
-    id: 'tv5monde-apprendre',
-    title: 'Apprendre le français avec TV5MONDE',
-    description: 'Vídeos com legendas e atividades por nível.',
-    kind: 'site',
-    level: 'A1',
-    url: 'https://apprendre.tv5monde.com/',
-    source: 'TV5MONDE',
   },
   {
     id: 'easy-french',
@@ -72,14 +52,5 @@ export const LISTENING_RESOURCES: ListeningResource[] = [
     level: 'B1',
     url: 'https://www.radiofrance.fr/',
     source: 'Radio France',
-  },
-  {
-    id: 'comme-une-francaise',
-    title: 'Comme une Française',
-    description: 'Cultura, gírias e situações do cotidiano francês.',
-    kind: 'series',
-    level: 'B1',
-    url: 'https://www.commeunefrancaise.com/',
-    source: 'Comme une Française',
   },
 ]

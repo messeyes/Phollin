@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { LISTENING_RESOURCES } from './listening'
+import { LEGACY_LISTENING_IDS, LISTENING_RESOURCES } from './listening'
 import {
   loadListeningResources,
   newListeningResource,
@@ -22,13 +22,28 @@ describe('recursos de listening no IndexedDB', () => {
     const first = await loadListeningResources()
     expect(first).toHaveLength(LISTENING_RESOURCES.length)
 
-    const changed = { ...first[0], title: 'Coffee Break French (editado)' }
+    const changed = { ...first[0], title: 'InnerFrench (editado)' }
     await saveListeningResource(changed)
     await removeListeningResource(first[1].id)
     await db.listeningResources.clear()
 
     const second = await loadListeningResources()
     expect(second).toHaveLength(0)
+  })
+
+  it('remove cursos antigos e preserva recursos do usuário', async () => {
+    await db.settings.put({ key: 'listeningResourcesSeeded', value: true })
+    await db.listeningResources.bulkPut([
+      LISTENING_RESOURCES[0],
+      ...LEGACY_LISTENING_IDS.map((id) => ({ ...LISTENING_RESOURCES[0], id })),
+      { ...newListeningResource(), id: 'meu-podcast', title: 'Meu podcast' },
+    ])
+
+    const loaded = await loadListeningResources()
+    expect(loaded.map((item) => item.id)).toEqual([
+      LISTENING_RESOURCES[0].id,
+      'meu-podcast',
+    ])
   })
 
   it('salva, edita e apaga recursos personalizados', async () => {

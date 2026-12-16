@@ -307,7 +307,7 @@ export function ListeningScreen() {
                     className="listening-link"
                     href={resource.url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                   >
                     {messages.listening.open}
                     <ExternalLink size={14} aria-hidden="true" />

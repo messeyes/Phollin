@@ -1,8 +1,8 @@
 import type { ListeningResource } from '../domain/listening'
 import { db } from './db'
-import { LISTENING_RESOURCES } from './listening'
+import { LEGACY_LISTENING_IDS, LISTENING_RESOURCES } from './listening'
 
-export const LISTENING_SEEDED_KEY = 'listeningResourcesSeeded'
+export const LISTENING_SEEDED_KEY = 'listeningResourcesSeededV2'
 
 export async function loadListeningResources(): Promise<ListeningResource[]> {
   const seeded = await db.settings.get(LISTENING_SEEDED_KEY)
@@ -11,6 +11,7 @@ export async function loadListeningResources(): Promise<ListeningResource[]> {
     return db.listeningResources.toArray()
   }
 
+  await db.listeningResources.bulkDelete(LEGACY_LISTENING_IDS)
   const count = await db.listeningResources.count()
   if (count === 0) {
     await db.listeningResources.bulkPut(LISTENING_RESOURCES)
