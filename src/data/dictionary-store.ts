@@ -567,7 +567,9 @@ export function startDictionaryInstall(): Promise<void> {
   if (activeInstall) return activeInstall
   activeInstall = installDictionary()
     .then(() => {})
-    .catch(() => {})
+    .catch((error: unknown) => {
+      console.error('Instalação do dicionário falhou:', error)
+    })
     .finally(() => {
       activeInstall = null
     })

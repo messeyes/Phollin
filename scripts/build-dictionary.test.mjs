@@ -208,6 +208,31 @@ describe('gerador Wiktionary', () => {
     expect(result.bytes).toBeGreaterThan(0)
   })
 
+  it('limita entradas por letra priorizando nível e tradução', async () => {
+    const words = ['gateau', 'glace', 'guitare', 'garcon']
+    const ptFile = await fixtureGz('')
+    const frFile = await fixtureGz(
+      words
+        .map((word, index) =>
+          `${JSON.stringify({
+            word,
+            lang_code: 'fr',
+            pos: 'noun',
+            senses: [{ glosses: [`sens ${word}`] }],
+            tags: index === 0 ? ['A1'] : [],
+          })}\n`,
+        )
+        .join(''),
+    )
+    const outDir = await mkdtemp(join(tmpdir(), 'phollin-out-'))
+
+    const result = await generateDictionary({ ptFile, frFile, outDir, maxEntriesPerLetter: 2 })
+    const entries = JSON.parse(await readFile(join(outDir, 'g-001.json'), 'utf8'))
+
+    expect(result.count).toBe(2)
+    expect(entries.map((entry) => entry.word)).toEqual(['gateau', 'garcon'])
+  })
+
   it('preserva a grafia original no id e agrupa cote, côte e côté separadamente', async () => {
     const words = ['cote', 'côte', 'côté']
     const ptFile = await fixtureGz('')

@@ -17,6 +17,7 @@ const MAX_EXAMPLE_CHARS = 200
 const MAX_EXAMPLE_TRANSLATION_CHARS = 160
 const MAX_BYTES = 1_000_000_000
 const DEFAULT_CHUNK_SIZE = 2000
+const DEFAULT_MAX_ENTRIES_PER_LETTER = 6000
 const MAX_TAGS = 12
 const MAX_FORMS = 16
 const MAX_CATEGORIES = 3
@@ -380,7 +381,13 @@ export async function processJsonl(file, onRecord) {
   return { records, skipped }
 }
 
-export async function generateDictionary({ ptFile, frFile, outDir, chunkSize = DEFAULT_CHUNK_SIZE }) {
+export async function generateDictionary({
+  ptFile,
+  frFile,
+  outDir,
+  chunkSize = DEFAULT_CHUNK_SIZE,
+  maxEntriesPerLetter = DEFAULT_MAX_ENTRIES_PER_LETTER,
+}) {
   const tmpDir = await mkdtemp(join(tmpdir(), 'phollin-dictionary-'))
   const letters = new Set()
   const batches = new Map()
@@ -440,10 +447,15 @@ export async function generateDictionary({ ptFile, frFile, outDir, chunkSize = D
         grouped.set(key, group)
       }
 
+      const score = (entry) => (entry.level ? 2 : 0) + (entry.translations.length ? 1 : 0)
       const entries = [...grouped.values()]
         .map((records) => buildEntry(records))
         .filter((entry) => entry !== null)
-        .sort((left, right) => left.normalized.localeCompare(right.normalized, 'fr'))
+        .sort(
+          (left, right) =>
+            score(right) - score(left) || left.normalized.localeCompare(right.normalized, 'fr'),
+        )
+        .slice(0, maxEntriesPerLetter)
 
       let part = 0
       for (let start = 0; start < entries.length; start += chunkSize) {
