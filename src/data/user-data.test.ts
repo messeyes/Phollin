@@ -13,6 +13,7 @@ beforeEach(async () => {
     db.decks.clear(),
     db.reviewEvents.clear(),
     db.listeningResources.clear(),
+    db.slangEntries.clear(),
   ])
 })
 
@@ -65,6 +66,12 @@ describe('dados do usuário', () => {
       url: 'https://example.com/video',
       source: 'Exemplo',
     })
+    await db.slangEntries.put({
+      id: 'slang:teste',
+      expression: 'ça marche',
+      meaning: 'tudo bem',
+      example: 'Ça marche !',
+    })
 
     const parsed = parseUserData(await serializeUserData())
 
@@ -79,6 +86,7 @@ describe('dados do usuário', () => {
     expect(parsed.data.decks).toHaveLength(1)
     expect(parsed.data.reviewEvents).toHaveLength(1)
     expect(parsed.data.listeningResources).toHaveLength(1)
+    expect(parsed.data.slangEntries).toHaveLength(1)
   })
 
   it('recusa versão desconhecida e favoritos duplicados', () => {
@@ -114,5 +122,6 @@ describe('dados do usuário', () => {
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
     expect(parsed.data.listeningResources).toEqual([])
+    expect(parsed.data.slangEntries).toEqual([])
   })
 })

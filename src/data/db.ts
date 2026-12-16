@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import type { Deck } from '../domain/deck'
 import type { ListeningResource } from '../domain/listening'
 import type { ReviewEvent, ReviewProgress } from '../domain/review'
+import type { SlangEntry } from '../domain/slang'
 import type { DictionaryEntryRow, DictionaryKeyRow } from '../domain/wiktionary'
 import type { VocabularyItem } from '../domain/vocabulary'
 import type { StudyDay } from '../planner/planner'
@@ -24,6 +25,7 @@ export class PhollinDatabase extends Dexie {
   decks!: Table<Deck, string>
   reviewEvents!: Table<ReviewEvent, number>
   listeningResources!: Table<ListeningResource, string>
+  slangEntries!: Table<SlangEntry, string>
   dictionaryEntries!: Table<DictionaryEntryRow, string>
   dictionaryStageEntries!: Table<DictionaryEntryRow, string>
   dictionaryIndex!: Table<DictionaryKeyRow, [string, string]>
@@ -172,6 +174,22 @@ export class PhollinDatabase extends Dexie {
           })
         }
       })
+
+    this.version(10).stores({
+      progress: 'id, nextReview, introducedOn',
+      customWords: 'id, level, theme',
+      favorites: 'id',
+      settings: 'key',
+      studyDays: 'date',
+      decks: 'id, kind',
+      reviewEvents: '++id, wordId, at',
+      listeningResources: 'id, kind',
+      slangEntries: 'id',
+      dictionaryEntries: 'id, normalized, *searchKeys, level',
+      dictionaryStageEntries: 'id, normalized, *searchKeys, level',
+      dictionaryIndex: 'key, [key+entryId]',
+      dictionaryMeta: 'key',
+    })
   }
 }
 

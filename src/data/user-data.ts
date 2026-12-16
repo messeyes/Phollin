@@ -1,6 +1,7 @@
 import type { Deck } from '../domain/deck'
 import { LISTENING_KINDS, type ListeningResource } from '../domain/listening'
 import type { ReviewEvent, ReviewProgress } from '../domain/review'
+import type { SlangEntry } from '../domain/slang'
 import type { VocabularyItem } from '../domain/vocabulary'
 import {
   ALL_LEVELS,
@@ -28,6 +29,7 @@ export interface UserData {
   decks: Deck[]
   reviewEvents: ReviewEvent[]
   listeningResources: ListeningResource[]
+  slangEntries: SlangEntry[]
 }
 
 export type UserDataImportResult =
@@ -148,6 +150,18 @@ function parseListeningResource(value: unknown): ListeningResource | null {
   }
 }
 
+function parseSlangEntry(value: unknown): SlangEntry | null {
+  if (!isRecord(value)) return null
+
+  const { id, expression, meaning, example } = value
+  if (typeof id !== 'string' || id === '') return null
+  if (typeof expression !== 'string' || expression.trim() === '') return null
+  if (typeof meaning !== 'string' || meaning.trim() === '') return null
+  if (!isOptionalString(example)) return null
+
+  return { id, expression, meaning, example: example?.trim() || undefined }
+}
+
 function parseStudyDay(value: unknown): StudyDay | null {
   if (!isRecord(value)) return null
 
@@ -216,6 +230,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
     decks,
     reviewEvents,
     listeningResources,
+    slangEntries,
   ] = await Promise.all([
     db.progress.toArray(),
     db.customWords.toArray(),
@@ -225,6 +240,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
     db.decks.toArray(),
     db.reviewEvents.toArray(),
     db.listeningResources.toArray(),
+    db.slangEntries.toArray(),
   ])
 
   return JSON.stringify(
@@ -239,6 +255,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
       decks,
       reviewEvents,
       listeningResources,
+      slangEntries,
     },
     null,
     2,
@@ -278,6 +295,11 @@ export function parseUserData(text: string): UserDataImportResult {
     parseListeningResource,
     (resource) => resource.id,
   )
+  const slangEntries = parseList(
+    raw.slangEntries === undefined ? [] : raw.slangEntries,
+    parseSlangEntry,
+    (entry) => entry.id,
+  )
 
   if (
     !customWords ||
@@ -286,7 +308,8 @@ export function parseUserData(text: string): UserDataImportResult {
     !studyDays ||
     !decks ||
     !reviewEvents ||
-    !listeningResources
+    !listeningResources ||
+    !slangEntries
   ) {
     return { ok: false }
   }
@@ -304,6 +327,7 @@ export function parseUserData(text: string): UserDataImportResult {
       decks,
       reviewEvents,
       listeningResources,
+      slangEntries,
     },
   }
 }
@@ -325,6 +349,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
       db.decks,
       db.reviewEvents,
       db.listeningResources,
+      db.slangEntries,
     ],
     async () => {
       await Promise.all([
@@ -336,6 +361,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
         db.decks.clear(),
         db.reviewEvents.clear(),
         db.listeningResources.clear(),
+        db.slangEntries.clear(),
       ])
 
       await db.progress.bulkPut(data.progress)
@@ -346,6 +372,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
       await db.decks.bulkPut(data.decks)
       await db.reviewEvents.bulkPut(data.reviewEvents)
       await db.listeningResources.bulkPut(data.listeningResources)
+      await db.slangEntries.bulkPut(data.slangEntries)
     },
   )
 
