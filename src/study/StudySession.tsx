@@ -65,10 +65,12 @@ export function StudySession({
   if (!card) {
     return (
       <section className="session">
-        <p className="muted">{messages.study.allDone}</p>
-        <button className="secondary" onClick={onExit}>
-          {messages.study.back}
-        </button>
+        <div className="session-inner">
+          <p className="muted">{messages.study.allDone}</p>
+          <button className="secondary" onClick={onExit}>
+            {messages.study.back}
+          </button>
+        </div>
       </section>
     )
   }
@@ -118,108 +120,123 @@ export function StudySession({
   }
 
   const correct = question !== undefined && selected === question.correctIndex
+  const answeredCurrent = isQuiz ? selected !== null : revealed
+  const progressPercent = ((index + (answeredCurrent ? 1 : 0)) / total) * 100
 
   return (
     <section className="session">
-      <header className="session-header">
-        <button className="link-button" onClick={onExit}>
-          {messages.study.exit}
-        </button>
-        <span className="muted">{messages.study.progress(index + 1, total)}</span>
-      </header>
+      <div className="session-inner">
+        <header className="session-header">
+          <button className="session-exit" onClick={onExit}>
+            {messages.study.exit}
+          </button>
+          <span className="session-count">
+            {messages.study.progress(index + 1, total)}
+          </span>
+        </header>
 
-      <div className="study-card">
-        <p className="direction">
-          {direction === 'fr-pt'
-            ? messages.study.directionFrPt
-            : messages.study.directionPtFr}
-        </p>
-
-        <div className="word-row">
-          <h2 className="prompt">{prompt}</h2>
-          {direction === 'fr-pt' ? <SpeakButton voice={voice} text={french} /> : null}
+        <div className="progress-track" aria-hidden="true">
+          <span style={{ width: `${progressPercent}%` }} />
         </div>
 
-        {isQuiz && question ? (
-          <>
-            <div className="options">
-              {question.options.map((option, optionIndex) => {
-                const state =
-                  selected === null
-                    ? ''
-                    : optionIndex === question.correctIndex
-                      ? ' correct'
-                      : optionIndex === selected
-                        ? ' wrong'
-                        : ''
+        <div className="session-body">
+          <p className="direction">
+            {direction === 'fr-pt'
+              ? messages.study.directionFrPt
+              : messages.study.directionPtFr}
+          </p>
 
-                return (
-                  <button
-                    key={option}
-                    className={`option${state}`}
-                    onClick={() => choose(optionIndex)}
-                    disabled={selected !== null}
-                  >
-                    {option}
-                  </button>
-                )
-              })}
-            </div>
+          <div className="study-card">
+            <h2 className="prompt">{prompt}</h2>
+            {direction === 'fr-pt' ? <SpeakButton voice={voice} text={french} /> : null}
+          </div>
 
-            {selected !== null ? (
-              <div className={`feedback ${correct ? 'correct' : 'wrong'}`}>
-                <strong>{correct ? messages.study.correct : messages.study.wrong}</strong>
+          {isQuiz && question ? (
+            <>
+              <div className="options">
+                {question.options.map((option, optionIndex) => {
+                  const state =
+                    selected === null
+                      ? ''
+                      : optionIndex === question.correctIndex
+                        ? ' correct'
+                        : optionIndex === selected
+                          ? ' wrong'
+                          : ''
+
+                  return (
+                    <button
+                      key={option}
+                      className={`option${state}`}
+                      onClick={() => choose(optionIndex)}
+                      disabled={selected !== null}
+                    >
+                      {option}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {selected !== null ? (
+                <div className={`feedback ${correct ? 'correct' : 'wrong'}`} role="status">
+                  <strong>{correct ? messages.study.correct : messages.study.wrong}</strong>
+                  <div className="feedback-answer">
+                    <span>{messages.study.answerWas(answer)}</span>
+                    {direction === 'pt-fr' ? (
+                      <SpeakButton voice={voice} text={french} />
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {revealed ? (
                 <div className="word-row">
-                  <span>{messages.study.answerWas(answer)}</span>
+                  <p className="answer">{answer}</p>
                   {direction === 'pt-fr' ? (
                     <SpeakButton voice={voice} text={french} />
                   ) : null}
                 </div>
-                <button className="primary" onClick={() => advance(answered)}>
-                  {messages.study.continue}
+              ) : (
+                <button className="primary session-action" onClick={() => setRevealed(true)}>
+                  {messages.study.showAnswer}
                 </button>
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <>
-            {revealed ? (
-              <div className="word-row">
-                <p className="answer">{answer}</p>
-                {direction === 'pt-fr' ? (
-                  <SpeakButton voice={voice} text={french} />
-                ) : null}
-              </div>
-            ) : (
-              <button className="primary" onClick={() => setRevealed(true)}>
-                {messages.study.showAnswer}
-              </button>
-            )}
+              )}
 
-            {revealed && isFree ? (
-              <button className="primary" onClick={nextFree}>
-                {messages.study.next}
-              </button>
-            ) : null}
+              {revealed && isFree ? (
+                <button className="primary session-action" onClick={nextFree}>
+                  {messages.study.next}
+                </button>
+              ) : null}
 
-            {revealed && !isFree ? (
-              <div className="ratings">
-                <button className="rating rating-again" onClick={() => rate('again')}>
-                  {messages.study.again}
-                </button>
-                <button className="rating rating-hard" onClick={() => rate('hard')}>
-                  {messages.study.hard}
-                </button>
-                <button className="rating rating-good" onClick={() => rate('good')}>
-                  {messages.study.good}
-                </button>
-                <button className="rating rating-easy" onClick={() => rate('easy')}>
-                  {messages.study.easy}
-                </button>
-              </div>
-            ) : null}
-          </>
-        )}
+              {revealed && !isFree ? (
+                <div className="ratings">
+                  <button className="rating rating-again" onClick={() => rate('again')}>
+                    {messages.study.again}
+                  </button>
+                  <button className="rating rating-hard" onClick={() => rate('hard')}>
+                    {messages.study.hard}
+                  </button>
+                  <button className="rating rating-good" onClick={() => rate('good')}>
+                    {messages.study.good}
+                  </button>
+                  <button className="rating rating-easy" onClick={() => rate('easy')}>
+                    {messages.study.easy}
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+
+        {isQuiz && selected !== null ? (
+          <footer className="session-footer">
+            <button className="primary session-continue" onClick={() => advance(answered)}>
+              {messages.study.continue}
+            </button>
+          </footer>
+        ) : null}
       </div>
     </section>
   )
