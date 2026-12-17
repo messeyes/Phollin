@@ -4,7 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
-  History,
+  Layers,
   Repeat,
   Sparkles,
   Target,
@@ -26,9 +26,6 @@ import {
   canGoToNextMonth,
   canGoToPreviousMonth,
   currentStreak,
-  formatDuration,
-  formatSessionDate,
-  formatSessionTime,
   longestStreak,
   monthKey,
   reviewsByDay,
@@ -191,7 +188,7 @@ export function OverviewScreen() {
           <span className="stat-unit">{text.review(events.length)}</span>
         </article>
         <article className="panel stat-card stat-sage">
-          <History size={20} aria-hidden="true" />
+          <Layers size={20} aria-hidden="true" />
           <span className="stat-label">{text.totalSessions}</span>
           <strong className="stat-value">{view.sessions.length}</strong>
           <span className="stat-unit">{text.session(view.sessions.length)}</span>
@@ -366,36 +363,6 @@ export function OverviewScreen() {
             <span>{text.legendMore}</span>
           </div>
         </footer>
-      </section>
-
-      <section className="panel history-panel" aria-labelledby="history-title">
-        <header className="panel-heading">
-          <div>
-            <h2 id="history-title">{text.historyTitle}</h2>
-            <p>{text.historyHint}</p>
-          </div>
-          <History size={20} aria-hidden="true" />
-        </header>
-
-        {view.sessions.length === 0 ? (
-          <p className="history-empty">{text.noHistory}</p>
-        ) : (
-          <ul className="history-list">
-            {view.sessions.slice(0, 8).map((session) => (
-              <li key={session.startedAt} className="history-row">
-                <span className="history-date">
-                  <strong>{formatSessionDate(session.startedAt)}</strong>
-                  <span>
-                    {formatSessionTime(session.startedAt)}–
-                    {formatSessionTime(session.endedAt)}
-                  </span>
-                </span>
-                <span className="history-cards">{text.sessionCards(session.cards)}</span>
-                <span className="history-duration">{formatDuration(session)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
     </section>
   )
