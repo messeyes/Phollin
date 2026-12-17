@@ -773,17 +773,13 @@ input[type='text']::placeholder {
 
 .heatmap-scroll {
   width: 100%;
-  overflow-x: auto;
-  padding-bottom: 4px;
 }
 
 .heatmap-calendar {
   display: grid;
-  grid-template-columns: 28px repeat(17, 1fr);
   grid-template-rows: auto repeat(7, auto);
-  gap: 4px;
+  gap: 3px;
   width: 100%;
-  min-width: max-content;
   align-items: start;
 }
 
@@ -796,7 +792,7 @@ input[type='text']::placeholder {
 
 .heatmap-month {
   overflow: hidden;
-  font-size: clamp(0.5rem, 1.6vw, 0.66rem);
+  font-size: 0.66rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -804,7 +800,7 @@ input[type='text']::placeholder {
 .heatmap-weekday {
   display: flex;
   align-items: center;
-  font-size: clamp(0.54rem, 1.6vw, 0.64rem);
+  font-size: 0.64rem;
 }
 
 .heat-cell {
@@ -814,8 +810,13 @@ input[type='text']::placeholder {
   aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 4px;
   background: #ede8e4;
+}
+
+.heat-cell.is-today {
+  outline: 2px solid var(--muted);
+  outline-offset: 1px;
 }
 
 .heat-cell[aria-pressed='true'] {
@@ -844,11 +845,8 @@ input[type='text']::placeholder {
 }
 
 .heatmap-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 8px;
 }
 
 .heatmap-selected {
@@ -859,7 +857,8 @@ input[type='text']::placeholder {
 .heatmap-legend {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+  justify-self: start;
   color: var(--muted);
   font-size: 0.7rem;
 }
@@ -867,8 +866,15 @@ input[type='text']::placeholder {
 .heatmap-legend .heat-cell {
   flex: none;
   width: 12px;
+  height: 12px;
   aspect-ratio: auto;
-  margin: 0 1px;
+  border-radius: 3px;
+}
+
+@media (min-width: 600px) {
+  .heatmap-legend {
+    justify-self: end;
+  }
 }
 
 .history-list {

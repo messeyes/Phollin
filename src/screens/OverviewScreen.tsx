@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, Flame, History, Repeat, Sparkles, Target, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { recordStudyActivity } from '../data/planner-store'
@@ -44,18 +44,16 @@ export function OverviewScreen() {
   const planner = usePlanner()
   const voice = useFrenchVoice()
   const today = todayLocal()
-  const [weeksCount, setWeeksCount] = useState(() => {
-    const width = typeof window !== 'undefined' ? window.innerWidth : 900
-    return width < 600 ? 8 : width < 900 ? 12 : HEATMAP_WEEKS
-  })
-
-  useEffect(() => {
-    const onResize = () => {
-      const width = window.innerWidth
-      setWeeksCount(width < 600 ? 8 : width < 900 ? 12 : HEATMAP_WEEKS)
-    }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+  const [weeksCount, setWeeksCount] = useState(HEATMAP_WEEKS)
+  const observerRef = useRef<ResizeObserver | null>(null)
+  const heatmapRef = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect()
+    if (!node) return
+    observerRef.current = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width
+      setWeeksCount(width < 480 ? 12 : width < 900 ? 14 : HEATMAP_WEEKS)
+    })
+    observerRef.current.observe(node)
   }, [])
 
   useEffect(() => {
@@ -138,12 +136,14 @@ export function OverviewScreen() {
     days.find((day) => day.date === selectedDate) ??
     days.find((day) => day.date === today) ??
     days[days.length - 1]
-  const months = view.weeks.map((week, index) => {
+  const monthLabels: { index: number; label: string }[] = []
+  view.weeks.forEach((week, index) => {
     const previous = view.weeks[index - 1]?.[0]?.date
     const current = week[0]?.date
-    return current && (!previous || monthLabel(previous) !== monthLabel(current))
-      ? monthLabel(current)
-      : ''
+    if (!current || (previous && monthLabel(previous) === monthLabel(current))) return
+    const last = monthLabels[monthLabels.length - 1]
+    if (last && index - last.index < 2) return
+    monthLabels.push({ index, label: monthLabel(current) })
   })
   const selectedLabel = parseLocalDate(selected.date).toLocaleDateString('pt-BR', {
     day: 'numeric',
@@ -259,16 +259,19 @@ export function OverviewScreen() {
           <CalendarDays size={20} aria-hidden="true" />
         </header>
 
-        <div className="heatmap-scroll">
-          <div className="heatmap-calendar">
-            {months.map((month, index) => (
+        <div className="heatmap-scroll" ref={heatmapRef}>
+          <div
+            className="heatmap-calendar"
+            style={{ gridTemplateColumns: `28px repeat(${weeksCount}, minmax(0, 1fr))` }}
+          >
+            {monthLabels.map(({ index, label }) => (
               <span
                 key={view.weeks[index]?.[0]?.date}
                 className="heatmap-month"
                 style={{ gridColumn: index + 2, gridRow: 1 }}
                 aria-hidden="true"
               >
-                {month}
+                {label}
               </span>
             ))}
             {text.weekdays.map((day, index) => (
@@ -286,9 +289,13 @@ export function OverviewScreen() {
                 <button
                   key={day.date}
                   type="button"
-                  className={`heat-cell heat-level-${day.level}`}
+                  className={`heat-cell heat-level-${day.level}${day.date === today ? ' is-today' : ''}`}
                   style={{ gridColumn: weekIndex + 2, gridRow: dayIndex + 2 }}
                   aria-label={text.selectedDay(
+                    parseLocalDate(day.date).toLocaleDateString('pt-BR'),
+                    day.count,
+                  )}
+                  title={text.selectedDay(
                     parseLocalDate(day.date).toLocaleDateString('pt-BR'),
                     day.count,
                   )}
