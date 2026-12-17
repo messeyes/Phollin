@@ -9,26 +9,23 @@ const THEMES = [
   'expressões cotidianas',
 ]
 
-describe('vocabulário inicial', () => {
-  it('tem 50 palavras', () => {
-    expect(VOCABULARY).toHaveLength(50)
-  })
-
-  it('usa ids únicos que começam com fr:', () => {
+describe('vocabulário', () => {
+  it('usa ids e lemas únicos que começam com fr:', () => {
     const ids = VOCABULARY.map((item) => item.id)
+    const lemmas = VOCABULARY.map((item) => item.lemma.toLowerCase())
 
     expect(new Set(ids).size).toBe(ids.length)
+    expect(new Set(lemmas).size).toBe(lemmas.length)
     for (const item of VOCABULARY) {
       expect(item.id.startsWith('fr:')).toBe(true)
     }
   })
 
-  it('é todo de nível A1, em francês e marcado como rascunho da IA', () => {
+  it('é todo de nível CEFR, em francês e marcado como rascunho da IA', () => {
     for (const item of VOCABULARY) {
       expect(item.language).toBe('fr')
-      expect(item.level).toBe('A1')
-      expect(item.source).toBe('rascunho-ia')
       expect(LEVELS).toContain(item.level)
+      expect(item.source).toBe('rascunho-ia')
       expect(PARTS_OF_SPEECH).toContain(item.partOfSpeech)
     }
   })
@@ -51,11 +48,13 @@ describe('vocabulário inicial', () => {
     }
   })
 
-  it('não dá artigo nem gênero, pois não há substantivos', () => {
-    expect(VOCABULARY.some((item) => item.partOfSpeech === 'NOUN')).toBe(false)
-    for (const item of VOCABULARY) {
-      expect(item.article).toBeUndefined()
-      expect(item.gender).toBeUndefined()
+  it('dá artigo e gênero a todo substantivo', () => {
+    const nouns = VOCABULARY.filter((item) => item.partOfSpeech === 'NOUN')
+
+    expect(nouns.length).toBeGreaterThan(0)
+    for (const noun of nouns) {
+      expect(noun.article?.trim()).not.toBe('')
+      expect(['masculine', 'feminine']).toContain(noun.gender)
     }
   })
 })
