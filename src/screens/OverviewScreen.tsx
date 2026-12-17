@@ -1,36 +1,46 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, Flame, History, Repeat, Sparkles, Target, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  History,
+  Repeat,
+  Sparkles,
+  Target,
+  Trophy,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { loadFirstUseAt } from '../data/first-use'
 import { recordStudyActivity } from '../data/planner-store'
 import { loadReviewEvents, logReview } from '../data/review-events'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
-import { parseLocalDate, todayLocal } from '../domain/dates'
+import { parseLocalDate, todayLocal, type LocalDate } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
 import { messages } from '../i18n'
+import {
+  addMonths,
+  buildMonthCalendar,
+  buildSessions,
+  canGoToNextMonth,
+  canGoToPreviousMonth,
+  currentStreak,
+  formatDuration,
+  formatSessionDate,
+  formatSessionTime,
+  longestStreak,
+  monthKey,
+  reviewsByDay,
+  type CalendarDay,
+} from '../overview/overview'
 import { buildForecast } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
 import { buildDailySession, buildFreeSession, type SessionCard } from '../study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useFrenchVoice } from '../study/useFrenchVoice'
-import {
-  buildHeatmap,
-  buildSessions,
-  currentStreak,
-  formatDuration,
-  formatSessionDate,
-  formatSessionTime,
-  HEATMAP_WEEKS,
-  longestStreak,
-  reviewsByDay,
-  type HeatmapDay,
-} from '../overview/overview'
 
 const text = messages.overview
-
-function monthLabel(date: string): string {
-  return parseLocalDate(date).toLocaleDateString('pt-BR', { month: 'short' })
-}
 
 export function OverviewScreen() {
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
@@ -44,22 +54,16 @@ export function OverviewScreen() {
   const planner = usePlanner()
   const voice = useFrenchVoice()
   const today = todayLocal()
-  const [weeksCount, setWeeksCount] = useState(HEATMAP_WEEKS)
-  const observerRef = useRef<ResizeObserver | null>(null)
-  const heatmapRef = useCallback((node: HTMLDivElement | null) => {
-    observerRef.current?.disconnect()
-    if (!node) return
-    observerRef.current = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width
-      setWeeksCount(width < 480 ? 12 : width < 900 ? 14 : HEATMAP_WEEKS)
-    })
-    observerRef.current.observe(node)
-  }, [])
+  const [month, setMonth] = useState(() => monthKey(today))
+  const [firstUse, setFirstUse] = useState<LocalDate | null>(null)
 
   useEffect(() => {
     let active = true
     loadReviewEvents().then((loaded) => {
       if (active) setEvents(loaded)
+    })
+    loadFirstUseAt().then((value) => {
+      if (active) setFirstUse(value)
     })
     return () => {
       active = false
@@ -73,19 +77,17 @@ export function OverviewScreen() {
 
   const view = useMemo(() => {
     const byDay = reviewsByDay(events ?? [])
-    const weeks = buildHeatmap(byDay, today, weeksCount)
     const sessions = buildSessions(events ?? [])
 
     return {
       byDay,
-      weeks,
       sessions,
       streak: currentStreak(byDay, today),
       best: longestStreak(byDay),
     }
-  }, [events, today, weeksCount])
+  }, [events, today])
 
-  if (!events || !library.ready || !progressState.ready || !planner.ready) {
+  if (!events || !firstUse || !library.ready || !progressState.ready || !planner.ready) {
     return (
       <section className="page">
         <header className="page-header">
@@ -131,24 +133,36 @@ export function OverviewScreen() {
   )
   const overdue = buildForecast([...progressState.progress.values()], today, 1)[0]?.count ?? 0
 
-  const days = view.weeks.flat()
-  const selected: HeatmapDay =
+  const currentMonth = monthKey(today)
+  const monthName = parseLocalDate(`${month}-01`).toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  })
+  const calendar = buildMonthCalendar(month, view.byDay, today, firstUse)
+  const days = calendar.flat().filter((cell): cell is CalendarDay => cell !== null)
+  const monthReviews = days.reduce((sum, day) => sum + day.count, 0)
+  const monthStudied = days.filter((day) => day.count > 0).length
+  const selected =
     days.find((day) => day.date === selectedDate) ??
     days.find((day) => day.date === today) ??
-    days[days.length - 1]
-  const monthLabels: { index: number; label: string }[] = []
-  view.weeks.forEach((week, index) => {
-    const previous = view.weeks[index - 1]?.[0]?.date
-    const current = week[0]?.date
-    if (!current || (previous && monthLabel(previous) === monthLabel(current))) return
-    const last = monthLabels[monthLabels.length - 1]
-    if (last && index - last.index < 2) return
-    monthLabels.push({ index, label: monthLabel(current) })
-  })
-  const selectedLabel = parseLocalDate(selected.date).toLocaleDateString('pt-BR', {
-    day: 'numeric',
-    month: 'long',
-  })
+    null
+  const selectedLabel = selected
+    ? parseLocalDate(selected.date).toLocaleDateString('pt-BR', {
+        day: 'numeric',
+        month: 'long',
+      })
+    : ''
+  const canPrev = canGoToPreviousMonth(month, firstUse)
+  const canNext = canGoToNextMonth(month, today)
+  const changeMonth = (delta: number) => {
+    const next = addMonths(month, delta)
+    setMonth(next)
+    setSelectedDate(next === currentMonth ? today : null)
+  }
+  const goToday = () => {
+    setMonth(currentMonth)
+    setSelectedDate(today)
+  }
 
   return (
     <section className="page">
@@ -254,64 +268,96 @@ export function OverviewScreen() {
         <header className="panel-heading">
           <div>
             <h2 id="activity-title">{text.activityTitle}</h2>
-            <p>{text.activityHint}</p>
+            <p>{text.activityHint(monthName)}</p>
           </div>
           <CalendarDays size={20} aria-hidden="true" />
         </header>
 
-        <div className="heatmap-scroll" ref={heatmapRef}>
-          <div
-            className="heatmap-calendar"
-            style={{ gridTemplateColumns: `28px repeat(${weeksCount}, minmax(0, 1fr))` }}
+        <div className="month-nav">
+          <button
+            type="button"
+            className="month-nav-button"
+            aria-label={text.previousMonth}
+            disabled={!canPrev}
+            aria-disabled={!canPrev}
+            onClick={() => changeMonth(-1)}
           >
-            {monthLabels.map(({ index, label }) => (
-              <span
-                key={view.weeks[index]?.[0]?.date}
-                className="heatmap-month"
-                style={{ gridColumn: index + 2, gridRow: 1 }}
-                aria-hidden="true"
-              >
-                {label}
-              </span>
-            ))}
-            {text.weekdays.map((day, index) => (
-              <span
-                key={day}
-                className="heatmap-weekday"
-                style={{ gridColumn: 1, gridRow: index + 2 }}
-                aria-hidden="true"
-              >
-                {day}
-              </span>
-            ))}
-            {view.weeks.map((week, weekIndex) =>
-              week.map((day, dayIndex) => (
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button type="button" className="month-title" onClick={goToday}>
+            {monthName}
+          </button>
+          <button
+            type="button"
+            className="month-nav-button"
+            aria-label={text.nextMonth}
+            disabled={!canNext}
+            aria-disabled={!canNext}
+            onClick={() => changeMonth(1)}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </div>
+        {month !== currentMonth ? (
+          <button type="button" className="month-today" onClick={goToday}>
+            {text.today}
+          </button>
+        ) : null}
+
+        <div className="month-calendar">
+          {text.weekdays.map((weekday) => (
+            <span key={weekday} className="month-weekday" aria-hidden="true">
+              {weekday}
+            </span>
+          ))}
+          {calendar.flatMap((week, weekIndex) =>
+            week.map((cell, dayIndex) => {
+              if (!cell) {
+                return (
+                  <span
+                    key={`${weekIndex}-${dayIndex}`}
+                    className="heat-cell is-empty"
+                    aria-hidden="true"
+                  />
+                )
+              }
+              const label = parseLocalDate(cell.date).toLocaleDateString('pt-BR')
+              if (!cell.active) {
+                return (
+                  <span
+                    key={cell.date}
+                    className={`heat-cell is-out${cell.isToday ? ' is-today' : ''}`}
+                    aria-hidden="true"
+                  >
+                    {cell.day}
+                  </span>
+                )
+              }
+              return (
                 <button
-                  key={day.date}
+                  key={cell.date}
                   type="button"
-                  className={`heat-cell heat-level-${day.level}${day.date === today ? ' is-today' : ''}`}
-                  style={{ gridColumn: weekIndex + 2, gridRow: dayIndex + 2 }}
-                  aria-label={text.selectedDay(
-                    parseLocalDate(day.date).toLocaleDateString('pt-BR'),
-                    day.count,
-                  )}
-                  title={text.selectedDay(
-                    parseLocalDate(day.date).toLocaleDateString('pt-BR'),
-                    day.count,
-                  )}
-                  aria-pressed={selected.date === day.date}
-                  onClick={() => setSelectedDate(day.date)}
-                />
-              )),
-            )}
-          </div>
+                  className={`heat-cell heat-level-${cell.level} day-cell${cell.isToday ? ' is-today' : ''}`}
+                  aria-label={text.selectedDay(label, cell.count)}
+                  title={text.selectedDay(label, cell.count)}
+                  aria-pressed={selected?.date === cell.date}
+                  onClick={() => setSelectedDate(cell.date)}
+                >
+                  {cell.day}
+                </button>
+              )
+            }),
+          )}
         </div>
 
         <footer className="heatmap-footer">
-          <p className="heatmap-selected">
-            {text.selectedDay(selectedLabel, selected.count)}
-            {selected.count === 0 ? ` — ${text.noReviews}` : ''}
-          </p>
+          {selected ? (
+            <p className="heatmap-selected">
+              {text.selectedDay(selectedLabel, selected.count)}
+              {selected.count === 0 ? ` — ${text.noReviews}` : ''}
+            </p>
+          ) : null}
+          <p className="heatmap-summary">{text.monthSummary(monthReviews, monthStudied)}</p>
           <div className="heatmap-legend" aria-hidden="true">
             <span>{text.legendLess}</span>
             {[0, 1, 2, 3, 4].map((level) => (

@@ -63,10 +63,17 @@ export const ptBR = {
     review: (count: number) => (count === 1 ? 'revisão' : 'revisões'),
     session: (count: number) => (count === 1 ? 'sessão' : 'sessões'),
     activityTitle: 'Ritmo de estudo',
-    activityHint: 'Seus últimos quatro meses de revisões.',
+    activityHint: (month: string) => `Suas revisões em ${month}.`,
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    today: 'Hoje',
     selectedDay: (date: string, count: number) =>
       `${date} · ${count} ${count === 1 ? 'revisão' : 'revisões'}`,
     noReviews: 'Nenhuma revisão neste dia.',
+    monthSummary: (reviews: number, days: number) =>
+      `${reviews} ${reviews === 1 ? 'revisão' : 'revisões'} · ${days} ${
+        days === 1 ? 'dia estudado' : 'dias estudados'
+      }`,
     legendLess: 'menos',
     legendMore: 'mais',
     historyTitle: 'Histórico recente',

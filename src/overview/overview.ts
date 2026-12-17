@@ -1,8 +1,7 @@
-import { addDays, parseLocalDate, toLocalDate, type LocalDate } from '../domain/dates'
+import { addDays, toLocalDate, type LocalDate } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
 
 export const SESSION_GAP_MS = 30 * 60 * 1000
-export const HEATMAP_WEEKS = 17
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 
@@ -12,11 +11,16 @@ export interface ReviewSession {
   cards: number
 }
 
-export interface HeatmapDay {
+export interface CalendarDay {
   date: LocalDate
+  day: number
   count: number
   level: HeatLevel
+  active: boolean
+  isToday: boolean
 }
+
+export type CalendarCell = CalendarDay | null
 
 export function reviewsByDay(events: readonly ReviewEvent[]): Map<LocalDate, number> {
   const counts = new Map<LocalDate, number>()
@@ -89,22 +93,55 @@ export function heatLevel(count: number): HeatLevel {
   return 4
 }
 
-export function buildHeatmap(
+export function monthKey(date: LocalDate): string {
+  return date.slice(0, 7)
+}
+
+export function addMonths(month: string, delta: number): string {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const shifted = new Date(year, monthNumber - 1 + delta, 1)
+  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}`
+}
+
+export function canGoToPreviousMonth(month: string, firstUse: LocalDate): boolean {
+  return month > monthKey(firstUse)
+}
+
+export function canGoToNextMonth(month: string, today: LocalDate): boolean {
+  return month < monthKey(today)
+}
+
+export function buildMonthCalendar(
+  month: string,
   counts: ReadonlyMap<LocalDate, number>,
   today: LocalDate,
-  weeks = HEATMAP_WEEKS,
-): HeatmapDay[][] {
-  const weekday = (parseLocalDate(today).getDay() + 6) % 7
-  const currentMonday = addDays(today, -weekday)
-  const firstMonday = addDays(currentMonday, -(weeks - 1) * 7)
+  firstUse: LocalDate,
+): CalendarCell[][] {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const daysInMonth = new Date(year, monthNumber, 0).getDate()
+  const offset = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7
+  const cells: CalendarCell[] = Array.from({ length: offset }, () => null)
 
-  return Array.from({ length: weeks }, (_, week) =>
-    Array.from({ length: 7 }, (_, day) => {
-      const date = addDays(firstMonday, week * 7 + day)
-      const count = counts.get(date) ?? 0
-      return { date, count, level: heatLevel(count) }
-    }),
-  )
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = `${month}-${String(day).padStart(2, '0')}`
+    const count = counts.get(date) ?? 0
+    cells.push({
+      date,
+      day,
+      count,
+      level: heatLevel(count),
+      active: date >= firstUse && date <= today,
+      isToday: date === today,
+    })
+  }
+
+  while (cells.length % 7 !== 0) cells.push(null)
+
+  const weeks: CalendarCell[][] = []
+  for (let index = 0; index < cells.length; index += 7) {
+    weeks.push(cells.slice(index, index + 7))
+  }
+  return weeks
 }
 
 export function formatSessionTime(value: string): string {

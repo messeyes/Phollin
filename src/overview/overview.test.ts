@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewEvent } from '../domain/review'
 import {
-  buildHeatmap,
+  addMonths,
+  buildMonthCalendar,
   buildSessions,
+  canGoToNextMonth,
+  canGoToPreviousMonth,
   currentStreak,
   heatLevel,
   longestStreak,
@@ -86,28 +89,70 @@ describe('sequências', () => {
   })
 })
 
-describe('heatmap', () => {
-  it('tem 17 semanas de segunda a domingo e termina na semana de hoje', () => {
-    const weeks = buildHeatmap(
-      new Map([
-        ['2026-12-14', 21],
-        ['2026-12-13', 6],
-      ]),
-      TODAY,
+describe('calendário mensal', () => {
+  it('monta dezembro de 2026 com preenchimento antes do dia 1', () => {
+    const weeks = buildMonthCalendar(
+      '2026-12',
+      new Map([['2026-12-17', 9]]),
+      '2026-12-31',
+      '2026-10-05',
     )
+    const days = weeks.flat()
 
-    expect(weeks).toHaveLength(17)
     expect(weeks.every((week) => week.length === 7)).toBe(true)
-    expect(weeks.at(-1)?.[0]?.date).toBe('2026-12-14')
-    expect(weeks.at(-1)?.[1]?.date).toBe('2026-12-15')
-    expect(weeks.at(-1)?.[0]?.level).toBe(4)
-    expect(weeks.at(-1)?.[6]?.date).toBe('2026-12-20')
-    expect(weeks.at(-2)?.[6]?.level).toBe(2)
+    expect(days.filter(Boolean)).toHaveLength(31)
+    const dec17 = days.find((cell) => cell?.date === '2026-12-17')
+    expect(dec17?.count).toBe(9)
+    expect(dec17?.level).toBe(2)
+    expect(dec17?.active).toBe(true)
+  })
+
+  it('inclui o dia 29 em fevereiro bissexto', () => {
+    const weeks = buildMonthCalendar('2028-02', new Map(), '2028-03-10', '2028-01-01')
+    const dates = weeks.flat().filter(Boolean).map((cell) => cell?.date)
+
+    expect(dates).toHaveLength(29)
+    expect(dates.at(-1)).toBe('2028-02-29')
+  })
+
+  it('alinha mês que começa no domingo na última coluna da semana', () => {
+    const weeks = buildMonthCalendar('2026-03', new Map(), TODAY, '2026-01-01')
+
+    expect(weeks[0]?.slice(0, 6)).toEqual([null, null, null, null, null, null])
+    expect(weeks[0]?.[6]?.date).toBe('2026-03-01')
+  })
+
+  it('desativa dias futuros e dias anteriores à entrada', () => {
+    const weeks = buildMonthCalendar('2026-12', new Map(), TODAY, '2026-12-10')
+    const days = weeks.flat().filter(Boolean)
+
+    expect(days.find((cell) => cell?.date === '2026-12-09')?.active).toBe(false)
+    expect(days.find((cell) => cell?.date === '2026-12-10')?.active).toBe(true)
+    expect(days.find((cell) => cell?.date === '2026-12-14')?.active).toBe(true)
+    expect(days.find((cell) => cell?.date === '2026-12-15')?.active).toBe(false)
+    expect(days.find((cell) => cell?.date === TODAY)?.isToday).toBe(true)
   })
 
   it('classifica os níveis pelos limites', () => {
     expect([0, 1, 5, 6, 10, 11, 20, 21].map(heatLevel)).toEqual([
       0, 1, 1, 2, 2, 3, 3, 4,
     ])
+  })
+})
+
+describe('limites de navegação entre meses', () => {
+  it('atravessa a virada do ano', () => {
+    expect(addMonths('2026-12', 1)).toBe('2027-01')
+    expect(addMonths('2027-01', -1)).toBe('2026-12')
+  })
+
+  it('não volta antes do mês de entrada', () => {
+    expect(canGoToPreviousMonth('2026-12', '2026-12-14')).toBe(false)
+    expect(canGoToPreviousMonth('2027-01', '2026-12-14')).toBe(true)
+  })
+
+  it('não avança além do mês atual', () => {
+    expect(canGoToNextMonth('2026-12', TODAY)).toBe(false)
+    expect(canGoToNextMonth('2026-11', TODAY)).toBe(true)
   })
 })
