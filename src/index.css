@@ -560,16 +560,18 @@ input[type='text']::placeholder {
 
 .heatmap-scroll {
   width: 100%;
+  overflow-x: auto;
   padding-bottom: 4px;
 }
 
 .heatmap-calendar {
   display: grid;
-  grid-template-columns: 28px repeat(17, minmax(0, 1fr));
+  grid-template-columns: 28px repeat(17, 1fr);
   grid-template-rows: auto repeat(7, auto);
   gap: 4px;
   width: 100%;
-  align-items: center;
+  min-width: max-content;
+  align-items: start;
 }
 
 .heatmap-month,

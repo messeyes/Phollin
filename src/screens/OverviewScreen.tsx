@@ -20,6 +20,7 @@ import {
   formatDuration,
   formatSessionDate,
   formatSessionTime,
+  HEATMAP_WEEKS,
   longestStreak,
   reviewsByDay,
   type HeatmapDay,
@@ -43,6 +44,19 @@ export function OverviewScreen() {
   const planner = usePlanner()
   const voice = useFrenchVoice()
   const today = todayLocal()
+  const [weeksCount, setWeeksCount] = useState(() => {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 900
+    return width < 600 ? 8 : width < 900 ? 12 : HEATMAP_WEEKS
+  })
+
+  useEffect(() => {
+    const onResize = () => {
+      const width = window.innerWidth
+      setWeeksCount(width < 600 ? 8 : width < 900 ? 12 : HEATMAP_WEEKS)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -61,7 +75,7 @@ export function OverviewScreen() {
 
   const view = useMemo(() => {
     const byDay = reviewsByDay(events ?? [])
-    const weeks = buildHeatmap(byDay, today)
+    const weeks = buildHeatmap(byDay, today, weeksCount)
     const sessions = buildSessions(events ?? [])
 
     return {
@@ -71,7 +85,7 @@ export function OverviewScreen() {
       streak: currentStreak(byDay, today),
       best: longestStreak(byDay),
     }
-  }, [events, today])
+  }, [events, today, weeksCount])
 
   if (!events || !library.ready || !progressState.ready || !planner.ready) {
     return (
