@@ -143,26 +143,3 @@ export function buildMonthCalendar(
   }
   return weeks
 }
-
-export function formatSessionTime(value: string): string {
-  return new Date(value).toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-export function formatSessionDate(value: string): string {
-  return new Date(value).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-  })
-}
-
-export function formatDuration(session: ReviewSession): string {
-  const minutes = Math.round(
-    (new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60000,
-  )
-
-  if (minutes < 1) return '<1 min'
-  return `${minutes} min`
-}
