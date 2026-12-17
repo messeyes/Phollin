@@ -307,7 +307,6 @@ export function SettingsScreen() {
               {messages.settings.confirmCount(
                 pending.data.progress.length,
                 pending.data.customWords.length,
-                pending.data.decks.length,
               )}
             </p>
             <p className="muted small">{messages.settings.confirmWarning}</p>

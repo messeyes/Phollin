@@ -23,9 +23,9 @@ export const ptBR = {
       title: 'Overview',
       description: 'Acompanhe sua atividade e seu ritmo de estudo.',
     },
-  flashcards: {
+    flashcards: {
       title: 'Flashcards',
-      description: 'Seus baralhos e a experiência de revisão.',
+      description: 'Escolha o nível e revise no seu ritmo.',
     },
     dictionary: {
       title: 'Dictionary',
@@ -379,8 +379,8 @@ export const ptBR = {
     import: 'Importar dados',
     invalid: 'Arquivo inválido. Escolha um JSON exportado pelo Phollin.',
     confirm: 'Substituir os dados atuais?',
-    confirmCount: (progress: number, custom: number, decks: number) =>
-      `${progress} ${progress === 1 ? 'palavra com progresso' : 'palavras com progresso'}, ${custom} ${custom === 1 ? 'palavra personalizada' : 'palavras personalizadas'} e ${decks} ${decks === 1 ? 'baralho' : 'baralhos'}.`,
+    confirmCount: (progress: number, custom: number) =>
+      `${progress} ${progress === 1 ? 'palavra com progresso' : 'palavras com progresso'} e ${custom} ${custom === 1 ? 'palavra personalizada' : 'palavras personalizadas'}.`,
     confirmWarning: 'Os dados atuais deste aparelho serão apagados.',
     replace: 'Substituir',
     cancel: 'Cancelar',
