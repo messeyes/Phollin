@@ -192,22 +192,29 @@ async function fetchManifest(): Promise<DictionaryManifest> {
     )
   }
 
-  const raw = (await response.json()) as Record<string, unknown>
+  let raw: Record<string, unknown>
+  try {
+    raw = (await response.json()) as Record<string, unknown>
+  } catch (error) {
+    logFailure('manifest json', error, response)
+    throw new DictionaryInstallFailure('invalid', 'Manifesto do dicionário inválido.')
+  }
   if (
     typeof raw.version !== 'string' ||
     typeof raw.count !== 'number' ||
     !Array.isArray(raw.chunks) ||
     !raw.chunks.every((chunk) => {
       if (typeof chunk !== 'object' || chunk === null) return false
-      const value = chunk as Record<string, unknown>
+      const item = chunk as Record<string, unknown>
       return (
-        typeof value.file === 'string' &&
-        typeof value.count === 'number' &&
-        typeof value.bytes === 'number' &&
-        typeof value.sha256 === 'string'
+        typeof item.file === 'string' &&
+        typeof item.count === 'number' &&
+        typeof item.bytes === 'number' &&
+        typeof item.sha256 === 'string'
       )
     })
   ) {
+    logFailure('manifest validation', new Error('manifest shape invalid'), response)
     throw new DictionaryInstallFailure('invalid', 'Manifesto do dicionário inválido.')
   }
 
@@ -274,7 +281,9 @@ async function fetchChunkEntries(chunk: DictionaryManifest['chunks'][number]): P
   }
 
   const buffer = await response.arrayBuffer()
-  if ((await sha256(buffer)) !== chunk.sha256) {
+  const hash = await sha256(buffer)
+  if (hash !== chunk.sha256) {
+    logFailure(`chunk hash ${chunk.file}`, new Error(`expected ${chunk.sha256} got ${hash}`), response)
     throw new DictionaryInstallFailure('hash', `Hash de ${chunk.file} não confere.`)
   }
 
@@ -602,6 +611,16 @@ export async function installDictionary(
       error: null,
     })
   } catch (error) {
+    const detail = error as Error & { status?: number; url?: string; contentType?: string; size?: number }
+    console.error('dictionary install failed:', {
+      message: detail?.message ?? String(error),
+      kind: errorKind(error),
+      status: detail?.status ?? null,
+      url: detail?.url ?? null,
+      contentType: detail?.contentType ?? null,
+      size: detail?.size ?? null,
+      stack: detail?.stack ?? null,
+    })
     updateInstallState({ phase: 'error', error: errorKind(error) })
     throw error
   }
@@ -614,7 +633,16 @@ export function startDictionaryInstall(): Promise<void> {
   activeInstall = installDictionary()
     .then(() => {})
     .catch((error: unknown) => {
-      console.error('Instalação do dicionário falhou:', error)
+      const detail = error as Error & { status?: number; url?: string; contentType?: string; size?: number }
+      console.error('Instalação do dicionário falhou:', {
+        message: detail?.message ?? String(error),
+        kind: errorKind(error),
+        status: detail?.status ?? null,
+        url: detail?.url ?? null,
+        contentType: detail?.contentType ?? null,
+        size: detail?.size ?? null,
+        stack: detail?.stack ?? null,
+      })
     })
     .finally(() => {
       activeInstall = null
