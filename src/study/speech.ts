@@ -1,3 +1,5 @@
+import { LANGUAGES } from '../languages/config'
+
 export function findVoice<T extends { lang: string }>(
   voices: readonly T[],
   bcp47: string,
@@ -18,7 +20,7 @@ export function findVoice<T extends { lang: string }>(
 }
 
 export function findFrenchVoice<T extends { lang: string }>(voices: readonly T[]): T | null {
-  return findVoice(voices, 'fr-FR')
+  return findVoice(voices, LANGUAGES.fr.bcp47)
 }
 
 interface SpeechSynthesisLike<T> {

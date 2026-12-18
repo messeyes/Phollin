@@ -3,18 +3,26 @@ import { Search } from 'lucide-react'
 import { createCustomWord } from '../data/custom-vocabulary'
 import { useLibrary } from '../data/useLibrary'
 import { analyzeFrenchText, type TextAnalysis } from '../dictionary/text-analysis'
-import type { VocabularyItem } from '../domain/vocabulary'
+import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
+import { useLanguage } from '../languages/LanguageContext'
+import { LANGUAGES } from '../languages/config'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { messages } from '../i18n'
 import { WiktionaryPanel } from './WiktionaryPanel'
 
 interface SearchTabProps {
   favorites: ReadonlySet<string>
-  onToggleDictionaryFavorite: (entry: WiktionaryEntry) => void | Promise<void>
+  onToggleDictionaryFavorite: (
+    entry: WiktionaryEntry,
+    translationLanguage: TranslationLanguage,
+  ) => void | Promise<void>
 }
 
 function SearchTab({ favorites, onToggleDictionaryFavorite }: SearchTabProps) {
+  const { config, language, preferences } = useLanguage()
   const [query, setQuery] = useState('')
+  const translationLanguage: TranslationLanguage =
+    language === 'fr' ? 'pt' : preferences.translationLanguage
 
   return (
     <>
@@ -25,8 +33,14 @@ function SearchTab({ favorites, onToggleDictionaryFavorite }: SearchTabProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={messages.dictionary.search.placeholder}
-            aria-label={messages.dictionary.search.placeholder}
+            placeholder={messages.dictionary.search.placeholder(
+              config.namePt,
+              messages.study.translationLanguages[translationLanguage],
+            )}
+            aria-label={messages.dictionary.search.placeholder(
+              config.namePt,
+              messages.study.translationLanguages[translationLanguage],
+            )}
           />
         </label>
       </section>
@@ -34,7 +48,9 @@ function SearchTab({ favorites, onToggleDictionaryFavorite }: SearchTabProps) {
       <WiktionaryPanel
         query={query}
         favorites={favorites}
-        onToggleFavorite={onToggleDictionaryFavorite}
+        onToggleFavorite={(entry) =>
+          onToggleDictionaryFavorite(entry, translationLanguage)
+        }
         onSelectSuggestion={setQuery}
       />
     </>
@@ -47,6 +63,7 @@ interface TextTabProps {
 }
 
 function TextTab({ vocabulary, onAddWords }: TextTabProps) {
+  const { language, config } = useLanguage()
   const [text, setText] = useState('')
   const [analysis, setAnalysis] = useState<TextAnalysis | null>(null)
   const [translations, setTranslations] = useState<Record<string, string>>({})
@@ -87,7 +104,7 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
     if (!analysis) return
 
     const words = analysis.unknown.map((word) =>
-      createCustomWord(word, translations[word] ?? ''),
+      createCustomWord(word, translations[word] ?? '', language),
     )
     setSaving(true)
 
@@ -106,14 +123,24 @@ function TextTab({ vocabulary, onAddWords }: TextTabProps) {
     }
   }
 
+  if (language !== 'fr') {
+    return (
+      <section className="panel text-panel">
+        <p className="empty-note">
+          {messages.dictionary.text.onlyFr(LANGUAGES.fr.namePt)}
+        </p>
+      </section>
+    )
+  }
+
   return (
     <section className="panel text-panel">
       <label className="filter-field">
-        {messages.dictionary.text.placeholder}
+        {messages.dictionary.text.placeholder(config.namePt)}
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder={messages.dictionary.text.placeholder}
+          placeholder={messages.dictionary.text.placeholder(config.namePt)}
         />
       </label>
 

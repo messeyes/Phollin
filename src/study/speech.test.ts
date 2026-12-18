@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { findFrenchVoice, speakUtterance } from './speech'
+import { findFrenchVoice, findVoice, speakUtterance } from './speech'
 
 function voice(lang: string, name = lang) {
   return { lang, name }
@@ -79,5 +79,20 @@ describe('speakUtterance', () => {
 
     expect(calls).toEqual(['cancel'])
     expect(scheduled).toHaveLength(1)
+  })
+})
+
+
+describe('findVoice por idioma', () => {
+  it('encontra voz japonesa e inglesa pelo BCP-47', () => {
+    const voices = [voice('fr-FR'), voice('en-US'), voice('en-GB'), voice('ja-JP')]
+    expect(findVoice(voices, 'ja-JP')?.lang).toBe('ja-JP')
+    expect(findVoice(voices, 'en-GB')?.lang).toBe('en-GB')
+    expect(findVoice(voices, 'en-US')?.lang).toBe('en-US')
+  })
+
+  it('usa outra variante do idioma quando a preferida falta', () => {
+    expect(findVoice([voice('en-US')], 'en-GB')?.lang).toBe('en-US')
+    expect(findVoice([voice('pt-BR')], 'ja-JP')).toBeNull()
   })
 })

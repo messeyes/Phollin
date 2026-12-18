@@ -85,8 +85,8 @@ function NavItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
-  const { config } = useLanguage()
-  const download = useDictionaryInstall(true)
+  const { language, config } = useLanguage()
+  const download = useDictionaryInstall(false, language)
   const downloadPercent =
     download.total > 0 ? Math.min(100, Math.round((download.downloaded / download.total) * 100)) : 0
   const downloadError =
@@ -181,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="secondary"
-              onClick={() => void startDictionaryInstall()}
+              onClick={() => void startDictionaryInstall(language)}
             >
               {messages.dictionary.retry}
             </button>

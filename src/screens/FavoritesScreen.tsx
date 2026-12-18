@@ -5,16 +5,22 @@ import { useLibrary } from '../data/useLibrary'
 import type { VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import { VocabularyList } from './VocabularyList'
+import { useLanguage } from '../languages/LanguageContext'
 import { WordStudy } from './WordStudy'
 
 export function FavoritesScreen() {
+  const { language } = useLanguage()
   const library = useLibrary()
   const [running, setRunning] = useState<readonly VocabularyItem[] | null>(null)
   const [finished, setFinished] = useState<number | null>(null)
 
   const favorites = useMemo(
-    () => library.vocabulary.filter((item) => library.favorites.has(item.id)),
-    [library.vocabulary, library.favorites],
+    () =>
+      library.vocabulary.filter(
+        (item) =>
+          library.favorites.has(item.id) && (item.language ?? 'fr') === language,
+      ),
+    [library.vocabulary, library.favorites, language],
   )
 
   if (!library.ready) {

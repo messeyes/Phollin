@@ -14,6 +14,9 @@
 - Níveis JLPT: estimativas do projeto inspiradas em listas públicas (Tanos/Jonathan Waller e afins); não existe lista oficial do JLPT. O app exibe aviso de estimativa.
 - Traduções em português: automáticas (`pt_origem: automatica`), geradas no seed; revisar antes de uso pedagógico formal.
 
+## Fontes tipográficas
+- Figtree e Noto Sans JP via `@fontsource`, SIL Open Font License 1.1; carregadas localmente (sem CDN).
+
 ## Pronúncia
 - Síntese de voz nativa do navegador (`speechSynthesis`), sem serviço externo.
 

@@ -10,6 +10,15 @@ import type { UserData } from '../data/user-data'
 import { importUserData, parseUserData, serializeUserData } from '../data/user-data'
 import { todayLocal } from '../domain/dates'
 import { messages } from '../i18n'
+import { useLanguage } from '../languages/LanguageContext'
+import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../languages/config'
+import {
+  estimateDictionarySize,
+  loadDictionaryInstallStatus,
+  removeDictionary,
+  startDictionaryInstall,
+} from '../data/dictionary-store'
+import { formatDictionarySize, useDictionaryInstall } from '../data/useDictionaryInstall'
 
 type Status =
   | { kind: 'invalid' }
@@ -28,8 +37,79 @@ interface InstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+function DictionaryPackageRow({ config }: { config: LanguageConfig }) {
+  const download = useDictionaryInstall(false, config.id)
+  const [installed, setInstalled] = useState<boolean | null>(null)
+  const [estimate, setEstimate] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    loadDictionaryInstallStatus(config.id)
+      .then(async (status) => {
+        if (!active) return
+        setInstalled(status.installed)
+        if (!status.installed) {
+          const bytes = await estimateDictionarySize(config.id)
+          if (active) setEstimate(bytes)
+        }
+      })
+      .catch(() => {
+        if (active) setInstalled(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [config.id, download.phase, download.version, download.completedChunks])
+
+  const install = async () => {
+    setBusy(true)
+    try {
+      await startDictionaryInstall(config.id)
+      setInstalled(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    setBusy(true)
+    try {
+      await removeDictionary(config.id)
+      setInstalled(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="dictionary-package-row">
+      <div>
+        <strong>{languageLabel(config)}</strong>
+        <span className="muted small">
+          {installed
+            ? messages.settings.packageInstalled
+            : estimate !== null
+              ? messages.dictionary.estimatedSize(formatDictionarySize(estimate))
+              : messages.settings.packageNotInstalled}
+        </span>
+      </div>
+      {installed ? (
+        <button type="button" className="secondary" disabled={busy} onClick={() => void remove()}>
+          {messages.settings.packageRemove}
+        </button>
+      ) : (
+        <button type="button" className="primary" disabled={busy} onClick={() => void install()}>
+          {messages.settings.packageInstall}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function SettingsScreen() {
   const planner = usePlanner()
+  const { language, config, preferences, setPreference } = useLanguage()
   const [goalDraft, setGoalDraft] = useState<string | null>(null)
   const [sessionDraft, setSessionDraft] = useState<string | null>(null)
   const [flashcardPrefs, setFlashcardPrefs] = useState<FlashcardPreferences>(
@@ -65,11 +145,12 @@ export function SettingsScreen() {
   }, [])
 
   useEffect(() => {
-    loadFlashcardPreferences().then((saved) => {
+    setFlashcardsReady(false)
+    loadFlashcardPreferences(language).then((saved) => {
       setFlashcardPrefs(saved)
       setFlashcardsReady(true)
     })
-  }, [])
+  }, [language])
 
   const install = async () => {
     if (!installPrompt) return
@@ -85,7 +166,7 @@ export function SettingsScreen() {
     try {
       await Promise.all([
         planner.updateSettings({ dailyGoal: goal, studyWeekdays: weekdays }),
-        saveFlashcardPreferences({ ...flashcardPrefs, perSession }),
+        saveFlashcardPreferences({ ...flashcardPrefs, perSession }, language),
       ])
       setStatus({ kind: 'saved' })
     } catch {
@@ -269,6 +350,96 @@ export function SettingsScreen() {
               </label>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="panel settings-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>{messages.settings.languageTitle}</h2>
+            <p>{messages.settings.translationHint}</p>
+          </div>
+        </div>
+
+        {config.translationLanguages.length > 1 ? (
+          <label className="goal-label" htmlFor="settings-translation-language">
+            {messages.settings.translationLanguage}
+            <select
+              id="settings-translation-language"
+              value={preferences.translationLanguage}
+              onChange={(event) =>
+                setPreference(
+                  'translationLanguage',
+                  event.target.value === 'en' ? 'en' : 'pt',
+                )
+              }
+            >
+              <option value="pt">{messages.study.translationLanguages.pt}</option>
+              <option value="en">{messages.study.translationLanguages.en}</option>
+            </select>
+          </label>
+        ) : null}
+
+        <label className="goal-label" htmlFor="settings-voice-speed">
+          {messages.settings.voiceSpeed}
+          <select
+            id="settings-voice-speed"
+            value={String(preferences.voiceSpeed)}
+            onChange={(event) =>
+              setPreference('voiceSpeed', event.target.value === '0.75' ? 0.75 : 1)
+            }
+          >
+            <option value="1">{messages.settings.speedNormal}</option>
+            <option value="0.75">{messages.settings.speedSlow}</option>
+          </select>
+        </label>
+
+        <label className="goal-label" htmlFor="settings-english-voice">
+          {messages.settings.englishVoice}
+          <select
+            id="settings-english-voice"
+            value={preferences.englishVoice}
+            onChange={(event) =>
+              setPreference(
+                'englishVoice',
+                event.target.value === 'en-GB' ? 'en-GB' : 'en-US',
+              )
+            }
+          >
+            <option value="en-US">{messages.settings.englishUS}</option>
+            <option value="en-GB">{messages.settings.englishUK}</option>
+          </select>
+        </label>
+
+        <label className="weekday">
+          <input
+            type="checkbox"
+            checked={preferences.showRomaji}
+            onChange={(event) => setPreference('showRomaji', event.target.checked)}
+          />
+          {messages.settings.showRomaji}
+        </label>
+        <label className="weekday">
+          <input
+            type="checkbox"
+            checked={preferences.showFurigana}
+            onChange={(event) => setPreference('showFurigana', event.target.checked)}
+          />
+          {messages.settings.showFurigana}
+        </label>
+      </section>
+
+      <section className="panel settings-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>{messages.settings.dictionaryPackages}</h2>
+            <p>{messages.settings.dictionaryPackagesHint}</p>
+          </div>
+        </div>
+        <div className="dictionary-package-list">
+          {LANGUAGE_LIST.map((item) => (
+            <DictionaryPackageRow key={item.id} config={item} />
+          ))}
         </div>
       </section>
 

@@ -23,7 +23,8 @@ import {
   type ListeningKind,
   type ListeningResource,
 } from '../domain/listening'
-import { ALL_LEVELS, type Level } from '../domain/vocabulary'
+import type { Level } from '../domain/vocabulary'
+import { useLanguage } from '../languages/LanguageContext'
 import { messages } from '../i18n'
 
 type Filter = 'all' | ListeningKind
@@ -38,6 +39,7 @@ const KIND_ICONS: Record<ListeningKind, LucideIcon> = {
 }
 
 export function ListeningScreen() {
+  const { language, config } = useLanguage()
   const [resources, setResources] = useState<ListeningResource[] | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<ListeningResource | null>(null)
@@ -47,7 +49,9 @@ export function ListeningScreen() {
   useEffect(() => {
     let active = true
 
-    loadListeningResources()
+    setResources(null)
+    setEditing(null)
+    loadListeningResources(language)
       .then((loaded) => {
         if (active) setResources(loaded)
       })
@@ -58,7 +62,7 @@ export function ListeningScreen() {
     return () => {
       active = false
     }
-  }, [])
+  }, [language])
 
   const visible = useMemo(
     () =>
@@ -69,7 +73,7 @@ export function ListeningScreen() {
   )
 
   const reload = async () => {
-    setResources(await loadListeningResources())
+    setResources(await loadListeningResources(language))
   }
 
   const update = (patch: Partial<ListeningResource>) => {
@@ -77,7 +81,7 @@ export function ListeningScreen() {
   }
 
   const openNew = () => {
-    setEditing(newListeningResource())
+    setEditing(newListeningResource(language))
     setConfirmId(null)
   }
 
@@ -87,6 +91,7 @@ export function ListeningScreen() {
 
     const resource: ListeningResource = {
       ...editing,
+      language,
       title: editing.title.trim(),
       description: editing.description.trim(),
       url: editing.url.trim(),
@@ -127,7 +132,7 @@ export function ListeningScreen() {
 
       <section className="panel listening-intro">
         <Headphones size={20} aria-hidden="true" />
-        <p>{messages.listening.hint}</p>
+        <p>{messages.listening.hint(config.namePt)}</p>
       </section>
 
       {status ? (
@@ -177,7 +182,7 @@ export function ListeningScreen() {
                 value={editing.level}
                 onChange={(event) => update({ level: event.target.value as Level })}
               >
-                {ALL_LEVELS.map((level) => (
+                {config.levels.map((level) => (
                   <option key={level} value={level}>
                     {level}
                   </option>

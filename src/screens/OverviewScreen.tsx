@@ -19,6 +19,8 @@ import {
 } from '../data/flashcard-preferences'
 import { buildFreshWords } from '../data/seen-words'
 import { useDictionaryStatus } from '../data/useDictionaryStatus'
+import { estimateDictionarySize } from '../data/dictionary-store'
+import { formatDictionarySize } from '../data/useDictionaryInstall'
 import { vocabularyService } from '../data/vocabulary-service'
 import { recordStudyActivity } from '../data/planner-store'
 import { loadReviewEvents, logReview } from '../data/review-events'
@@ -43,7 +45,10 @@ import { buildForecast } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
 import { pickDirection, type SessionCard } from '../study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
-import { useFrenchVoice } from '../study/useFrenchVoice'
+import { useLanguageVoice } from '../study/useFrenchVoice'
+import { useLanguage } from '../languages/LanguageContext'
+import { LANGUAGE_LIST, type LanguageCode } from '../languages/config'
+import type { TranslationLanguage } from '../domain/vocabulary'
 
 const text = messages.overview
 
@@ -60,10 +65,15 @@ export function OverviewScreen() {
     DEFAULT_FLASHCARD_PREFERENCES,
   )
   const [practiceBusy, setPracticeBusy] = useState(false)
-  const dictionary = useDictionaryStatus()
+  const [rhythmLanguage, setRhythmLanguage] = useState<LanguageCode | 'ALL'>('ALL')
+  const [estimatedSize, setEstimatedSize] = useState<number | null>(null)
+  const { language, config, preferences: appPreferences } = useLanguage()
+  const dictionary = useDictionaryStatus(language)
   const progressState = useProgress()
   const planner = usePlanner()
-  const voice = useFrenchVoice()
+  const voice = useLanguageVoice(language)
+  const translationLanguage: TranslationLanguage =
+    language === 'fr' ? 'pt' : appPreferences.translationLanguage
   const today = todayLocal()
   const [month, setMonth] = useState(() => monthKey(today))
   const [firstUse, setFirstUse] = useState<LocalDate | null>(null)
@@ -83,17 +93,40 @@ export function OverviewScreen() {
 
   useEffect(() => {
     let active = true
-    loadFlashcardPreferences().then((saved) => {
+    setRunning(null)
+    setSummary(null)
+    loadFlashcardPreferences(language).then((saved) => {
       if (active) setPreferences(saved)
     })
     return () => {
       active = false
     }
-  }, [])
+  }, [language])
+
+  useEffect(() => {
+    if (dictionary.installed || !dictionary.ready) return
+    let active = true
+    estimateDictionarySize(language)
+      .then((bytes) => {
+        if (active) setEstimatedSize(bytes)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [dictionary.installed, dictionary.ready, language])
+
+  const rhythmEvents = useMemo(
+    () =>
+      (events ?? []).filter(
+        (event) => rhythmLanguage === 'ALL' || (event.language ?? 'fr') === rhythmLanguage,
+      ),
+    [events, rhythmLanguage],
+  )
 
   const view = useMemo(() => {
-    const byDay = reviewsByDay(events ?? [])
-    const sessions = buildSessions(events ?? [])
+    const byDay = reviewsByDay(rhythmEvents)
+    const sessions = buildSessions(rhythmEvents)
 
     return {
       byDay,
@@ -101,7 +134,7 @@ export function OverviewScreen() {
       streak: currentStreak(byDay, today),
       best: longestStreak(byDay),
     }
-  }, [events, today])
+  }, [rhythmEvents, today])
 
   if (!events || !firstUse || !progressState.ready || !planner.ready) {
     return (
@@ -124,7 +157,7 @@ export function OverviewScreen() {
         voice={voice}
         onAnswer={(itemId, rating) => {
           progressState.record(itemId, rating, today)
-          void logReview(itemId, rating)
+          void logReview(itemId, rating, new Date(), language)
         }}
         onActivity={() => void recordStudyActivity(today)}
         onFinish={(count) => {
@@ -140,16 +173,23 @@ export function OverviewScreen() {
     if (!dictionary.installed || practiceBusy) return
     setPracticeBusy(true)
     try {
-      const pool = await vocabularyService.getStudyWords(preferences.level)
+      const pool = await vocabularyService.getStudyWords(
+        language,
+        preferences.level,
+        translationLanguage,
+      )
       const selected = await buildFreshWords(
         'quiz',
         preferences.level,
         pool,
         preferences.perSession,
+        Date.now(),
+        Math.random,
+        language,
       )
       const cards = selected.map((item) => ({ item, direction: pickDirection() }))
       setSummary(null)
-      setRunning(mode === 'quiz' ? { mode, cards, pool } : { mode, cards })
+      setRunning({ mode, cards, pool })
     } finally {
       setPracticeBusy(false)
     }
@@ -218,8 +258,8 @@ export function OverviewScreen() {
         <article className="panel stat-card stat-honey">
           <Repeat size={20} aria-hidden="true" />
           <span className="stat-label">{text.totalReviews}</span>
-          <strong className="stat-value">{events.length}</strong>
-          <span className="stat-unit">{text.review(events.length)}</span>
+          <strong className="stat-value">{rhythmEvents.length}</strong>
+          <span className="stat-unit">{text.review(rhythmEvents.length)}</span>
         </article>
         <article className="panel stat-card stat-sage">
           <Layers size={20} aria-hidden="true" />
@@ -277,7 +317,12 @@ export function OverviewScreen() {
 
         {dictionary.ready && !dictionary.installed ? (
           <>
-            <p>{messages.dictionary.needForStudy}</p>
+            <p>{messages.dictionary.needForStudy(config.namePt)}</p>
+            {estimatedSize !== null ? (
+              <p className="muted small">
+                {messages.dictionary.estimatedSize(formatDictionarySize(estimatedSize))}
+              </p>
+            ) : null}
             <button
               type="button"
               className="primary"
@@ -317,6 +362,24 @@ export function OverviewScreen() {
           </div>
           <CalendarDays size={20} aria-hidden="true" />
         </header>
+
+        <label className="filter-field" htmlFor="rhythm-language">
+          {text.rhythmLanguage}
+          <select
+            id="rhythm-language"
+            value={rhythmLanguage}
+            onChange={(event) =>
+              setRhythmLanguage(event.target.value as LanguageCode | 'ALL')
+            }
+          >
+            <option value="ALL">{text.allLanguages}</option>
+            {LANGUAGE_LIST.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.namePt}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <div className="month-nav">
           <button

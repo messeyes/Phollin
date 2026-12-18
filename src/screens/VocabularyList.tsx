@@ -1,8 +1,10 @@
 import { Star, Volume2 } from 'lucide-react'
 import { PERSONAL_LEVEL, type VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
-import { frenchText } from '../study/session'
-import { useFrenchVoice } from '../study/useFrenchVoice'
+import { speechText, targetText } from '../study/session'
+import { useLanguageVoice } from '../study/useFrenchVoice'
+import { TargetText } from '../study/LanguageText'
+import { useLanguage } from '../languages/LanguageContext'
 
 function levelLabel(item: VocabularyItem): string {
   return item.level === PERSONAL_LEVEL ? messages.dictionary.personalLevel : item.level
@@ -23,20 +25,28 @@ export function VocabularyList({
   favorites,
   onToggleFavorite,
 }: VocabularyListProps) {
-  const voice = useFrenchVoice()
-  const canSpeak = !voice.checked || voice.available
+  const { config, language } = useLanguage()
+  const voice = useLanguageVoice(language)
 
   return (
-    <ul className="vocab-list">
+    <>
+      {voice.checked && !voice.available ? (
+        <p className="voice-warning" role="status">
+          {messages.study.voiceUnavailable(config.namePt)} {messages.study.voiceUnavailableHint}
+        </p>
+      ) : null}
+      <ul className="vocab-list">
       {items.map((item) => {
         const favorite = favorites.has(item.id)
-        const french = frenchText(item)
+        const french = targetText(item)
 
         return (
           <li key={item.id} className="panel vocab-card">
             <div className="vocab-copy">
               <div className="vocab-title-row">
-                <h2>{french}</h2>
+                <h2>
+                  <TargetText item={item} />
+                </h2>
                 {item.ipa ? <span className="vocab-ipa">{item.ipa}</span> : null}
                 <span className={`register-pill register-${item.register}`}>
                   {messages.dictionary.registers[item.register]}
@@ -60,8 +70,8 @@ export function VocabularyList({
               <button
                 type="button"
                 className="icon-button"
-                onClick={() => voice.speak(french)}
-                disabled={!canSpeak}
+                onClick={() => voice.speak(speechText(item))}
+                disabled={!voice.available}
                 aria-label={`${messages.dictionary.listen}: ${french}`}
               >
                 <Volume2 size={18} aria-hidden="true" />
@@ -87,6 +97,7 @@ export function VocabularyList({
           </li>
         )
       })}
-    </ul>
+      </ul>
+    </>
   )
 }

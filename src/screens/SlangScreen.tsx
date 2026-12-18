@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
+import { useLanguage } from '../languages/LanguageContext'
+import type { LanguageCode } from '../languages/config'
+import { SpeakButton } from '../study/SpeakButton'
+import { useLanguageVoice } from '../study/useFrenchVoice'
 import {
   loadSlangEntries,
   newSlangEntry,
@@ -9,16 +14,18 @@ import {
 import type { SlangEntry } from '../domain/slang'
 import { messages } from '../i18n'
 
-function matches(entry: SlangEntry, query: string): boolean {
-  const term = query.trim().toLocaleLowerCase('fr')
+function matches(entry: SlangEntry, query: string, language: LanguageCode): boolean {
+  const term = normalizeWiktionaryWord(query, language)
   if (!term) return true
 
-  return [entry.expression, entry.meaning, entry.example ?? ''].some((value) =>
-    value.toLocaleLowerCase('fr').includes(term),
+  return [entry.expression, entry.reading ?? '', entry.meaning, entry.example ?? ''].some((value) =>
+    normalizeWiktionaryWord(value, language).includes(term),
   )
 }
 
 export function SlangScreen() {
+  const { language, config } = useLanguage()
+  const voice = useLanguageVoice(language)
   const [entries, setEntries] = useState<SlangEntry[] | null>(null)
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<SlangEntry | null>(null)
@@ -28,7 +35,9 @@ export function SlangScreen() {
   useEffect(() => {
     let active = true
 
-    loadSlangEntries()
+    setEntries(null)
+    setEditing(null)
+    loadSlangEntries(language)
       .then((loaded) => {
         if (active) setEntries(loaded)
       })
@@ -39,11 +48,11 @@ export function SlangScreen() {
     return () => {
       active = false
     }
-  }, [])
+  }, [language])
 
   const visible = useMemo(
-    () => (entries ?? []).filter((entry) => matches(entry, query)),
-    [entries, query],
+    () => (entries ?? []).filter((entry) => matches(entry, query, language)),
+    [entries, query, language],
   )
 
   const update = (patch: Partial<SlangEntry>) => {
@@ -59,13 +68,15 @@ export function SlangScreen() {
       expression: editing.expression.trim(),
       meaning: editing.meaning.trim(),
       example: editing.example?.trim() || undefined,
+      reading: editing.reading?.trim() || undefined,
+      language,
     }
     if (!entry.expression || !entry.meaning) return
 
     setStatus(null)
     try {
       await saveSlangEntry(entry)
-      setEntries(await loadSlangEntries())
+      setEntries(await loadSlangEntries(language))
       setEditing(null)
       setStatus('saved')
     } catch {
@@ -77,7 +88,7 @@ export function SlangScreen() {
     setStatus(null)
     try {
       await removeSlangEntry(id)
-      setEntries(await loadSlangEntries())
+      setEntries(await loadSlangEntries(language))
       setConfirmId(null)
       setStatus('saved')
     } catch {
@@ -122,6 +133,17 @@ export function SlangScreen() {
               />
             </label>
 
+            {config.supportsReading ? (
+              <label className="filter-field">
+                {messages.slang.reading}
+                <input
+                  type="text"
+                  value={editing.reading ?? ''}
+                  onChange={(event) => update({ reading: event.target.value })}
+                />
+              </label>
+            ) : null}
+
             <label className="filter-field">
               {messages.slang.meaning}
               <input
@@ -158,7 +180,7 @@ export function SlangScreen() {
         <button
           className="button button-primary"
           onClick={() => {
-            setEditing(newSlangEntry())
+            setEditing(newSlangEntry(language))
             setConfirmId(null)
           }}
         >
@@ -193,7 +215,16 @@ export function SlangScreen() {
             <li key={entry.id} className="panel listening-card">
               <div className="listening-copy">
                 <div className="listening-title-row">
-                  <h2>{entry.expression}</h2>
+                  <h2>
+                    <span lang={entry.language ?? language}>{entry.expression}</span>
+                    {entry.reading ? (
+                      <span className="slang-reading" lang="ja"> {entry.reading}</span>
+                    ) : null}
+                  </h2>
+                  <SpeakButton
+                    voice={voice}
+                    text={entry.reading || entry.expression}
+                  />
                 </div>
                 <p>{entry.meaning}</p>
                 {entry.example ? <p className="muted small">{entry.example}</p> : null}

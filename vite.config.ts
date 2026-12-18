@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,json,png,svg,woff,woff2}'],
-        globIgnores: ['**/data/dictionary/*.json'],
+        globIgnores: ['**/data/dictionary/**'],
         maximumFileSizeToCacheInBytes: 50 * 1024 * 1024,
       },
       includeAssets: [
@@ -28,7 +28,7 @@ export default defineConfig({
         id: '/Phollin/',
         name: 'Phollin',
         short_name: 'Phollin',
-        description: 'Estude francês com repetição espaçada.',
+        description: 'Estude idiomas com repetição espaçada.',
         lang: 'pt-BR',
         start_url: '/Phollin/',
         scope: '/Phollin/',

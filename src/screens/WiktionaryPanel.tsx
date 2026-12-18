@@ -11,9 +11,11 @@ import {
   formatDictionarySize,
   useDictionaryInstall,
 } from '../data/useDictionaryInstall'
+import type { TranslationLanguage } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { messages } from '../i18n'
-import { useFrenchVoice } from '../study/useFrenchVoice'
+import { useLanguage } from '../languages/LanguageContext'
+import { useLanguageVoice } from '../study/useFrenchVoice'
 
 interface WiktionaryPanelProps {
   query: string
@@ -26,6 +28,21 @@ interface WiktionaryPanelProps {
 const PAGE_SIZE = 20
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
+function entryGlosses(entry: WiktionaryEntry): { pt: string[]; en: string[] } {
+  const language = entry.language ?? 'fr'
+  const pt =
+    entry.glossaryPt && entry.glossaryPt.length > 0
+      ? entry.glossaryPt
+      : language === 'fr'
+        ? entry.translations.length > 0
+          ? entry.translations
+          : entry.translation
+            ? [entry.translation]
+            : []
+        : []
+  return { pt, en: entry.glossaryEn ?? [] }
+}
+
 export function WiktionaryPanel({
   query,
   slangOnly = false,
@@ -33,7 +50,10 @@ export function WiktionaryPanel({
   onToggleFavorite,
   onSelectSuggestion,
 }: WiktionaryPanelProps) {
-  const download = useDictionaryInstall()
+  const { language, config, preferences } = useLanguage()
+  const translationLanguage: TranslationLanguage =
+    language === 'fr' ? 'pt' : preferences.translationLanguage
+  const download = useDictionaryInstall(false, language)
   const [status, setStatus] = useState<DictionaryInstallStatus | null>(null)
   const [entries, setEntries] = useState<WiktionaryEntry[]>([])
   const [total, setTotal] = useState(0)
@@ -42,7 +62,7 @@ export function WiktionaryPanel({
   const [letter, setLetter] = useState<string | null>(null)
   const [lastQuery, setLastQuery] = useState(query)
   const [loading, setLoading] = useState(false)
-  const voice = useFrenchVoice()
+  const voice = useLanguageVoice(language)
 
   if (lastQuery !== query) {
     setLastQuery(query)
@@ -56,7 +76,7 @@ export function WiktionaryPanel({
   useEffect(() => {
     let cancelled = false
 
-    loadDictionaryInstallStatus()
+    loadDictionaryInstallStatus(language)
       .then((next) => {
         if (!cancelled) setStatus(next)
       })
@@ -69,7 +89,7 @@ export function WiktionaryPanel({
     return () => {
       cancelled = true
     }
-  }, [download.phase, download.version])
+  }, [download.phase, download.version, language])
 
   useEffect(() => {
     let cancelled = false
@@ -81,8 +101,10 @@ export function WiktionaryPanel({
 
       try {
         if (slangOnly) {
-          const normalized = normalizeWiktionaryWord(term)
-          const all = await loadDictionarySlangEntries()
+          const normalized = normalizeWiktionaryWord(term, language)
+          const all = (await loadDictionarySlangEntries(language)).filter(
+            (entry) => (entry.language ?? 'fr') === language,
+          )
           if (cancelled) return
 
           const filtered = all
@@ -90,12 +112,14 @@ export function WiktionaryPanel({
               (entry) =>
                 !normalized ||
                 entry.normalized.includes(normalized) ||
-                entry.forms.some((form) => normalizeWiktionaryWord(form).includes(normalized)) ||
+                entry.forms.some((form) =>
+                  normalizeWiktionaryWord(form, language).includes(normalized),
+                ) ||
                 entry.translations.some((translation) =>
-                  normalizeWiktionaryWord(translation).includes(normalized),
+                  normalizeWiktionaryWord(translation, language).includes(normalized),
                 ),
             )
-            .sort((left, right) => left.normalized.localeCompare(right.normalized, 'fr'))
+            .sort((left, right) => left.normalized.localeCompare(right.normalized, language))
 
           setEntries(filtered.slice(offset, offset + PAGE_SIZE))
           setTotal(filtered.length)
@@ -103,12 +127,13 @@ export function WiktionaryPanel({
         } else {
           const [result, words] = await Promise.all([
             searchDictionaryEntries({
+              language,
               query: term,
               letter: term ? undefined : (letter ?? undefined),
               limit: PAGE_SIZE,
               offset,
             }),
-            term ? suggestDictionaryEntries(term) : Promise.resolve<string[]>([]),
+            term ? suggestDictionaryEntries(term, 8, language) : Promise.resolve<string[]>([]),
           ])
           if (cancelled) return
 
@@ -131,7 +156,16 @@ export function WiktionaryPanel({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [query, letter, slangOnly, page, download.completedChunks, download.phase, download.version])
+  }, [
+    query,
+    letter,
+    slangOnly,
+    page,
+    language,
+    download.completedChunks,
+    download.phase,
+    download.version,
+  ])
 
   const downloadingDictionary =
     download.phase === 'checking' ||
@@ -139,6 +173,7 @@ export function WiktionaryPanel({
   const showPager = total > PAGE_SIZE
   const hasNext = page * PAGE_SIZE + entries.length < total
   const emptyMessage = slangOnly ? messages.slang.offlineEmpty : messages.dictionary.wikiEmpty
+  const showLetters = !slangOnly && onSelectSuggestion && language !== 'ja'
 
   return (
     <section className="wiki-panel">
@@ -156,7 +191,13 @@ export function WiktionaryPanel({
         </p>
       ) : null}
 
-      {!slangOnly && onSelectSuggestion ? (
+      {voice.checked && !voice.available ? (
+        <p className="voice-warning" role="status">
+          {messages.study.voiceUnavailable(config.namePt)}
+        </p>
+      ) : null}
+
+      {showLetters ? (
         <div className="wiki-letters" role="group" aria-label={messages.dictionary.lettersLabel}>
           {LETTERS.map((item) => {
             const value = item.toLowerCase()
@@ -210,16 +251,22 @@ export function WiktionaryPanel({
         <div className="wiki-list">
           {entries.map((entry) => {
             const isFavorite = favorites?.has(entry.id) ?? false
-            const translations = entry.translations.length
-              ? entry.translations
-              : entry.translation
-                ? [entry.translation]
-                : []
+            const glosses = entryGlosses(entry)
+            const primaryGlosses =
+              translationLanguage === 'pt' ? glosses.pt : glosses.en
+            const missingPortuguese =
+              translationLanguage === 'pt' &&
+              primaryGlosses.length === 0 &&
+              glosses.en.length > 0
+            const shownGlosses = missingPortuguese ? glosses.en : primaryGlosses
             const meanings = entry.meanings.length
               ? entry.meanings
               : entry.definition
                 ? [entry.definition]
                 : []
+            const entryLanguage = entry.language ?? 'fr'
+            const reading =
+              entry.reading && entry.reading !== entry.word ? entry.reading : null
             const meta = [
               entry.partOfSpeech,
               entry.gender,
@@ -232,28 +279,37 @@ export function WiktionaryPanel({
               if (entry.audio) {
                 const audio = new Audio(entry.audio)
                 void audio.play().catch(() => {
-                  if (voice.available) voice.speak(entry.word)
+                  if (voice.available) voice.speak(entry.reading ?? entry.word)
                 })
               } else {
-                voice.speak(entry.word)
+                voice.speak(entry.reading ?? entry.word)
               }
             }
 
             return (
               <article className="wiki-card" key={entry.id}>
                 <div className="wiki-heading">
-                  <h3>{entry.word}</h3>
-                  <div className="wiki-heading-actions">
-                    {entry.audio || voice.available ? (
-                      <button
-                        type="button"
-                        className="icon-button"
-                        onClick={playEntry}
-                        aria-label={`${messages.dictionary.listen}: ${entry.word}`}
-                      >
-                        <Volume2 size={17} aria-hidden="true" />
-                      </button>
+                  <div>
+                    <h3 lang={entryLanguage}>{entry.word}</h3>
+                    {reading ? (
+                      <p className="wiki-reading" lang={entryLanguage}>
+                        {reading}
+                      </p>
                     ) : null}
+                    {entry.romanization ? (
+                      <p className="wiki-romanization">{entry.romanization}</p>
+                    ) : null}
+                  </div>
+                  <div className="wiki-heading-actions">
+                    <button
+                      type="button"
+                      className="icon-button"
+                      onClick={playEntry}
+                      disabled={!entry.audio && !voice.available}
+                      aria-label={`${messages.dictionary.listen}: ${entry.word}`}
+                    >
+                      <Volume2 size={17} aria-hidden="true" />
+                    </button>
                     {onToggleFavorite ? (
                       <button
                         type="button"
@@ -274,15 +330,27 @@ export function WiktionaryPanel({
 
                 {meta ? <p className="dictionary-meta">{meta}</p> : null}
 
-                {translations.length > 0 ? (
-                  <p className="wiki-translation">{translations.join(', ')}</p>
+                {shownGlosses.length > 0 ? (
+                  <p
+                    className="wiki-translation"
+                    lang={missingPortuguese ? 'en' : translationLanguage}
+                  >
+                    {shownGlosses.join(', ')}
+                  </p>
+                ) : null}
+                {missingPortuguese ? (
+                  <p className="dictionary-meta">{messages.dictionary.noPortuguese}</p>
+                ) : null}
+                {!missingPortuguese &&
+                translationLanguage === 'pt' &&
+                entry.ptOrigin === 'automatica' &&
+                shownGlosses.length > 0 ? (
+                  <p className="dictionary-meta">{messages.dictionary.automaticTranslation}</p>
                 ) : null}
 
-                {meanings.length > 0 ? (
+                {shownGlosses.length === 0 && meanings.length > 0 && entryLanguage === 'fr' ? (
                   <>
-                    {translations.length === 0 ? (
-                      <p className="dictionary-meta">{messages.dictionary.definitionFr}</p>
-                    ) : null}
+                    <p className="dictionary-meta">{messages.dictionary.definitionFr}</p>
                     <ul className="dictionary-meanings">
                       {meanings.map((meaning, index) => (
                         <li key={`${meaning}-${index}`}>{meaning}</li>

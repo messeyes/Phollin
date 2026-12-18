@@ -1,19 +1,28 @@
-import { useEffect, useState } from 'react'
-import { Check, RotateCw, Volume2 } from 'lucide-react'
-import { DEFAULT_FLASHCARD_PREFERENCES } from '../data/flashcard-preferences'
-import { loadFlashcardPreferences, saveFlashcardPreferences } from '../data/flashcard-preferences'
+import { useEffect, useRef, useState } from 'react'
+import { Check, RotateCw } from 'lucide-react'
+import {
+  DEFAULT_FLASHCARD_PREFERENCES,
+  loadFlashcardPreferences,
+  saveFlashcardPreferences,
+} from '../data/flashcard-preferences'
 import type { FlashcardPreferences } from '../data/flashcard-preferences'
+import { estimateDictionarySize } from '../data/dictionary-store'
 import { logReview } from '../data/review-events'
 import { buildFreshWords } from '../data/seen-words'
 import { useDictionaryStatus } from '../data/useDictionaryStatus'
+import { useProgress } from '../data/useProgress'
 import { vocabularyService } from '../data/vocabulary-service'
+import { formatDictionarySize } from '../data/useDictionaryInstall'
 import { todayLocal } from '../domain/dates'
 import type { ReviewRating } from '../domain/review'
-import { LEVELS, type VocabularyItem } from '../domain/vocabulary'
+import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
-import { frenchText } from '../study/session'
-import { useFrenchVoice } from '../study/useFrenchVoice'
-import { useProgress } from '../data/useProgress'
+import { useLanguage } from '../languages/LanguageContext'
+import type { LanguageCode } from '../languages/config'
+import { TargetText } from '../study/LanguageText'
+import { speechText, targetText, translationText } from '../study/session'
+import { SpeakButton } from '../study/SpeakButton'
+import { useLanguageVoice } from '../study/useFrenchVoice'
 
 const text = messages.flashcards
 
@@ -21,54 +30,102 @@ interface ActiveSession {
   items: VocabularyItem[]
   index: number
   flipped: boolean
+  language: LanguageCode
+  level: FlashcardPreferences['level']
 }
 
-async function makeSession(preferences: FlashcardPreferences): Promise<ActiveSession> {
-  const pool = await vocabularyService.getStudyWords(preferences.level)
+async function makeSession(
+  preferences: FlashcardPreferences,
+  language: LanguageCode,
+  translationLanguage: TranslationLanguage,
+): Promise<ActiveSession> {
+  const pool = await vocabularyService.getStudyWords(
+    language,
+    preferences.level,
+    translationLanguage,
+  )
   const items = await buildFreshWords(
     'flashcards',
     preferences.level,
     pool,
     preferences.perSession,
+    Date.now(),
+    Math.random,
+    language,
   )
-  return { items, index: 0, flipped: false }
+  return {
+    items,
+    index: 0,
+    flipped: false,
+    language,
+    level: preferences.level,
+  }
 }
 
 export function FlashcardsScreen() {
-  const dictionary = useDictionaryStatus()
+  const { language, config, preferences: appPreferences } = useLanguage()
+  const dictionary = useDictionaryStatus(language)
   const { ready: progressReady, record } = useProgress()
-  const voice = useFrenchVoice()
+  const voice = useLanguageVoice(language)
   const [preferences, setPreferences] = useState<FlashcardPreferences>(
     DEFAULT_FLASHCARD_PREFERENCES,
   )
   const [session, setSession] = useState<ActiveSession | null>(null)
+  const sessionToken = useRef(0)
+  const [estimatedSize, setEstimatedSize] = useState<number | null>(null)
+  const translationLanguage: TranslationLanguage =
+    language === 'fr' ? 'pt' : appPreferences.translationLanguage
+
+  useEffect(() => {
+    if (dictionary.installed || !dictionary.ready) return
+    let active = true
+    estimateDictionarySize(language)
+      .then((bytes) => {
+        if (active) setEstimatedSize(bytes)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [dictionary.installed, dictionary.ready, language])
+
+  const loadSession = (prefs: FlashcardPreferences) => {
+    const token = ++sessionToken.current
+    setSession(null)
+    void makeSession(prefs, language, translationLanguage).then((next) => {
+      if (token === sessionToken.current) setSession(next)
+    })
+  }
 
   useEffect(() => {
     if (!progressReady || !dictionary.ready) return
+    sessionToken.current += 1
+    setSession(null)
     if (!dictionary.installed) return
 
     let active = true
-    loadFlashcardPreferences().then(async (saved) => {
+    loadFlashcardPreferences(language).then(async (saved) => {
       if (!active) return
       setPreferences(saved)
-      const next = await makeSession(saved)
-      if (active) setSession(next)
+      const token = ++sessionToken.current
+      const next = await makeSession(saved, language, translationLanguage)
+      if (active && token === sessionToken.current) setSession(next)
     })
 
     return () => {
       active = false
     }
-  }, [progressReady, dictionary.ready, dictionary.installed])
+  }, [progressReady, dictionary.ready, dictionary.installed, language, translationLanguage])
 
   function changeLevel(level: FlashcardPreferences['level']) {
     const next = { ...preferences, level }
     setPreferences(next)
-    void saveFlashcardPreferences(next)
-    void makeSession(next).then(setSession)
+    void saveFlashcardPreferences(next, language)
+    loadSession(next)
   }
 
   function restart() {
-    void makeSession(preferences).then(setSession)
+    loadSession(preferences)
   }
 
   function rate(rating: Extract<ReviewRating, 'again' | 'good'>) {
@@ -77,7 +134,7 @@ export function FlashcardsScreen() {
     if (!item || !session.flipped) return
 
     record(item.id, rating, todayLocal())
-    void logReview(item.id, rating)
+    void logReview(item.id, rating, new Date(), language)
     setSession({
       ...session,
       index: session.index + 1,
@@ -94,7 +151,12 @@ export function FlashcardsScreen() {
         </header>
         {dictionary.ready && !dictionary.installed ? (
           <div className="panel placeholder-panel">
-            <p>{messages.dictionary.needForStudy}</p>
+            <p>{messages.dictionary.needForStudy(config.namePt)}</p>
+            {estimatedSize !== null ? (
+              <p className="muted small">
+                {messages.dictionary.estimatedSize(formatDictionarySize(estimatedSize))}
+              </p>
+            ) : null}
             <button
               type="button"
               className="primary"
@@ -130,13 +192,14 @@ export function FlashcardsScreen() {
             }
           >
             <option value="ALL">{text.allLevels}</option>
-            {LEVELS.map((level) => (
+            {config.levels.map((level) => (
               <option key={level} value={level}>
                 {level}
               </option>
             ))}
           </select>
         </label>
+        {config.levelNote ? <p className="muted small">{config.levelNote}</p> : null}
       </section>
 
       <section className="panel review-panel" aria-labelledby="review-title">
@@ -178,15 +241,28 @@ export function FlashcardsScreen() {
               type="button"
               className={`flashcard${session.flipped ? ' is-flipped' : ''}`}
               onClick={() => setSession({ ...session, flipped: !session.flipped })}
-              aria-label={session.flipped ? currentItem.translations.join(', ') : frenchText(currentItem)}
+              aria-label={session.flipped ? translationText(currentItem) : targetText(currentItem)}
             >
-              <span className="flashcard-language">FRANÇAIS</span>
-              <span className="flashcard-word">{frenchText(currentItem)}</span>
+              <span className="flashcard-language">
+                {config.shortLabel} · {config.namePt}
+              </span>
+              <span className="flashcard-word">
+                <TargetText item={currentItem} />
+              </span>
               {session.flipped ? (
-                <span className="flashcard-back">
+                <span
+                  className="flashcard-back"
+                  lang={currentItem.translationLanguage ?? translationLanguage}
+                >
                   <span className="flashcard-translation">
-                    {currentItem.translations.join(', ')}
+                    {translationText(currentItem)}
                   </span>
+                  {currentItem.ptOrigin === 'automatica' &&
+                  (currentItem.translationLanguage ?? 'pt') === 'pt' ? (
+                    <span className="translation-origin">
+                      {messages.dictionary.automaticTranslation}
+                    </span>
+                  ) : null}
                   {currentItem.example ? (
                     <>
                       <span className="flashcard-example">{currentItem.example}</span>
@@ -205,17 +281,12 @@ export function FlashcardsScreen() {
             </button>
 
             <div className="flashcard-tools">
-              <button
-                type="button"
-                className="button button-ghost"
-                onClick={() => voice.speak(frenchText(currentItem))}
-              >
-                <Volume2 size={18} aria-hidden="true" />
-                {text.audio}
-              </button>
-              {voice.checked && !voice.available ? (
-                <span className="voice-warning">{text.voiceUnavailable}</span>
-              ) : null}
+              <SpeakButton
+                voice={voice}
+                text={speechText(currentItem)}
+                label={text.audio}
+                showWarning
+              />
             </div>
 
             <div className="rating-buttons">

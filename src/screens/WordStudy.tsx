@@ -6,7 +6,8 @@ import { todayLocal } from '../domain/dates'
 import type { VocabularyItem } from '../domain/vocabulary'
 import { buildSelectionSession } from '../study/session'
 import { StudySession } from '../study/StudySession'
-import { useFrenchVoice } from '../study/useFrenchVoice'
+import { useLanguageVoice } from '../study/useFrenchVoice'
+import { useLanguage } from '../languages/LanguageContext'
 
 interface WordStudyProps {
   words: readonly VocabularyItem[]
@@ -16,7 +17,8 @@ interface WordStudyProps {
 
 export function WordStudy({ words, onFinish, onExit }: WordStudyProps) {
   const { record } = useProgress()
-  const voice = useFrenchVoice()
+  const { language } = useLanguage()
+  const voice = useLanguageVoice(language)
   const cards = useMemo(() => buildSelectionSession(words), [words])
 
   return (
@@ -26,7 +28,7 @@ export function WordStudy({ words, onFinish, onExit }: WordStudyProps) {
       voice={voice}
       onAnswer={(itemId, rating) => {
         record(itemId, rating, todayLocal())
-        void logReview(itemId, rating)
+        void logReview(itemId, rating, new Date(), language)
       }}
       onActivity={() => void recordStudyActivity(todayLocal())}
       onFinish={onFinish}

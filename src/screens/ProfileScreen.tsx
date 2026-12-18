@@ -7,12 +7,15 @@ import {
 } from '../data/profile-name'
 import { loadReviewEvents } from '../data/review-events'
 import { vocabularyService } from '../data/vocabulary-service'
+import { useLanguage } from '../languages/LanguageContext'
+import { LANGUAGE_LIST, type LanguageCode } from '../languages/config'
+import type { TranslationLanguage } from '../domain/vocabulary'
 import { useDictionaryStatus } from '../data/useDictionaryStatus'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { parseLocalDate, toLocalDate, todayLocal } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
-import { LEVELS, PERSONAL_LEVEL, type Level } from '../domain/vocabulary'
+import type { LanguageLevel } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import {
   buildSessions,
@@ -22,8 +25,18 @@ import {
 } from '../overview/overview'
 import { usePlanner } from '../planner/usePlanner'
 
-function levelLabel(level: Level): string {
-  return level === PERSONAL_LEVEL ? messages.dictionary.personalLevel : level
+function levelLabel(level: LanguageLevel): string {
+  return level
+}
+
+function eventLanguage(event: ReviewEvent): LanguageCode {
+  return event.language ?? 'fr'
+}
+
+function wordLanguage(wordId: string): LanguageCode {
+  if (wordId.startsWith('en:')) return 'en'
+  if (wordId.startsWith('ja:')) return 'ja'
+  return 'fr'
 }
 
 function formatDate(value: string): string {
@@ -35,7 +48,7 @@ function formatDate(value: string): string {
 }
 
 interface LevelEntry {
-  level: Level
+  level: LanguageLevel
   started: number
   total: number
   percent: number
@@ -45,7 +58,10 @@ export function ProfileScreen() {
   const library = useLibrary()
   const { progress, ready } = useProgress()
   const planner = usePlanner()
-  const dictionary = useDictionaryStatus()
+  const { language, config, preferences: appPreferences } = useLanguage()
+  const translationLanguage: TranslationLanguage =
+    language === 'fr' ? 'pt' : appPreferences.translationLanguage
+  const dictionary = useDictionaryStatus(language)
   const [levelData, setLevelData] = useState<LevelEntry[]>([])
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
   const [profileName, setProfileName] = useState('')
@@ -72,17 +88,21 @@ export function ProfileScreen() {
   }, [])
 
   const today = todayLocal()
-  const counts = useMemo(() => reviewsByDay(events ?? []), [events])
-  const sessions = useMemo(() => buildSessions(events ?? []), [events])
+  const languageEvents = useMemo(
+    () => (events ?? []).filter((event) => eventLanguage(event) === language),
+    [events, language],
+  )
+  const counts = useMemo(() => reviewsByDay(languageEvents), [languageEvents])
+  const sessions = useMemo(() => buildSessions(languageEvents), [languageEvents])
   useEffect(() => {
     if (!dictionary.ready || !dictionary.installed) return
     let active = true
 
     ;(async () => {
-      const totals = await vocabularyService.countByLevel()
+      const totals = await vocabularyService.countByLevel(language, translationLanguage)
       const entries = await Promise.all(
-        LEVELS.map(async (level) => {
-          const words = await vocabularyService.getStudyWords(level)
+        config.levels.map(async (level) => {
+          const words = await vocabularyService.getStudyWords(language, level, translationLanguage)
           const total = totals[level]
           const responded = words.reduce(
             (count, word) => count + (progress.has(word.id) ? 1 : 0),
@@ -109,16 +129,28 @@ export function ProfileScreen() {
     dictionary.download.version,
     dictionary.download.completedChunks,
     progress,
+    language,
+    translationLanguage,
+    config.levels,
   ])
 
   const levels = useMemo(() => levelData.filter((entry) => entry.total > 0), [levelData])
-  const studiedLevel = levels.find((entry) => entry.started > 0)?.level ?? 'A1'
+  const studiedLevel = levels.find((entry) => entry.started > 0)?.level ?? config.levels[0]
   const startedOn =
     events && events.length > 0
       ? toLocalDate(new Date(events[0].at))
       : planner.days[0]?.date
   const streak = currentStreak(counts, today)
   const best = longestStreak(counts)
+  const activeWords = [...progress.keys()].filter(
+    (id) => wordLanguage(id) === language,
+  ).length
+  const studiedLanguages = LANGUAGE_LIST.filter(
+    (item) =>
+      item.id === language ||
+      (events ?? []).some((event) => eventLanguage(event) === item.id) ||
+      [...progress.keys()].some((id) => wordLanguage(id) === item.id),
+  )
 
   const saveName = async (event: FormEvent) => {
     event.preventDefault()
@@ -177,12 +209,12 @@ export function ProfileScreen() {
     },
     {
       icon: Repeat,
-      value: progress.size,
+      value: activeWords,
       label: messages.profile.words,
     },
     {
       icon: Trophy,
-      value: events.length,
+      value: languageEvents.length,
       label: messages.profile.reviews,
     },
     {
@@ -204,7 +236,7 @@ export function ProfileScreen() {
           {profileInitials(profileName)}
         </span>
         <div className="profile-hero-copy">
-          <h2>{profileName || messages.profile.heroTitle}</h2>
+          <h2>{profileName || messages.profile.heroTitle(config.namePt)}</h2>
           <p>{messages.profile.heroHint}</p>
           {profileName && !editingName ? (
             <div className="profile-name-actions">
@@ -269,6 +301,26 @@ export function ProfileScreen() {
           </div>
         ))}
       </div>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>{messages.profile.studiedLanguages}</h2>
+            <p>{messages.profile.activeLanguage}: {config.namePt}</p>
+          </div>
+        </div>
+        <div className="profile-languages">
+          {studiedLanguages.map((item) => (
+            <span
+              key={item.id}
+              className={`language-chip${item.id === language ? ' is-active' : ''}`}
+            >
+              {item.namePt}
+              {item.id === language ? ` · ${messages.profile.activeBadge}` : ''}
+            </span>
+          ))}
+        </div>
+      </section>
 
       <section className="panel">
         <div className="panel-heading">

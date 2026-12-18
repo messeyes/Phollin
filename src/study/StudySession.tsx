@@ -46,7 +46,7 @@ export function StudySession({
 }: StudySessionProps) {
   const { config, preferences } = useLanguage()
   const [questions] = useState<QuizQuestion[]>(() =>
-    mode === 'quiz'
+    mode === 'quiz' || mode === 'free'
       ? cards.flatMap((card) => {
           const question = buildQuizQuestion(
             card.item,
@@ -57,14 +57,15 @@ export function StudySession({
         })
       : [],
   )
-  const total = mode === 'quiz' ? questions.length : cards.length
+  const total = mode === 'quiz' || mode === 'free' ? questions.length : cards.length
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [answered, setAnswered] = useState(0)
 
-  const question = mode === 'quiz' ? questions[index] : undefined
-  const card = mode === 'quiz' ? question : cards[index]
+  const quizLike = mode === 'quiz' || mode === 'free'
+  const question = quizLike ? questions[index] : undefined
+  const card = quizLike ? question : cards[index]
 
   if (!card) {
     return (
@@ -81,7 +82,7 @@ export function StudySession({
 
   const item = card.item
   const direction = card.direction
-  const isQuiz = mode === 'quiz'
+  const isQuiz = quizLike
   const isFree = mode === 'free'
   const translationLanguage: TranslationLanguage =
     item.translationLanguage ?? preferences.translationLanguage
@@ -89,6 +90,10 @@ export function StudySession({
   const spoken = speechText(item)
   const answer = optionText(item, direction)
   const targetSide = direction === 'target-translation'
+  const answerDisplay =
+    !targetSide && item.language === 'ja' && item.reading && item.reading !== item.lemma
+      ? `${answer} (${item.reading})`
+      : answer
   const directionLabel = targetSide
     ? messages.study.direction(
         config.namePt,
@@ -129,7 +134,9 @@ export function StudySession({
     if (selected !== null) return
 
     setSelected(optionIndex)
-    onAnswer(item.id, optionIndex === question?.correctIndex ? 'good' : 'again')
+    if (!isFree) {
+      onAnswer(item.id, optionIndex === question?.correctIndex ? 'good' : 'again')
+    }
     onActivity?.()
     setAnswered(answered + 1)
   }
@@ -218,14 +225,7 @@ export function StudySession({
                 <div className={`feedback ${correct ? 'correct' : 'wrong'}`} role="status">
                   <strong>{correct ? messages.study.correct : messages.study.wrong}</strong>
                   <div className="feedback-answer">
-                    <span>
-                      {messages.study.answerWas('')}{' '}
-                      {targetSide ? (
-                        answer
-                      ) : (
-                        <TargetText item={item} />
-                      )}
-                    </span>
+                    <span>{messages.study.answerWas(answerDisplay)}</span>
                     <SpeakButton voice={voice} text={spoken} showWarning />
                   </div>
                 </div>
