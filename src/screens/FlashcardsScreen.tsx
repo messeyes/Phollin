@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, RotateCw, Volume2 } from 'lucide-react'
 import { DEFAULT_FLASHCARD_PREFERENCES } from '../data/flashcard-preferences'
 import { loadFlashcardPreferences, saveFlashcardPreferences } from '../data/flashcard-preferences'
 import type { FlashcardPreferences } from '../data/flashcard-preferences'
 import { logReview } from '../data/review-events'
+import { buildFreshWords } from '../data/seen-words'
+import { useDictionaryStatus } from '../data/useDictionaryStatus'
+import { vocabularyService } from '../data/vocabulary-service'
 import { todayLocal } from '../domain/dates'
 import type { ReviewRating } from '../domain/review'
 import { LEVELS, type VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
-import { buildFlashcardSession, frenchText } from '../study/session'
+import { frenchText } from '../study/session'
 import { useFrenchVoice } from '../study/useFrenchVoice'
-import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 
 const text = messages.flashcards
@@ -21,54 +23,52 @@ interface ActiveSession {
   flipped: boolean
 }
 
+async function makeSession(preferences: FlashcardPreferences): Promise<ActiveSession> {
+  const pool = await vocabularyService.getWords({ level: preferences.level })
+  const items = await buildFreshWords(
+    'flashcards',
+    preferences.level,
+    pool,
+    preferences.perSession,
+  )
+  return { items, index: 0, flipped: false }
+}
+
 export function FlashcardsScreen() {
-  const { vocabulary, ready: libraryReady } = useLibrary()
-  const { progress, ready: progressReady, record } = useProgress()
+  const dictionary = useDictionaryStatus()
+  const { ready: progressReady, record } = useProgress()
   const voice = useFrenchVoice()
   const [preferences, setPreferences] = useState<FlashcardPreferences>(
     DEFAULT_FLASHCARD_PREFERENCES,
   )
   const [session, setSession] = useState<ActiveSession | null>(null)
-  const progressRef = useRef(progress)
-  useEffect(() => {
-    progressRef.current = progress
-  }, [progress])
-
-  const buildSession = useCallback(
-    (preferencesToUse: FlashcardPreferences): ActiveSession => {
-      const pool = vocabulary.filter(
-        (item) => preferencesToUse.level === 'ALL' || item.level === preferencesToUse.level,
-      )
-
-      return {
-        items: buildFlashcardSession(pool, progressRef.current, preferencesToUse.perSession),
-        index: 0,
-        flipped: false,
-      }
-    },
-    [vocabulary],
-  )
 
   useEffect(() => {
-    if (!libraryReady || !progressReady) return
+    if (!progressReady || !dictionary.ready) return
+    if (!dictionary.installed) return
+
     let active = true
-
-    loadFlashcardPreferences().then((saved) => {
+    loadFlashcardPreferences().then(async (saved) => {
       if (!active) return
       setPreferences(saved)
-      setSession(buildSession(saved))
+      const next = await makeSession(saved)
+      if (active) setSession(next)
     })
 
     return () => {
       active = false
     }
-  }, [libraryReady, progressReady, buildSession])
+  }, [progressReady, dictionary.ready, dictionary.installed])
 
   function changeLevel(level: FlashcardPreferences['level']) {
     const next = { ...preferences, level }
     setPreferences(next)
     void saveFlashcardPreferences(next)
-    setSession(buildSession(next))
+    void makeSession(next).then(setSession)
+  }
+
+  function restart() {
+    void makeSession(preferences).then(setSession)
   }
 
   function rate(rating: Extract<ReviewRating, 'again' | 'good'>) {
@@ -85,14 +85,27 @@ export function FlashcardsScreen() {
     })
   }
 
-  if (!libraryReady || !progressReady || !session) {
+  if (!progressReady || !dictionary.ready || !dictionary.installed || !session) {
     return (
       <section className="page">
         <header className="page-header">
           <h1>{messages.pages.flashcards.title}</h1>
           <p>{messages.pages.flashcards.description}</p>
         </header>
-        <div className="panel placeholder-panel">{text.loading}</div>
+        {dictionary.ready && !dictionary.installed ? (
+          <div className="panel placeholder-panel">
+            <p>{messages.dictionary.needForStudy}</p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void dictionary.install()}
+            >
+              {messages.dictionary.installDictionary}
+            </button>
+          </div>
+        ) : (
+          <div className="panel placeholder-panel">{text.loading}</div>
+        )}
       </section>
     )
   }
@@ -148,7 +161,7 @@ export function FlashcardsScreen() {
             <button
               type="button"
               className="button button-primary"
-              onClick={() => setSession(buildSession(preferences))}
+              onClick={restart}
             >
               {text.restart}
             </button>

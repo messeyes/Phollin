@@ -240,6 +240,7 @@ export const ptBR = {
     wikiUnavailable: 'O dicionário offline ainda não foi instalado.',
     credits: 'Créditos: Wiktionary e kaikki.org (CC BY-SA 4.0).',
     installDictionary: 'Instalar dicionário offline',
+    needForStudy: 'Baixe o dicionário para usar flashcards e quiz.',
     installHint: 'Baixe uma vez, com conexão; depois o dicionário funciona offline.',
     installing: 'Instalando…',
     installProgress: (completed: number, total: number) => `${completed}/${total} partes`,
