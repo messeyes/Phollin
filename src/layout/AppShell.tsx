@@ -8,6 +8,7 @@ import {
   Layers,
   LayoutDashboard,
   Menu,
+  Languages,
   MessageCircle,
   Settings,
   type LucideIcon,
@@ -15,6 +16,8 @@ import {
 import { messages } from '../i18n'
 import { startDictionaryInstall } from '../data/dictionary-store'
 import { formatDictionarySize, useDictionaryInstall } from '../data/useDictionaryInstall'
+import { useLanguage } from '../languages/LanguageContext'
+import { LANGUAGE_LIST, isLanguageCode, languageLabel } from '../languages/config'
 
 interface NavItem {
   to: string
@@ -35,6 +38,31 @@ const accountItems: NavItem[] = [
   { to: '/settings', label: messages.nav.settings, icon: Settings },
   { to: '/profile', label: messages.nav.profile, icon: CircleUser },
 ]
+
+function LanguageSelect({ id }: { id: string }) {
+  const { language, setLanguage } = useLanguage()
+
+  return (
+    <label className="language-select" htmlFor={id}>
+      <Languages size={16} aria-hidden="true" />
+      <span className="sr-only">{messages.nav.selectLanguage}</span>
+      <select
+        id={id}
+        value={language}
+        aria-label={messages.nav.selectLanguage}
+        onChange={(event) => {
+          if (isLanguageCode(event.target.value)) setLanguage(event.target.value)
+        }}
+      >
+        {LANGUAGE_LIST.map((config) => (
+          <option key={config.id} value={config.id}>
+            {languageLabel(config)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
 
 function NavItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
   return (
@@ -57,6 +85,7 @@ function NavItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
+  const { config } = useLanguage()
   const download = useDictionaryInstall(true)
   const downloadPercent =
     download.total > 0 ? Math.min(100, Math.round((download.downloaded / download.total) * 100)) : 0
@@ -98,12 +127,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Menu size={22} aria-hidden="true" />
         </button>
         <span className="logo">phollin.</span>
+        <LanguageSelect id="language-mobile" />
       </header>
 
       <aside id="sidebar" className={`sidebar${menuOpen ? ' open' : ''}`}>
         <div className="sidebar-head">
           <span className="logo">phollin.</span>
+        </div>
+        <div className="sidebar-language">
           <span className="language">{messages.nav.language}</span>
+          <LanguageSelect id="language-sidebar" />
         </div>
         <div className="sidebar-rule" />
         <p className="sidebar-label">{messages.nav.workspace}</p>
@@ -133,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span style={{ width: `${downloadPercent}%` }} />
             </div>
             <span className="dictionary-download-text">
-              {messages.dictionary.downloading}
+              {config.namePt} · {messages.dictionary.downloading}
               {download.total > 0
                 ? ` · ${messages.dictionary.downloadSize(
                     formatDictionarySize(download.downloaded),

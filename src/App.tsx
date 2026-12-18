@@ -8,12 +8,14 @@ import { OverviewScreen } from './screens/OverviewScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SlangScreen } from './screens/SlangScreen'
+import { LanguageProvider } from './languages/LanguageContext'
 
 export default function App() {
   return (
-    <HashRouter>
-      <AppShell>
-        <Routes>
+    <LanguageProvider>
+      <HashRouter>
+        <AppShell>
+          <Routes>
           <Route path="/" element={<Navigate to="/overview" replace />} />
           <Route path="/overview" element={<OverviewScreen />} />
           <Route path="/flashcards" element={<FlashcardsScreen />} />
@@ -28,8 +30,9 @@ export default function App() {
           <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />
           <Route path="/planner" element={<Navigate to="/overview" replace />} />
           <Route path="*" element={<Navigate to="/overview" replace />} />
-        </Routes>
-      </AppShell>
-    </HashRouter>
+          </Routes>
+        </AppShell>
+      </HashRouter>
+    </LanguageProvider>
   )
 }
