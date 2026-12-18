@@ -53,6 +53,13 @@ function resolveLevel(entry: DictionaryEntryRow, index: Record<string, Level>): 
   return isCefrLevel(indexed) ? indexed : UNLEVELED_LEVEL
 }
 
+function surfaceKey(item: VocabularyItem): string {
+  const article = item.article
+    ? `${item.article}${item.article.endsWith("'") ? '' : ' '}`
+    : ''
+  return `${article}${item.lemma}`.toLocaleLowerCase('fr')
+}
+
 export function toVocabularyItem(
   entry: WiktionaryEntry,
   level: VocabularyLevel = UNLEVELED_LEVEL,
@@ -106,10 +113,18 @@ async function getWords({ level = 'ALL', excludeIds }: GetWordsOptions = {}): Pr
     rows = [...byId.values()]
   }
 
-  return rows
-    .filter((row) => !excluded.has(row.id))
-    .map((row) => toVocabularyItem(row, resolveLevel(row, levels)))
-    .filter((item) => item.translations.length > 0)
+  const words: VocabularyItem[] = []
+  const surfaces = new Set<string>()
+  for (const row of rows) {
+    if (excluded.has(row.id)) continue
+    const item = toVocabularyItem(row, resolveLevel(row, levels))
+    if (item.translations.length === 0) continue
+    const key = surfaceKey(item)
+    if (surfaces.has(key)) continue
+    surfaces.add(key)
+    words.push(item)
+  }
+  return words
 }
 
 async function countByLevel(): Promise<LevelCounts> {

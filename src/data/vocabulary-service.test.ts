@@ -73,6 +73,18 @@ describe('vocabularyService', () => {
     })
   })
 
+  it('mantém apenas uma entrada por palavra visível no mesmo nível', async () => {
+    await db.dictionaryEntries.bulkPut([
+      row('un', { id: 'wikt:un:DET', partOfSpeech: 'DET', level: 'A1' }),
+      row('un', { id: 'wikt:un:PRON', partOfSpeech: 'PRON', level: 'A1' }),
+      row('un', { id: 'wikt:un:NOUN', partOfSpeech: 'NOUN', gender: 'masculine', level: 'A1' }),
+    ])
+
+    const words = await vocabularyService.getWords({ level: 'A1' })
+
+    expect(words.map((word) => word.id).sort()).toEqual(['wikt:un:DET', 'wikt:un:NOUN'])
+  })
+
   it('mantém palavras sem nível apenas em Todos', async () => {
     await db.dictionaryEntries.bulkPut([
       row('maison', { level: 'A1' }),
