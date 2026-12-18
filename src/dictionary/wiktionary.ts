@@ -59,6 +59,16 @@ export function romajiToKana(value: string): string {
   let output = ''
   let index = 0
   while (index < input.length) {
+    const char = input[index]
+    if (
+      char === input[index + 1] &&
+      /[bcdfghjklmnpqrstvwxyz]/.test(char) &&
+      char !== 'n'
+    ) {
+      output += 'っ'
+      index += 1
+      continue
+    }
     const found = ROMAJI.find(([romaji]) => input.startsWith(romaji, index))
     if (found) {
       output += found[1]
@@ -76,10 +86,11 @@ export function romajiToKana(value: string): string {
 
 export function normalizeWiktionaryWord(value: string, language: LanguageCode = 'fr'): string {
   if (language === 'ja') {
-    const input = /[a-z]/i.test(value) && !/[\u3040-\u30ff\u4e00-\u9fff]/.test(value)
-      ? romajiToKana(value)
-      : value
-    return katakanaToHiragana(input.normalize('NFKC').toLocaleLowerCase('ja'))
+    const normalized = value.normalize('NFKC').toLocaleLowerCase('ja')
+    const input = /[a-z]/i.test(normalized) && !/[\u3040-\u30ff\u4e00-\u9fff]/.test(normalized)
+      ? romajiToKana(normalized)
+      : normalized
+    return katakanaToHiragana(input)
       .replace(/[\s・ー]/g, '')
       .trim()
   }

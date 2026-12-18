@@ -1,0 +1,734 @@
+{
+ "A1": [
+  [
+   "house",
+   "NOUN",
+   "a building where people live",
+   "casa"
+  ],
+  [
+   "water",
+   "NOUN",
+   "clear liquid that people drink",
+   "água"
+  ],
+  [
+   "food",
+   "NOUN",
+   "things that people eat",
+   "comida"
+  ],
+  [
+   "friend",
+   "NOUN",
+   "a person you like and know well",
+   "amigo; amiga"
+  ],
+  [
+   "school",
+   "NOUN",
+   "a place where children learn",
+   "escola"
+  ],
+  [
+   "book",
+   "NOUN",
+   "printed pages with a story or information",
+   "livro"
+  ],
+  [
+   "morning",
+   "NOUN",
+   "the early part of the day",
+   "manhã"
+  ],
+  [
+   "family",
+   "NOUN",
+   "parents and their children",
+   "família"
+  ],
+  [
+   "city",
+   "NOUN",
+   "a large town",
+   "cidade"
+  ],
+  [
+   "eat",
+   "VERB",
+   "to put food in your mouth and swallow it",
+   "comer"
+  ],
+  [
+   "drink",
+   "VERB",
+   "to take liquid into your mouth",
+   "beber"
+  ],
+  [
+   "read",
+   "VERB",
+   "to look at words and understand them",
+   "ler"
+  ],
+  [
+   "write",
+   "VERB",
+   "to make words with a pen or keyboard",
+   "escrever"
+  ],
+  [
+   "speak",
+   "VERB",
+   "to say words",
+   "falar"
+  ],
+  [
+   "go",
+   "VERB",
+   "to move to a place",
+   "ir"
+  ],
+  [
+   "come",
+   "VERB",
+   "to move toward a person or place",
+   "vir"
+  ],
+  [
+   "good",
+   "ADJ",
+   "pleasant, useful or correct",
+   "bom"
+  ],
+  [
+   "big",
+   "ADJ",
+   "large in size",
+   "grande"
+  ],
+  [
+   "small",
+   "ADJ",
+   "little in size",
+   "pequeno"
+  ],
+  [
+   "today",
+   "ADV",
+   "on this day",
+   "hoje"
+  ]
+ ],
+ "A2": [
+  [
+   "breakfast",
+   "NOUN",
+   "the first meal of the day",
+   "café da manhã"
+  ],
+  [
+   "lunch",
+   "NOUN",
+   "the meal eaten in the middle of the day",
+   "almoço"
+  ],
+  [
+   "dinner",
+   "NOUN",
+   "the main evening meal",
+   "jantar"
+  ],
+  [
+   "kitchen",
+   "NOUN",
+   "the room where food is cooked",
+   "cozinha"
+  ],
+  [
+   "bedroom",
+   "NOUN",
+   "the room where you sleep",
+   "quarto"
+  ],
+  [
+   "street",
+   "NOUN",
+   "a road in a town with houses or shops",
+   "rua"
+  ],
+  [
+   "ticket",
+   "NOUN",
+   "a small paper that lets you travel or enter",
+   "bilhete; passagem"
+  ],
+  [
+   "train",
+   "NOUN",
+   "a vehicle that travels on rails",
+   "trem"
+  ],
+  [
+   "airport",
+   "NOUN",
+   "a place where planes arrive and leave",
+   "aeroporto"
+  ],
+  [
+   "hotel",
+   "NOUN",
+   "a building where travelers pay to sleep",
+   "hotel"
+  ],
+  [
+   "buy",
+   "VERB",
+   "to get something by paying money",
+   "comprar"
+  ],
+  [
+   "pay",
+   "VERB",
+   "to give money for something",
+   "pagar"
+  ],
+  [
+   "open",
+   "VERB",
+   "to move something so it is no longer closed",
+   "abrir"
+  ],
+  [
+   "close",
+   "VERB",
+   "to shut something",
+   "fechar"
+  ],
+  [
+   "clean",
+   "VERB",
+   "to remove dirt from something",
+   "limpar"
+  ],
+  [
+   "cook",
+   "VERB",
+   "to prepare food with heat",
+   "cozinhar"
+  ],
+  [
+   "travel",
+   "VERB",
+   "to go from one place to another",
+   "viajar"
+  ],
+  [
+   "visit",
+   "VERB",
+   "to go to see a person or place",
+   "visitar"
+  ],
+  [
+   "early",
+   "ADV",
+   "before the usual or expected time",
+   "cedo"
+  ],
+  [
+   "expensive",
+   "ADJ",
+   "costing a lot of money",
+   "caro"
+  ]
+ ],
+ "B1": [
+  [
+   "opinion",
+   "NOUN",
+   "a belief or view about something",
+   "opinião"
+  ],
+  [
+   "journey",
+   "NOUN",
+   "an act of traveling from one place to another",
+   "viagem; jornada"
+  ],
+  [
+   "luggage",
+   "NOUN",
+   "bags and cases carried during a trip",
+   "bagagem"
+  ],
+  [
+   "destination",
+   "NOUN",
+   "the place someone is traveling to",
+   "destino"
+  ],
+  [
+   "meeting",
+   "NOUN",
+   "an event where people gather to discuss something",
+   "reunião"
+  ],
+  [
+   "salary",
+   "NOUN",
+   "money paid regularly for work",
+   "salário"
+  ],
+  [
+   "colleague",
+   "NOUN",
+   "a person who works with you",
+   "colega"
+  ],
+  [
+   "deadline",
+   "NOUN",
+   "the latest time by which something must be done",
+   "prazo"
+  ],
+  [
+   "experience",
+   "NOUN",
+   "knowledge gained by doing or seeing something",
+   "experiência"
+  ],
+  [
+   "skill",
+   "NOUN",
+   "the ability to do something well",
+   "habilidade"
+  ],
+  [
+   "improve",
+   "VERB",
+   "to become better or make something better",
+   "melhorar"
+  ],
+  [
+   "suggest",
+   "VERB",
+   "to offer an idea for consideration",
+   "sugerir"
+  ],
+  [
+   "agree",
+   "VERB",
+   "to have the same opinion",
+   "concordar"
+  ],
+  [
+   "disagree",
+   "VERB",
+   "to have a different opinion",
+   "discordar"
+  ],
+  [
+   "decide",
+   "VERB",
+   "to choose after thinking",
+   "decidir"
+  ],
+  [
+   "manage",
+   "VERB",
+   "to succeed in doing something difficult; to be in charge",
+   "conseguir; administrar"
+  ],
+  [
+   "achieve",
+   "VERB",
+   "to succeed in reaching a goal",
+   "alcançar"
+  ],
+  [
+   "comfortable",
+   "ADJ",
+   "giving physical ease and relaxation",
+   "confortável"
+  ],
+  [
+   "crowded",
+   "ADJ",
+   "full of people",
+   "lotado"
+  ],
+  [
+   "especially",
+   "ADV",
+   "more than usual or more than others",
+   "especialmente"
+  ]
+ ],
+ "B2": [
+  [
+   "argument",
+   "NOUN",
+   "a reason given to support an idea",
+   "argumento"
+  ],
+  [
+   "evidence",
+   "NOUN",
+   "facts that show whether something is true",
+   "evidência; prova"
+  ],
+  [
+   "consequence",
+   "NOUN",
+   "a result of an action or event",
+   "consequência"
+  ],
+  [
+   "influence",
+   "NOUN",
+   "the power to affect someone or something",
+   "influência"
+  ],
+  [
+   "media",
+   "NOUN",
+   "newspapers, television and online news organizations",
+   "mídia"
+  ],
+  [
+   "headline",
+   "NOUN",
+   "the title of a news article",
+   "manchete"
+  ],
+  [
+   "broadcast",
+   "NOUN",
+   "a television or radio program",
+   "transmissão"
+  ],
+  [
+   "policy",
+   "NOUN",
+   "a plan or rule followed by an organization",
+   "política"
+  ],
+  [
+   "economy",
+   "NOUN",
+   "the system of money, trade and industry",
+   "economia"
+  ],
+  [
+   "society",
+   "NOUN",
+   "people living together in an organized community",
+   "sociedade"
+  ],
+  [
+   "claim",
+   "VERB",
+   "to state that something is true",
+   "afirmar"
+  ],
+  [
+   "persuade",
+   "VERB",
+   "to make someone agree by giving reasons",
+   "persuadir"
+  ],
+  [
+   "criticize",
+   "VERB",
+   "to say that something is wrong or bad",
+   "criticar"
+  ],
+  [
+   "justify",
+   "VERB",
+   "to show that something is reasonable or right",
+   "justificar"
+  ],
+  [
+   "imply",
+   "VERB",
+   "to suggest something without saying it directly",
+   "implicar"
+  ],
+  [
+   "significant",
+   "ADJ",
+   "important or large enough to matter",
+   "significativo"
+  ],
+  [
+   "controversial",
+   "ADJ",
+   "causing public disagreement",
+   "controverso"
+  ],
+  [
+   "reliable",
+   "ADJ",
+   "able to be trusted",
+   "confiável"
+  ],
+  [
+   "widespread",
+   "ADJ",
+   "existing over a large area or among many people",
+   "generalizado"
+  ],
+  [
+   "nevertheless",
+   "ADV",
+   "despite what has just been said",
+   "mesmo assim"
+  ]
+ ],
+ "C1": [
+  [
+   "discrepancy",
+   "NOUN",
+   "a difference between things that should be the same",
+   "discrepância"
+  ],
+  [
+   "premise",
+   "NOUN",
+   "a statement accepted as true for an argument",
+   "premissa"
+  ],
+  [
+   "scrutiny",
+   "NOUN",
+   "careful and critical examination",
+   "escrutínio"
+  ],
+  [
+   "consensus",
+   "NOUN",
+   "general agreement among a group",
+   "consenso"
+  ],
+  [
+   "incentive",
+   "NOUN",
+   "something that encourages a person to act",
+   "incentivo"
+  ],
+  [
+   "obstacle",
+   "NOUN",
+   "something that blocks progress",
+   "obstáculo"
+  ],
+  [
+   "nuance",
+   "NOUN",
+   "a small difference in meaning or feeling",
+   "nuance"
+  ],
+  [
+   "ambiguity",
+   "NOUN",
+   "the quality of having more than one possible meaning",
+   "ambiguidade"
+  ],
+  [
+   "alleviate",
+   "VERB",
+   "to make pain or a problem less severe",
+   "aliviar"
+  ],
+  [
+   "corroborate",
+   "VERB",
+   "to confirm a statement with evidence",
+   "corroborar"
+  ],
+  [
+   "delineate",
+   "VERB",
+   "to describe or mark something precisely",
+   "delinear"
+  ],
+  [
+   "undermine",
+   "VERB",
+   "to weaken gradually",
+   "minar; enfraquecer"
+  ],
+  [
+   "encompass",
+   "VERB",
+   "to include a broad range of things",
+   "abranger"
+  ],
+  [
+   "feasible",
+   "ADJ",
+   "possible to do successfully",
+   "viável"
+  ],
+  [
+   "rigorous",
+   "ADJ",
+   "careful, thorough and strict",
+   "rigoroso"
+  ],
+  [
+   "plausible",
+   "ADJ",
+   "seeming reasonable or probable",
+   "plausível"
+  ],
+  [
+   "albeit",
+   "CONJ",
+   "although",
+   "embora"
+  ],
+  [
+   "notwithstanding",
+   "PREP",
+   "in spite of",
+   "apesar de"
+  ],
+  [
+   "hence",
+   "ADV",
+   "for this reason",
+   "portanto"
+  ],
+  [
+   "thereby",
+   "ADV",
+   "by that means or as a result of that",
+   "dessa forma"
+  ]
+ ],
+ "C2": [
+  [
+   "ubiquitous",
+   "ADJ",
+   "seeming to be everywhere at once",
+   "onipresente"
+  ],
+  [
+   "ephemeral",
+   "ADJ",
+   "lasting for a very short time",
+   "efêmero"
+  ],
+  [
+   "esoteric",
+   "ADJ",
+   "understood by only a small group",
+   "esotérico; restrito"
+  ],
+  [
+   "idiosyncrasy",
+   "NOUN",
+   "an unusual personal habit or feature",
+   "idiossincrasia"
+  ],
+  [
+   "quintessence",
+   "NOUN",
+   "the purest or most typical example of something",
+   "quintessência"
+  ],
+  [
+   "juxtaposition",
+   "NOUN",
+   "the placement of two things side by side for contrast",
+   "justaposição"
+  ],
+  [
+   "dichotomy",
+   "NOUN",
+   "a division between two sharply contrasted things",
+   "dicotomia"
+  ],
+  [
+   "penchant",
+   "NOUN",
+   "a strong liking for something",
+   "predileção"
+  ],
+  [
+   "propensity",
+   "NOUN",
+   "a natural tendency to behave in a certain way",
+   "propensão"
+  ],
+  [
+   "verisimilitude",
+   "NOUN",
+   "the appearance of being true or real",
+   "verossimilhança"
+  ],
+  [
+   "obfuscate",
+   "VERB",
+   "to make something unclear or confusing",
+   "obscurecer"
+  ],
+  [
+   "expunge",
+   "VERB",
+   "to remove something completely from a record",
+   "expungir"
+  ],
+  [
+   "extol",
+   "VERB",
+   "to praise something enthusiastically",
+   "exaltar"
+  ],
+  [
+   "excoriate",
+   "VERB",
+   "to criticize something very severely",
+   "condenar; criticar duramente"
+  ],
+  [
+   "recalcitrant",
+   "ADJ",
+   "stubbornly refusing to obey authority",
+   "recalcitrante"
+  ],
+  [
+   "inscrutable",
+   "ADJ",
+   "impossible to understand or interpret",
+   "inscrutável"
+  ],
+  [
+   "superfluous",
+   "ADJ",
+   "more than is needed or useful",
+   "supérfluo"
+  ],
+  [
+   "tenuous",
+   "ADJ",
+   "very weak or slight",
+   "tênue"
+  ],
+  [
+   "vicissitude",
+   "NOUN",
+   "a change in circumstances or fortune",
+   "vicissitude"
+  ],
+  [
+   "sanguine",
+   "ADJ",
+   "optimistic and confident about the future",
+   "sanguíneo; otimista"
+  ]
+ ]
+}

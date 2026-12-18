@@ -28,7 +28,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - name: Gera dados do Wiktionary
-        run: node scripts/build-dictionary.mjs
+        run: node scripts/build-dictionary.mjs --out public/data/dictionary/fr
+      - name: Gera dicionários de inglês e japonês
+        run: node scripts/build-language-dictionaries.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
