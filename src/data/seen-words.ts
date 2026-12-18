@@ -1,11 +1,12 @@
 import type { VocabularyItem } from '../domain/vocabulary'
 import { db } from './db'
 import { selectFreshWords } from '../study/selection'
+import { languageKey, type LanguageCode } from '../languages/config'
 
 export type SeenContext = 'flashcards' | 'quiz'
 
-function storageKey(context: SeenContext, filter: string): string {
-  return `seenWords:${context}:${filter}`
+function storageKey(language: LanguageCode, context: SeenContext, filter: string): string {
+  return languageKey(language, `seenWords:${context}:${filter}`)
 }
 
 function parseSeen(value: unknown): Map<string, number> {
@@ -17,8 +18,14 @@ function parseSeen(value: unknown): Map<string, number> {
   return seen
 }
 
-async function loadSeenWords(context: SeenContext, filter: string): Promise<Map<string, number>> {
-  const row = await db.settings.get(storageKey(context, filter))
+async function loadSeenWords(
+  context: SeenContext,
+  filter: string,
+  language: LanguageCode,
+): Promise<Map<string, number>> {
+  const key = storageKey(language, context, filter)
+  let row = await db.settings.get(key)
+  if (!row && language === 'fr') row = await db.settings.get(`seenWords:${context}:${filter}`)
   return parseSeen(row?.value)
 }
 
@@ -26,9 +33,10 @@ async function saveSeenWords(
   context: SeenContext,
   filter: string,
   seen: ReadonlyMap<string, number>,
+  language: LanguageCode,
 ): Promise<void> {
   await db.settings.put({
-    key: storageKey(context, filter),
+    key: storageKey(language, context, filter),
     value: Object.fromEntries(seen),
   })
 }
@@ -40,17 +48,22 @@ export async function buildFreshWords(
   size: number,
   now: number = Date.now(),
   random: () => number = Math.random,
+  language: LanguageCode = 'fr',
 ): Promise<VocabularyItem[]> {
-  const seen = await loadSeenWords(context, filter)
+  const seen = await loadSeenWords(context, filter, language)
   const selection = selectFreshWords(pool, seen, size, random)
   const next = new Map(selection.reset ? [] : seen)
 
   for (const word of selection.words) next.set(word.id, now)
-  await saveSeenWords(context, filter, next)
+  await saveSeenWords(context, filter, next, language)
 
   return selection.words
 }
 
-export async function resetSeenWords(context: SeenContext, filter: string): Promise<void> {
-  await db.settings.delete(storageKey(context, filter))
+export async function resetSeenWords(
+  context: SeenContext,
+  filter: string,
+  language: LanguageCode = 'fr',
+): Promise<void> {
+  await db.settings.delete(storageKey(language, context, filter))
 }

@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import type { LanguageCode } from '../languages/config'
 import {
   getDictionaryInstallState,
   startDictionaryInstall,
@@ -11,16 +12,16 @@ export function formatDictionarySize(bytes: number): string {
   return `${Math.round(bytes / 1_000_000)} MB`
 }
 
-export function useDictionaryInstall(autoStart = false) {
+export function useDictionaryInstall(autoStart = false, language: LanguageCode = 'fr') {
   const state = useSyncExternalStore(
     subscribeDictionaryInstall,
-    getDictionaryInstallState,
-    getDictionaryInstallState,
+    () => getDictionaryInstallState(language),
+    () => getDictionaryInstallState(language),
   )
 
   useEffect(() => {
-    if (autoStart) void startDictionaryInstall()
-  }, [autoStart])
+    if (autoStart) void startDictionaryInstall(language)
+  }, [autoStart, language])
 
   return state
 }
