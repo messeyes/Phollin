@@ -555,14 +555,33 @@ input[type='text']::placeholder {
   line-height: 1.15;
 }
 
+.speaker-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .speaker {
   min-height: 48px;
   padding: 8px 20px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--cocoa) 35%, var(--ivory));
   border-radius: 999px;
   background: var(--ivory);
   color: var(--cocoa);
   font-weight: 600;
+}
+
+.speaker:disabled {
+  opacity: 1;
+  background: var(--ivory);
+  color: var(--cocoa);
+  border-color: color-mix(in srgb, var(--cocoa) 35%, var(--ivory));
+}
+
+.session .voice-warning {
+  color: var(--page-muted);
 }
 
 .options {

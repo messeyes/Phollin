@@ -24,16 +24,25 @@ interface StudySessionProps {
 }
 
 function SpeakButton({ voice, text }: { voice: FrenchVoice; text: string }) {
+  const unavailable = voice.checked && !voice.available
+
   return (
-    <button
-      type="button"
-      className="speaker"
-      onClick={() => voice.speak(text)}
-      disabled={voice.checked && !voice.available}
-      aria-label={messages.study.speak}
-    >
-      {messages.study.speakShort}
-    </button>
+    <span className="speaker-control">
+      <button
+        type="button"
+        className="speaker"
+        onClick={() => voice.speak(text)}
+        disabled={unavailable}
+        aria-label={messages.study.speak}
+      >
+        {messages.study.speakShort}
+      </button>
+      {unavailable ? (
+        <span className="voice-warning" role="status">
+          {messages.study.voiceUnavailable}
+        </span>
+      ) : null}
+    </span>
   )
 }
 
