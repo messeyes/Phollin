@@ -58,13 +58,13 @@ describe('frenchText', () => {
 
 describe('pickDirection', () => {
   it('sorteia francês→português abaixo de 0,5', () => {
-    expect(pickDirection(() => 0)).toBe('fr-pt')
-    expect(pickDirection(() => 0.499)).toBe('fr-pt')
+    expect(pickDirection(() => 0)).toBe('target-translation')
+    expect(pickDirection(() => 0.499)).toBe('target-translation')
   })
 
   it('sorteia português→francês a partir de 0,5', () => {
-    expect(pickDirection(() => 0.5)).toBe('pt-fr')
-    expect(pickDirection(() => 0.999)).toBe('pt-fr')
+    expect(pickDirection(() => 0.5)).toBe('translation-target')
+    expect(pickDirection(() => 0.999)).toBe('translation-target')
   })
 })
 
@@ -79,7 +79,7 @@ describe('buildSelectionSession', () => {
     const session = buildSelectionSession(vocabulary, () => 0)
 
     expect(idsOf(session).sort()).toEqual(vocabulary.map((item) => item.id).sort())
-    expect(session.every((card) => card.direction === 'fr-pt')).toBe(true)
+    expect(session.every((card) => card.direction === 'target-translation')).toBe(true)
   })
 })
 
@@ -95,7 +95,7 @@ describe('buildQuizQuestion', () => {
   const vocabulary = [...nouns, verb]
 
   it('oferece quatro opções da mesma classe gramatical em francês→português', () => {
-    const question = buildQuizQuestion(nouns[0], vocabulary, 'fr-pt')
+    const question = buildQuizQuestion(nouns[0], vocabulary, 'target-translation')
 
     expect(question).not.toBeNull()
     expect(question!.options).toHaveLength(4)
@@ -106,7 +106,7 @@ describe('buildQuizQuestion', () => {
   })
 
   it('usa os lemas em português→francês', () => {
-    const question = buildQuizQuestion(nouns[0], vocabulary, 'pt-fr')
+    const question = buildQuizQuestion(nouns[0], vocabulary, 'translation-target')
 
     expect(question!.options).toContain('chat')
     expect(question!.options).not.toContain('parler')
@@ -121,7 +121,7 @@ describe('buildQuizQuestion', () => {
       word('fr:livre:NOUN', 'NOUN', 'livro', 'livre'),
     ]
 
-    const question = buildQuizQuestion(duplicated[0], duplicated, 'fr-pt')
+    const question = buildQuizQuestion(duplicated[0], duplicated, 'target-translation')
 
     expect(question!.options).toHaveLength(3)
     expect(new Set(question!.options).size).toBe(3)
@@ -130,14 +130,14 @@ describe('buildQuizQuestion', () => {
 
   it('mantém a resposta correta em qualquer ordem sorteada', () => {
     for (const value of [0, 0.3, 0.7, 0.999]) {
-      const question = buildQuizQuestion(nouns[0], vocabulary, 'fr-pt', () => value)
+      const question = buildQuizQuestion(nouns[0], vocabulary, 'target-translation', () => value)
 
       expect(question!.options[question!.correctIndex]).toBe('gato')
     }
   })
 
   it('funciona com uma única alternativa da mesma classe', () => {
-    const question = buildQuizQuestion(nouns[0], [nouns[0], nouns[1]], 'fr-pt')
+    const question = buildQuizQuestion(nouns[0], [nouns[0], nouns[1]], 'target-translation')
 
     expect(question!.options).toHaveLength(2)
     expect(question!.options).toContain('gato')
@@ -145,7 +145,7 @@ describe('buildQuizQuestion', () => {
   })
 
   it('usa outra classe como alternativa quando não há da mesma classe', () => {
-    const question = buildQuizQuestion(nouns[0], [nouns[0], verb], 'fr-pt')
+    const question = buildQuizQuestion(nouns[0], [nouns[0], verb], 'target-translation')
 
     expect(question).not.toBeNull()
     expect(question!.options).toHaveLength(2)
@@ -161,7 +161,7 @@ describe('buildQuizQuestion', () => {
       word('fr:table:NOUN', 'NOUN', 'mesa', 'table', { level: 'A1' }),
     ]
 
-    const question = buildQuizQuestion(a1, [a1, otherLevel, ...sameLevel], 'pt-fr')
+    const question = buildQuizQuestion(a1, [a1, otherLevel, ...sameLevel], 'translation-target')
 
     expect(question!.options).toEqual(expect.arrayContaining(['maison', 'livre', 'table']))
     expect(question!.options).not.toContain('chien')

@@ -1,14 +1,21 @@
 import { useState } from 'react'
+import { Volume2 } from 'lucide-react'
 import type { ReviewRating } from '../domain/review'
-import type { VocabularyItem } from '../domain/vocabulary'
+import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
+import { useLanguage } from '../languages/LanguageContext'
+import { SpeakButton } from './SpeakButton'
+import { TargetText } from './LanguageText'
 import {
   buildQuizQuestion,
-  frenchText,
+  speechText,
+  targetText,
+  translationText,
+  type CardDirection,
   type QuizQuestion,
   type SessionCard,
 } from './session'
-import type { FrenchVoice } from './useFrenchVoice'
+import type { LanguageVoice } from './useFrenchVoice'
 
 export type StudyMode = 'review' | 'quiz' | 'free'
 
@@ -16,34 +23,15 @@ interface StudySessionProps {
   mode: StudyMode
   cards: SessionCard[]
   pool?: readonly VocabularyItem[]
-  voice: FrenchVoice
+  voice: LanguageVoice
   onAnswer: (itemId: string, rating: ReviewRating) => void
   onActivity?: () => void
   onFinish: (answered: number) => void
   onExit: () => void
 }
 
-function SpeakButton({ voice, text }: { voice: FrenchVoice; text: string }) {
-  const unavailable = voice.checked && !voice.available
-
-  return (
-    <span className="speaker-control">
-      <button
-        type="button"
-        className="speaker"
-        onClick={() => voice.speak(text)}
-        disabled={unavailable}
-        aria-label={messages.study.speak}
-      >
-        {messages.study.speakShort}
-      </button>
-      {unavailable ? (
-        <span className="voice-warning" role="status">
-          {messages.study.voiceUnavailable}
-        </span>
-      ) : null}
-    </span>
-  )
+function optionText(item: VocabularyItem, direction: CardDirection): string {
+  return direction === 'target-translation' ? item.translations[0] ?? '' : targetText(item)
 }
 
 export function StudySession({
@@ -56,6 +44,7 @@ export function StudySession({
   onFinish,
   onExit,
 }: StudySessionProps) {
+  const { config, preferences } = useLanguage()
   const [questions] = useState<QuizQuestion[]>(() =>
     mode === 'quiz'
       ? cards.flatMap((card) => {
@@ -92,12 +81,23 @@ export function StudySession({
 
   const item = card.item
   const direction = card.direction
-  const french = frenchText(item)
   const isQuiz = mode === 'quiz'
   const isFree = mode === 'free'
-  const translation = item.translations.join(', ')
-  const prompt = direction === 'fr-pt' ? french : translation
-  const answer = direction === 'fr-pt' ? translation : french
+  const translationLanguage: TranslationLanguage =
+    item.translationLanguage ?? preferences.translationLanguage
+  const translation = translationText(item)
+  const spoken = speechText(item)
+  const answer = optionText(item, direction)
+  const targetSide = direction === 'target-translation'
+  const directionLabel = targetSide
+    ? messages.study.direction(
+        config.namePt,
+        messages.study.translationLanguages[translationLanguage],
+      )
+    : messages.study.direction(
+        messages.study.translationLanguages[translationLanguage],
+        config.namePt,
+      )
 
   const advance = (answeredCount: number) => {
     if (index + 1 >= total) {
@@ -155,15 +155,13 @@ export function StudySession({
         </div>
 
         <div className="session-body">
-          <p className="direction">
-            {direction === 'fr-pt'
-              ? messages.study.directionFrPt
-              : messages.study.directionPtFr}
-          </p>
+          <p className="direction">{directionLabel}</p>
 
           <div className="study-card">
-            <h2 className="prompt">{prompt}</h2>
-            {direction === 'fr-pt' ? <SpeakButton voice={voice} text={french} /> : null}
+            <h2 className="prompt">
+              {targetSide ? <TargetText item={item} /> : translation}
+            </h2>
+            {targetSide ? <SpeakButton voice={voice} text={spoken} showWarning /> : null}
           </div>
 
           {isQuiz && question ? (
@@ -178,16 +176,40 @@ export function StudySession({
                         : optionIndex === selected
                           ? ' wrong'
                           : ''
+                  const meta = question.optionMeta[option]
+                  const showReading =
+                    !targetSide && meta?.reading && meta.reading !== option
+                  const showRomaji =
+                    !targetSide && preferences.showRomaji && meta?.romanization
 
                   return (
-                    <button
-                      key={option}
-                      className={`option${state}`}
-                      onClick={() => choose(optionIndex)}
-                      disabled={selected !== null}
-                    >
-                      {option}
-                    </button>
+                    <div className="option-row" key={option}>
+                      <button
+                        className={`option${state}`}
+                        onClick={() => choose(optionIndex)}
+                        disabled={selected !== null}
+                        lang={targetSide ? translationLanguage : item.language}
+                      >
+                        <span>{option}</span>
+                        {showReading && preferences.showFurigana ? (
+                          <span className="option-reading">{meta.reading}</span>
+                        ) : null}
+                        {showRomaji ? (
+                          <span className="option-romanization">{meta.romanization}</span>
+                        ) : null}
+                      </button>
+                      {!targetSide ? (
+                        <button
+                          type="button"
+                          className="option-speak"
+                          disabled={!voice.available}
+                          aria-label={`${messages.study.speakShort}: ${option}`}
+                          onClick={() => voice.speak(meta?.reading ?? option)}
+                        >
+                          <Volume2 size={18} aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
                   )
                 })}
               </div>
@@ -196,10 +218,15 @@ export function StudySession({
                 <div className={`feedback ${correct ? 'correct' : 'wrong'}`} role="status">
                   <strong>{correct ? messages.study.correct : messages.study.wrong}</strong>
                   <div className="feedback-answer">
-                    <span>{messages.study.answerWas(answer)}</span>
-                    {direction === 'pt-fr' ? (
-                      <SpeakButton voice={voice} text={french} />
-                    ) : null}
+                    <span>
+                      {messages.study.answerWas('')}{' '}
+                      {targetSide ? (
+                        answer
+                      ) : (
+                        <TargetText item={item} />
+                      )}
+                    </span>
+                    <SpeakButton voice={voice} text={spoken} showWarning />
                   </div>
                 </div>
               ) : null}
@@ -208,10 +235,16 @@ export function StudySession({
             <>
               {revealed ? (
                 <div className="word-row">
-                  <p className="answer">{answer}</p>
-                  {direction === 'pt-fr' ? (
-                    <SpeakButton voice={voice} text={french} />
-                  ) : null}
+                  {targetSide ? (
+                    <p className="answer" lang={translationLanguage}>
+                      {translation}
+                    </p>
+                  ) : (
+                    <p className="answer">
+                      <TargetText item={item} />
+                    </p>
+                  )}
+                  <SpeakButton voice={voice} text={spoken} showWarning />
                 </div>
               ) : (
                 <button className="primary session-action" onClick={() => setRevealed(true)}>
