@@ -29,8 +29,12 @@ function registerFor(entry: WiktionaryEntry): Register {
   return 'neutral'
 }
 
-function articleFor(gender: 'masculine' | 'feminine' | undefined, word: string): string | undefined {
-  if (!gender) return undefined
+function articleFor(
+  partOfSpeech: PartOfSpeech,
+  gender: 'masculine' | 'feminine' | undefined,
+  word: string,
+): string | undefined {
+  if (partOfSpeech !== 'NOUN' || !gender) return undefined
   const first = word.trim().charAt(0).toLocaleLowerCase('fr')
   if (/[aeiouyàâäéèêëîïôöùûüh]/.test(first)) return "l'"
   return gender === 'feminine' ? 'la' : 'le'
@@ -62,7 +66,9 @@ export function toVocabularyItem(
     language: 'fr',
     lemma: entry.word,
     partOfSpeech,
-    ...(articleFor(gender, entry.word) ? { article: articleFor(gender, entry.word) } : {}),
+    ...(articleFor(partOfSpeech, gender, entry.word)
+      ? { article: articleFor(partOfSpeech, gender, entry.word) }
+      : {}),
     ...(gender ? { gender } : {}),
     ...(entry.ipa ? { ipa: entry.ipa } : {}),
     translations: translationsFor(entry),

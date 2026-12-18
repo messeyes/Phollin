@@ -104,8 +104,14 @@ describe('vocabularyService', () => {
     ])
   })
 
-  it('busca palavra por id e deriva artigo de substantivo', async () => {
+  it('busca palavra por id e deriva artigo só de substantivo', async () => {
     await db.dictionaryEntries.put(row('école', { gender: 'feminine', level: 'A1' }))
+    await db.dictionaryEntries.put(
+      row('labile', { id: 'wikt:labile:ADJ', partOfSpeech: 'ADJ', gender: 'masculine', level: 'C2' }),
+    )
+
+    const adjective = await vocabularyService.getWordById('wikt:labile:ADJ')
+    expect(adjective?.article).toBeUndefined()
 
     const word = await vocabularyService.getWordById('wikt:école:NOUN')
 
