@@ -8,6 +8,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import { createGunzip, gzipSync } from 'node:zlib'
+import { buildLevelsIndex } from './build-levels.mjs'
 
 const PT_URL = 'https://kaikki.org/dictionary/downloads/pt/pt-extract.jsonl.gz'
 const FR_URL = 'https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz'
@@ -532,9 +533,11 @@ export async function main(argv = process.argv.slice(2)) {
   if (!option(argv, '--fr-file')) await download(FR_URL, frFile)
 
   const result = await generateDictionary({ ptFile, frFile, outDir })
+  const levelIndex = await buildLevelsIndex(outDir)
   const sizeMb = (result.bytes / 1_000_000).toFixed(1)
   const report = [
     `Dicionário Wiktionary gerado: ${result.count} entradas, ${result.slangCount} gírias.`,
+    `Índice de níveis: ${Object.keys(levelIndex.levels).length} entradas (${Object.entries(levelIndex.counts).map(([level, count]) => `${level}: ${count}`).join(', ')}).`,
     `Tamanho total: ${sizeMb} MB (limite do GitHub Pages: 1000 MB).`,
   ].join('\n')
   console.log(report)

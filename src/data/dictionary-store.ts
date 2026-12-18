@@ -1,4 +1,5 @@
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
+import { LEVELS, type Level } from '../domain/vocabulary'
 import type {
   DictionaryEntryRow,
   DictionaryManifest,
@@ -10,6 +11,7 @@ const INSTALLATION_KEY = 'dictionaryInstallation'
 const STAGING_KEY = 'dictionaryStaging'
 const STAGING_SLANG_KEY = 'dictionaryStagingSlang'
 const SLANG_KEY = 'dictionarySlang'
+const LEVELS_KEY = 'dictionaryLevels'
 
 interface DictionaryInstallation {
   version: string
@@ -228,7 +230,40 @@ async function sha256(buffer: ArrayBuffer): Promise<string> {
     .join('')
 }
 
-function toRow(entry: WiktionaryEntry): DictionaryEntryRow {
+function readLevels(value: unknown): Record<string, Level> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const levels: Record<string, Level> = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof raw === 'string' && (LEVELS as readonly string[]).includes(raw)) {
+      levels[key] = raw as Level
+    }
+  }
+  return levels
+}
+
+async function fetchLevels(): Promise<Record<string, Level>> {
+  try {
+    const response = await fetch(dataUrl('levels.json'))
+    if (!response.ok) return {}
+    return readLevels(await response.json())
+  } catch {
+    return {}
+  }
+}
+
+export async function loadDictionaryLevels(): Promise<Record<string, Level>> {
+  const row = await db.dictionaryMeta.get(LEVELS_KEY)
+  const saved = readLevels(row?.value)
+  if (Object.keys(saved).length > 0) return saved
+
+  const fetched = await fetchLevels()
+  if (Object.keys(fetched).length > 0) {
+    await db.dictionaryMeta.put({ key: LEVELS_KEY, value: fetched })
+  }
+  return fetched
+}
+
+function toRow(entry: WiktionaryEntry, level?: Level): DictionaryEntryRow {
   const keys = new Set<string>()
   const add = (value: string) => {
     const normalized = normalizeWiktionaryWord(value)
@@ -239,7 +274,12 @@ function toRow(entry: WiktionaryEntry): DictionaryEntryRow {
   entry.forms.forEach(add)
   entry.translations.forEach(add)
 
-  return { ...entry, searchKeys: [...keys] }
+  const resolvedLevel = entry.level ?? level
+  return {
+    ...entry,
+    ...(resolvedLevel ? { level: resolvedLevel } : {}),
+    searchKeys: [...keys],
+  }
 }
 
 async function saveInstallation(installation: DictionaryInstallation): Promise<void> {
@@ -334,6 +374,7 @@ async function installFresh(
   totalBytes: number,
   onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
 ): Promise<void> {
+  const levels = await fetchLevels()
   const resumable =
     installation && !installation.complete && installation.version === manifest.version
       ? installation
@@ -373,7 +414,7 @@ async function installFresh(
     if (completed.has(chunk.file)) continue
 
     const entries = await fetchChunkEntries(chunk)
-    const rows = entries.map(toRow)
+    const rows = entries.map((entry) => toRow(entry, levels[entry.id]))
     completed.add(chunk.file)
     count += rows.length
     downloaded += chunk.bytes
@@ -402,6 +443,7 @@ async function installFresh(
   const slang = await fetchSlang()
   await db.transaction('rw', db.dictionaryMeta, async () => {
     await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
+    await db.dictionaryMeta.put({ key: LEVELS_KEY, value: levels })
     await saveInstallation({
       version: manifest.version,
       chunks: [...completed],
@@ -417,6 +459,7 @@ async function installUpdate(
   totalBytes: number,
   onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
 ): Promise<void> {
+  const levels = await fetchLevels()
   const stagingRow = await db.dictionaryMeta.get(STAGING_KEY)
   const existing = readProgressRecord(stagingRow?.value)
   const resumable = existing && existing.version === manifest.version ? existing : null
@@ -449,7 +492,7 @@ async function installUpdate(
     if (completed.has(chunk.file)) continue
 
     const entries = await fetchChunkEntries(chunk)
-    const rows = entries.map(toRow)
+    const rows = entries.map((entry) => toRow(entry, levels[entry.id]))
     completed.add(chunk.file)
     count += rows.length
     downloaded += chunk.bytes
@@ -500,6 +543,7 @@ async function installUpdate(
       await db.dictionaryMeta.delete(STAGING_KEY)
       await db.dictionaryMeta.delete(STAGING_SLANG_KEY)
       await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
+      await db.dictionaryMeta.put({ key: LEVELS_KEY, value: levels })
       await saveInstallation({
         version: manifest.version,
         chunks: [...completed],

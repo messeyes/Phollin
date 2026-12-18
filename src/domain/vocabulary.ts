@@ -24,6 +24,10 @@ export const ALL_LEVELS = [...LEVELS, PERSONAL_LEVEL] as const
 
 export type Level = (typeof LEVELS)[number] | typeof PERSONAL_LEVEL
 
+export const UNLEVELED_LEVEL = 'UNLEVELED' as const
+
+export type VocabularyLevel = Level | typeof UNLEVELED_LEVEL
+
 export const PERSONAL_THEME = 'personalizado'
 
 export type Gender = 'masculine' | 'feminine'
@@ -45,7 +49,7 @@ export interface VocabularyItem {
   exampleTranslation?: string
   register: Register
   region?: string
-  level: Level
+  level: VocabularyLevel
   theme: string
   source: string
 }

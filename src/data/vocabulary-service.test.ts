@@ -1,0 +1,121 @@
+import 'fake-indexeddb/auto'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
+import { db } from './db'
+import { vocabularyService } from './vocabulary-service'
+
+function row(word: string, overrides: Partial<WiktionaryEntry> = {}): DictionaryEntryRow {
+  const entry: WiktionaryEntry = {
+    id: `wikt:${word}:NOUN`,
+    word,
+    normalized: word,
+    partOfSpeech: 'NOUN',
+    translations: [`${word} pt`],
+    meanings: [`definition ${word}`],
+    tags: [],
+    forms: [],
+    ...overrides,
+  }
+  return { ...entry, searchKeys: [entry.normalized] }
+}
+
+beforeEach(async () => {
+  await Promise.all([db.dictionaryEntries.clear(), db.dictionaryMeta.clear()])
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{}', { status: 200 })),
+  )
+})
+
+afterAll(async () => {
+  vi.unstubAllGlobals()
+  await db.delete()
+})
+
+describe('vocabularyService', () => {
+  it('conta por nível usando o nível do dicionário', async () => {
+    await db.dictionaryEntries.bulkPut([
+      row('maison', { level: 'A1' }),
+      row('chat', { level: 'A1' }),
+      row('cuisine', { level: 'A2' }),
+      row('mot', { level: 'C2' }),
+    ])
+
+    expect(await vocabularyService.countByLevel()).toEqual({
+      A1: 2,
+      A2: 1,
+      B1: 0,
+      B2: 0,
+      C1: 0,
+      C2: 1,
+    })
+  })
+
+  it('filtra palavras por nível e exclui ids', async () => {
+    await db.dictionaryEntries.bulkPut([
+      row('maison', { level: 'A1' }),
+      row('chat', { level: 'A1' }),
+      row('cuisine', { level: 'A2' }),
+    ])
+
+    const words = await vocabularyService.getWords({
+      level: 'A1',
+      excludeIds: ['wikt:chat:NOUN'],
+    })
+
+    expect(words.map((word) => word.id)).toEqual(['wikt:maison:NOUN'])
+    expect(words[0]).toMatchObject({
+      id: 'wikt:maison:NOUN',
+      lemma: 'maison',
+      level: 'A1',
+      translations: ['maison pt'],
+      partOfSpeech: 'NOUN',
+    })
+  })
+
+  it('mantém palavras sem nível apenas em Todos', async () => {
+    await db.dictionaryEntries.bulkPut([
+      row('maison', { level: 'A1' }),
+      row('mystere'),
+    ])
+
+    const all = await vocabularyService.getWords()
+    const a1 = await vocabularyService.getWords({ level: 'A1' })
+    const b1 = await vocabularyService.getWords({ level: 'B1' })
+
+    expect(all.map((word) => word.id).sort()).toEqual(['wikt:maison:NOUN', 'wikt:mystere:NOUN'])
+    expect(all.find((word) => word.id === 'wikt:mystere:NOUN')?.level).toBe('UNLEVELED')
+    expect(a1.map((word) => word.id)).toEqual(['wikt:maison:NOUN'])
+    expect(b1).toEqual([])
+  })
+
+  it('aplica o índice levels.json a entradas antigas sem nível', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ 'wikt:maison:NOUN': 'A2' }), { status: 200 }),
+      ),
+    )
+    await db.dictionaryEntries.put(row('maison'))
+
+    expect((await vocabularyService.countByLevel()).A2).toBe(1)
+    expect((await vocabularyService.getWords({ level: 'A2' })).map((item) => item.id)).toEqual([
+      'wikt:maison:NOUN',
+    ])
+  })
+
+  it('busca palavra por id e deriva artigo de substantivo', async () => {
+    await db.dictionaryEntries.put(row('école', { gender: 'feminine', level: 'A1' }))
+
+    const word = await vocabularyService.getWordById('wikt:école:NOUN')
+
+    expect(word).toMatchObject({
+      id: 'wikt:école:NOUN',
+      lemma: 'école',
+      article: "l'",
+      level: 'A1',
+      gender: 'feminine',
+    })
+    expect(await vocabularyService.getWordById('nao-existe')).toBeNull()
+  })
+})

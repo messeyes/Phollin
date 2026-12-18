@@ -90,7 +90,8 @@ export function levelProgress(
   )
 
   for (const item of vocabulary) {
-    const entry = totals.get(item.level)
+    if (!ALL_LEVELS.includes(item.level as Level)) continue
+    const entry = totals.get(item.level as Level)
     if (!entry) continue
 
     entry.total += 1
