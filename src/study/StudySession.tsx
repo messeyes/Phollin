@@ -1,11 +1,14 @@
-import { useState } from 'react'
-import { Volume2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Check, Volume2, X } from 'lucide-react'
+import { saveQuizSession } from '../data/quiz-sessions'
+import type { QuizSessionLevel, QuizSessionMode } from '../domain/quiz'
 import type { ReviewRating } from '../domain/review'
 import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import { useLanguage } from '../languages/LanguageContext'
 import { SpeakButton } from './SpeakButton'
 import { TargetText } from './LanguageText'
+import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from './quiz-score'
 import {
   buildQuizQuestion,
   speechText,
@@ -24,14 +27,25 @@ interface StudySessionProps {
   cards: SessionCard[]
   pool?: readonly VocabularyItem[]
   voice: LanguageVoice
+  level?: QuizSessionLevel
   onAnswer: (itemId: string, rating: ReviewRating) => void
   onActivity?: () => void
   onFinish: (answered: number) => void
   onExit: () => void
+  onRestart?: () => void | Promise<void>
 }
 
 function optionText(item: VocabularyItem, direction: CardDirection): string {
   return direction === 'target-translation' ? item.translations[0] ?? '' : targetText(item)
+}
+
+function correctOptionText(question: QuizQuestion): string {
+  const answer = question.options[question.correctIndex] ?? ''
+  if (question.direction === 'translation-target') {
+    const meta = question.optionMeta[answer]
+    if (meta?.reading && meta.reading !== answer) return `${answer} (${meta.reading})`
+  }
+  return answer
 }
 
 export function StudySession({
@@ -39,10 +53,12 @@ export function StudySession({
   cards,
   pool,
   voice,
+  level = 'ALL',
   onAnswer,
   onActivity,
   onFinish,
   onExit,
+  onRestart,
 }: StudySessionProps) {
   const { config, preferences } = useLanguage()
   const [questions] = useState<QuizQuestion[]>(() =>
@@ -62,10 +78,128 @@ export function StudySession({
   const [revealed, setRevealed] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [answered, setAnswered] = useState(0)
+  const [answers, setAnswers] = useState<QuizAnswer[]>([])
+  const answersRef = useRef<QuizAnswer[]>([])
+  const [result, setResult] = useState<{ partial: boolean } | null>(null)
+  const finishedRef = useRef(false)
 
   const quizLike = mode === 'quiz' || mode === 'free'
   const question = quizLike ? questions[index] : undefined
   const card = quizLike ? question : cards[index]
+  const score = computeQuizScore(answers)
+
+  const finishSession = (partial: boolean) => {
+    if (finishedRef.current) return
+    finishedRef.current = true
+    const finalAnswers = answersRef.current
+    if (quizLike) {
+      const finalScore = computeQuizScore(finalAnswers)
+      void saveQuizSession({
+        at: new Date().toISOString(),
+        language: config.id,
+        level: level ?? 'ALL',
+        mode: mode as QuizSessionMode,
+        correct: finalScore.correct,
+        wrong: finalScore.wrong,
+      }).catch(() => undefined)
+    }
+    setResult({ partial })
+  }
+
+  if (result) {
+    const wrongQuestions = answers
+      .filter((entry) => !entry.correct)
+      .map((entry) => questions[entry.questionIndex])
+      .filter((entry): entry is QuizQuestion => entry !== undefined)
+
+    const correctWidth =
+      score.answered === 0 ? 0 : (score.correct / score.answered) * 100
+
+    return (
+      <section className="session">
+        <div className="session-inner">
+          <header className="session-header result-header">
+            <h2 className="result-title">
+              {result.partial ? messages.study.partialTitle : messages.study.resultTitle}
+            </h2>
+          </header>
+
+          <div className="result-card">
+            <p className="result-summary">
+              {messages.study.resultSummary(score.correct, score.wrong, score.percent)}
+            </p>
+            <div
+              className="result-bar"
+              role="img"
+              aria-label={messages.study.resultBarAria(score.correct, score.wrong)}
+            >
+              {score.answered > 0 ? (
+                <>
+                  <span
+                    className="result-correct"
+                    style={{ width: `${correctWidth}%` }}
+                  />
+                  <span
+                    className="result-wrong"
+                    style={{ width: `${100 - correctWidth}%` }}
+                  />
+                </>
+              ) : null}
+            </div>
+            <div className="result-meta">
+              <span>{messages.study.resultOf(score.correct, score.answered)}</span>
+              {result.partial ? (
+                <span>{messages.study.partialNote(score.answered, total)}</span>
+              ) : null}
+            </div>
+
+            <div className="result-wrong">
+              <h3>{messages.study.wrongTitle}</h3>
+              {wrongQuestions.length === 0 ? (
+                <p className="muted">{messages.study.noWrong}</p>
+              ) : (
+                <ul className="result-wrong-list">
+                  {wrongQuestions.map((wrongQuestion, wrongIndex) => (
+                    <li
+                      className="result-wrong-item"
+                      key={`${wrongQuestion.item.id}-${wrongIndex}`}
+                    >
+                      <div className="result-wrong-copy">
+                        <strong className="result-wrong-term">
+                          <TargetText item={wrongQuestion.item} />
+                        </strong>
+                        <span className="result-wrong-answer">
+                          {messages.study.correctAnswer(correctOptionText(wrongQuestion))}
+                        </span>
+                      </div>
+                      <SpeakButton
+                        voice={voice}
+                        text={speechText(wrongQuestion.item)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="result-actions">
+              <button
+                type="button"
+                className="primary"
+                disabled={!onRestart}
+                onClick={() => void onRestart?.()}
+              >
+                {messages.study.practiceAgain}
+              </button>
+              <button type="button" className="secondary" onClick={onExit}>
+                {messages.study.back}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   if (!card) {
     return (
@@ -104,8 +238,20 @@ export function StudySession({
         config.namePt,
       )
 
+  const handleExit = () => {
+    if (quizLike) {
+      finishSession(true)
+      return
+    }
+    onExit()
+  }
+
   const advance = (answeredCount: number) => {
     if (index + 1 >= total) {
+      if (quizLike) {
+        finishSession(false)
+        return
+      }
       onFinish(answeredCount)
       return
     }
@@ -133,9 +279,17 @@ export function StudySession({
   const choose = (optionIndex: number) => {
     if (selected !== null) return
 
+    const isCorrect = optionIndex === question?.correctIndex
     setSelected(optionIndex)
+    const nextAnswers = recordQuizAnswer(answersRef.current, {
+      questionIndex: index,
+      itemId: item.id,
+      correct: isCorrect,
+    })
+    answersRef.current = nextAnswers
+    setAnswers(nextAnswers)
     if (!isFree) {
-      onAnswer(item.id, optionIndex === question?.correctIndex ? 'good' : 'again')
+      onAnswer(item.id, isCorrect ? 'good' : 'again')
     }
     onActivity?.()
     setAnswered(answered + 1)
@@ -149,12 +303,31 @@ export function StudySession({
     <section className="session">
       <div className="session-inner">
         <header className="session-header">
-          <button className="session-exit" onClick={onExit}>
+          <button className="session-exit" onClick={handleExit}>
             {messages.study.exit}
           </button>
-          <span className="session-count">
-            {messages.study.progress(index + 1, total)}
-          </span>
+          <div className="session-meta">
+            <span className="session-count">
+              {messages.study.progress(index + 1, total)}
+            </span>
+            {quizLike ? (
+              <div
+                className="session-score"
+                role="status"
+                aria-live="polite"
+                aria-label={messages.study.scoreAria(score.correct, score.wrong)}
+              >
+                <span className="score-item score-correct" aria-hidden="true">
+                  <Check size={16} aria-hidden="true" />
+                  <strong>{score.correct}</strong>
+                </span>
+                <span className="score-item score-wrong" aria-hidden="true">
+                  <X size={16} aria-hidden="true" />
+                  <strong>{score.wrong}</strong>
+                </span>
+              </div>
+            ) : null}
+          </div>
         </header>
 
         <div className="progress-track" aria-hidden="true">

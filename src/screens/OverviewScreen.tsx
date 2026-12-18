@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CalendarDays,
   ChevronLeft,
@@ -56,10 +56,12 @@ export function OverviewScreen() {
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [running, setRunning] = useState<{
-    mode: StudyMode
+    id: number
+    mode: Extract<StudyMode, 'quiz' | 'free'>
     cards: SessionCard[]
     pool?: readonly VocabularyItem[]
   } | null>(null)
+  const runId = useRef(0)
   const [summary, setSummary] = useState<{ mode: StudyMode; count: number } | null>(null)
   const [preferences, setPreferences] = useState<FlashcardPreferences>(
     DEFAULT_FLASHCARD_PREFERENCES,
@@ -148,27 +150,6 @@ export function OverviewScreen() {
     )
   }
 
-  if (running) {
-    return (
-      <StudySession
-        mode={running.mode}
-        cards={running.cards}
-        pool={running.pool}
-        voice={voice}
-        onAnswer={(itemId, rating) => {
-          progressState.record(itemId, rating, today)
-          void logReview(itemId, rating, new Date(), language)
-        }}
-        onActivity={() => void recordStudyActivity(today)}
-        onFinish={(count) => {
-          setSummary({ mode: running.mode, count })
-          setRunning(null)
-        }}
-        onExit={() => setRunning(null)}
-      />
-    )
-  }
-
   const startPractice = async (mode: Extract<StudyMode, 'quiz' | 'free'>) => {
     if (!dictionary.installed || practiceBusy) return
     setPracticeBusy(true)
@@ -189,10 +170,34 @@ export function OverviewScreen() {
       )
       const cards = selected.map((item) => ({ item, direction: pickDirection() }))
       setSummary(null)
-      setRunning({ mode, cards, pool })
+      setRunning({ id: ++runId.current, mode, cards, pool })
     } finally {
       setPracticeBusy(false)
     }
+  }
+
+  if (running) {
+    return (
+      <StudySession
+        key={running.id}
+        mode={running.mode}
+        cards={running.cards}
+        pool={running.pool}
+        voice={voice}
+        level={preferences.level}
+        onAnswer={(itemId, rating) => {
+          progressState.record(itemId, rating, today)
+          void logReview(itemId, rating, new Date(), language)
+        }}
+        onActivity={() => void recordStudyActivity(today)}
+        onFinish={(count) => {
+          setSummary({ mode: running.mode, count })
+          setRunning(null)
+        }}
+        onExit={() => setRunning(null)}
+        onRestart={() => startPractice(running.mode)}
+      />
+    )
   }
 
   const todayCards = planner.days.find((day) => day.date === today)?.cards ?? 0

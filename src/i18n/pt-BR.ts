@@ -161,6 +161,21 @@ export const ptBR = {
     correct: 'Acertou!',
     wrong: 'Errou.',
     answerWas: (answer: string) => `Resposta: ${answer}`,
+    scoreAria: (correct: number, wrong: number) =>
+      `${correct} ${correct === 1 ? 'acerto' : 'acertos'}, ${wrong} ${wrong === 1 ? 'erro' : 'erros'}`,
+    resultTitle: 'Sessão concluída',
+    partialTitle: 'Sessão interrompida',
+    resultSummary: (correct: number, wrong: number, percent: number) =>
+      `${correct} ${correct === 1 ? 'acerto' : 'acertos'} · ${wrong} ${wrong === 1 ? 'erro' : 'erros'} · ${percent}%`,
+    resultBarAria: (correct: number, wrong: number) =>
+      `${correct} ${correct === 1 ? 'acerto' : 'acertos'} e ${wrong} ${wrong === 1 ? 'erro' : 'erros'}`,
+    resultOf: (correct: number, answered: number) => `${correct} de ${answered}`,
+    partialNote: (answered: number, total: number) =>
+      `${answered} de ${total} ${total === 1 ? 'pergunta respondida' : 'perguntas respondidas'}`,
+    wrongTitle: 'Palavras para revisar',
+    noWrong: 'Você não errou nenhuma palavra.',
+    correctAnswer: (answer: string) => `Resposta correta: ${answer}`,
+    practiceAgain: 'Praticar de novo',
     continue: 'Continuar',
     reviewDone: 'Sessão concluída',
     freeDone: 'Treino livre concluído',
