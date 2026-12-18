@@ -140,7 +140,7 @@ export function OverviewScreen() {
     if (!dictionary.installed || practiceBusy) return
     setPracticeBusy(true)
     try {
-      const pool = await vocabularyService.getWords({ level: preferences.level })
+      const pool = await vocabularyService.getStudyWords(preferences.level)
       const selected = await buildFreshWords(
         'quiz',
         preferences.level,

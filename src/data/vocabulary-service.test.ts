@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
+import { LEVELS } from '../domain/vocabulary'
+import { selectFreshWords } from '../study/selection'
 import { vocabularyService } from './vocabulary-service'
 
 function row(word: string, overrides: Partial<WiktionaryEntry> = {}): DictionaryEntryRow {
@@ -58,10 +60,7 @@ describe('vocabularyService', () => {
       row('cuisine', { level: 'A2' }),
     ])
 
-    const words = await vocabularyService.getWords({
-      level: 'A1',
-      excludeIds: ['wikt:chat:NOUN'],
-    })
+    const words = await vocabularyService.getStudyWords('A1', ['wikt:chat:NOUN'])
 
     expect(words.map((word) => word.id)).toEqual(['wikt:maison:NOUN'])
     expect(words[0]).toMatchObject({
@@ -80,7 +79,7 @@ describe('vocabularyService', () => {
       row('un', { id: 'wikt:un:NOUN', partOfSpeech: 'NOUN', gender: 'masculine', level: 'A1' }),
     ])
 
-    const words = await vocabularyService.getWords({ level: 'A1' })
+    const words = await vocabularyService.getStudyWords('A1')
 
     expect(words.map((word) => word.id).sort()).toEqual(['wikt:un:DET', 'wikt:un:NOUN'])
   })
@@ -91,7 +90,7 @@ describe('vocabularyService', () => {
       row('mystere', { level: 'A1', translations: [], meanings: ['définition en français'] }),
     ])
 
-    const words = await vocabularyService.getWords({ level: 'A1' })
+    const words = await vocabularyService.getStudyWords('A1')
 
     expect(words.map((word) => word.id)).toEqual(['wikt:maison:NOUN'])
     expect(words[0].translations).toEqual(['casa'])
@@ -104,9 +103,9 @@ describe('vocabularyService', () => {
       row('mystere'),
     ])
 
-    const all = await vocabularyService.getWords()
-    const a1 = await vocabularyService.getWords({ level: 'A1' })
-    const b1 = await vocabularyService.getWords({ level: 'B1' })
+    const all = await vocabularyService.getStudyWords()
+    const a1 = await vocabularyService.getStudyWords('A1')
+    const b1 = await vocabularyService.getStudyWords('B1')
 
     expect(all.map((word) => word.id).sort()).toEqual(['wikt:maison:NOUN', 'wikt:mystere:NOUN'])
     expect(all.find((word) => word.id === 'wikt:mystere:NOUN')?.level).toBe('UNLEVELED')
@@ -124,7 +123,7 @@ describe('vocabularyService', () => {
     await db.dictionaryEntries.put(row('maison'))
 
     expect((await vocabularyService.countByLevel()).A2).toBe(1)
-    expect((await vocabularyService.getWords({ level: 'A2' })).map((item) => item.id)).toEqual([
+    expect((await vocabularyService.getStudyWords('A2')).map((item) => item.id)).toEqual([
       'wikt:maison:NOUN',
     ])
   })
@@ -148,5 +147,38 @@ describe('vocabularyService', () => {
       gender: 'feminine',
     })
     expect(await vocabularyService.getWordById('nao-existe')).toBeNull()
+  })
+
+  it('faz countByLevel igual ao total de palavras distintas que o sorteio produz', async () => {
+    const entries: DictionaryEntryRow[] = [
+      row('un', { id: 'wikt:un:DET', partOfSpeech: 'DET', level: 'A1' }),
+      row('un', { id: 'wikt:un:PRON', partOfSpeech: 'PRON', level: 'A1' }),
+      row('maison', { level: 'A1' }),
+      row('sans', { level: 'A1', translations: [] }),
+    ]
+    for (const level of LEVELS) {
+      entries.push(row(`mot${level.toLowerCase()}`, { level }))
+    }
+    entries.push(row('horsniveau'))
+    await db.dictionaryEntries.bulkPut(entries)
+
+    const counts = await vocabularyService.countByLevel()
+    for (const level of LEVELS) {
+      const pool = await vocabularyService.getStudyWords(level)
+      const seen = new Map<string, number>()
+      const produced = new Set<string>()
+
+      for (let round = 0; round < pool.length; round += 1) {
+        const result = selectFreshWords(pool, seen, 1, () => 0.3)
+        expect(result.words).toHaveLength(1)
+        const id = result.words[0].id
+        produced.add(id)
+        seen.set(id, round + 1)
+      }
+
+      expect(counts[level]).toBe(pool.length)
+      expect(produced.size).toBe(counts[level])
+    }
+    expect((await vocabularyService.getStudyWords()).some((word) => word.id === 'wikt:horsniveau:NOUN')).toBe(true)
   })
 })

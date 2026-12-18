@@ -24,7 +24,7 @@ interface ActiveSession {
 }
 
 async function makeSession(preferences: FlashcardPreferences): Promise<ActiveSession> {
-  const pool = await vocabularyService.getWords({ level: preferences.level })
+  const pool = await vocabularyService.getStudyWords(preferences.level)
   const items = await buildFreshWords(
     'flashcards',
     preferences.level,

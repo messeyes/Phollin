@@ -12,7 +12,7 @@ async function readJson(file) {
 const manifest = await readJson('manifest.json')
 const levels = await readJson('levels.json')
 const table = Object.fromEntries(
-  LEVELS.map((level) => [level, { entradas: 0, com_pt: 0, sem_pt: 0 }]),
+  LEVELS.map((level) => [level, { entradas: 0, com_pt: 0, sem_pt: 0, estudo: 0 }]),
 )
 let total = 0
 let unlevelled = 0
@@ -21,6 +21,15 @@ const hasPt = (entry) =>
   (Array.isArray(entry.translations) &&
     entry.translations.some((value) => typeof value === 'string' && value.trim())) ||
   (typeof entry.translation === 'string' && entry.translation.trim() !== '')
+const articleFor = (entry) => {
+  const gender = entry.gender === 'masculine' || entry.gender === 'feminine' ? entry.gender : null
+  if (entry.partOfSpeech !== 'NOUN' || !gender) return ''
+  const first = entry.word.trim().charAt(0).toLocaleLowerCase('fr')
+  if (/[aeiouyàâäéèêëîïôöùûüh]/.test(first)) return "l'"
+  return gender === 'feminine' ? 'la ' : 'le '
+}
+const surface = (entry) => `${articleFor(entry)}${entry.word}`.toLocaleLowerCase('fr')
+const seenSurfaces = Object.fromEntries(LEVELS.map((level) => [level, new Set()]))
 
 for (const chunk of manifest.chunks) {
   const entries = await readJson(chunk.file)
@@ -33,8 +42,16 @@ for (const chunk of manifest.chunks) {
       continue
     }
     table[level].entradas += 1
-    if (hasPt(entry)) table[level].com_pt += 1
-    else table[level].sem_pt += 1
+    if (hasPt(entry)) {
+      table[level].com_pt += 1
+      const key = surface(entry)
+      if (!seenSurfaces[level].has(key)) {
+        seenSurfaces[level].add(key)
+        table[level].estudo += 1
+      }
+    } else {
+      table[level].sem_pt += 1
+    }
   }
 }
 

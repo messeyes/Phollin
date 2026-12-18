@@ -82,7 +82,7 @@ export function ProfileScreen() {
       const totals = await vocabularyService.countByLevel()
       const entries = await Promise.all(
         LEVELS.map(async (level) => {
-          const words = await vocabularyService.getWords({ level })
+          const words = await vocabularyService.getStudyWords(level)
           const total = totals[level]
           const responded = words.reduce(
             (count, word) => count + (progress.has(word.id) ? 1 : 0),

@@ -4,11 +4,6 @@ import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 import { loadDictionaryLevels } from './dictionary-store'
 
-export interface GetWordsOptions {
-  level?: Level | 'ALL'
-  excludeIds?: Iterable<string>
-}
-
 export interface LevelCounts {
   A1: number
   A2: number
@@ -91,7 +86,10 @@ export function toVocabularyItem(
   }
 }
 
-async function getWords({ level = 'ALL', excludeIds }: GetWordsOptions = {}): Promise<VocabularyItem[]> {
+async function getStudyWords(
+  level: Level | 'ALL' = 'ALL',
+  excludeIds?: Iterable<string>,
+): Promise<VocabularyItem[]> {
   const levels = await loadDictionaryLevels()
   const excluded = new Set(excludeIds ?? [])
 
@@ -131,22 +129,10 @@ async function getWords({ level = 'ALL', excludeIds }: GetWordsOptions = {}): Pr
 }
 
 async function countByLevel(): Promise<LevelCounts> {
-  const levels = await loadDictionaryLevels()
   const counts: LevelCounts = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 }
 
   for (const level of LEVELS) {
-    const ids = new Set(await db.dictionaryEntries.where('level').equals(level).primaryKeys())
-    const mappedIds = Object.entries(levels)
-      .filter(([, value]) => value === level)
-      .map(([id]) => id)
-    const missing = mappedIds.filter((id) => !ids.has(id))
-    if (missing.length > 0) {
-      const rows = await db.dictionaryEntries.bulkGet(missing)
-      rows.forEach((row, position) => {
-        if (row) ids.add(missing[position])
-      })
-    }
-    counts[level] = ids.size
+    counts[level] = (await getStudyWords(level)).length
   }
 
   return counts
@@ -160,4 +146,4 @@ async function getWordById(id: string): Promise<VocabularyItem | null> {
   return item.translations.length > 0 ? item : null
 }
 
-export const vocabularyService = { getWords, countByLevel, getWordById }
+export const vocabularyService = { getStudyWords, countByLevel, getWordById }
