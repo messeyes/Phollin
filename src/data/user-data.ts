@@ -3,8 +3,10 @@ import { LISTENING_KINDS, type ListeningResource } from '../domain/listening'
 import type { ReviewEvent, ReviewProgress } from '../domain/review'
 import type { SlangEntry } from '../domain/slang'
 import type { VocabularyItem } from '../domain/vocabulary'
+import type { Language, TranslationLanguage } from '../domain/vocabulary'
 import {
   ALL_LEVELS,
+  JLPT_LEVELS,
   PARTS_OF_SPEECH,
   REGISTERS,
   type Register,
@@ -78,24 +80,41 @@ function parseVocabularyItem(value: unknown): VocabularyItem | null {
 
   if (typeof id !== 'string' || id.length === 0) return null
   if (typeof lemma !== 'string' || lemma.trim() === '') return null
-  if (value.language !== 'fr') return null
+  const language = value.language === undefined ? 'fr' : value.language
+  if (language !== 'fr' && language !== 'en' && language !== 'ja') return null
   if (!PARTS_OF_SPEECH.includes(partOfSpeech as never)) return null
   if (!isStringArray(translations) || translations.length === 0) return null
   if (translations.some((translation) => translation.trim() === '')) return null
   if (!REGISTERS.includes(register as Register)) return null
-  if (!ALL_LEVELS.includes(level as never)) return null
+  const allowedLevels: readonly string[] = [...ALL_LEVELS, ...JLPT_LEVELS, 'UNLEVELED']
+  if (typeof level !== 'string' || !allowedLevels.includes(level)) return null
   if (typeof theme !== 'string' || theme.trim() === '') return null
   if (typeof source !== 'string' || source.trim() === '') return null
   if (!isOptionalString(article) || !isOptionalString(ipa)) return null
   if (!isOptionalString(example) || !isOptionalString(exampleTranslation)) return null
   if (!isOptionalString(region)) return null
+  if (!isOptionalString(value.reading) || !isOptionalString(value.romanization)) return null
+  if (
+    value.translationLanguage !== undefined &&
+    value.translationLanguage !== 'pt' &&
+    value.translationLanguage !== 'en'
+  ) {
+    return null
+  }
+  if (
+    value.ptOrigin !== undefined &&
+    value.ptOrigin !== 'humana' &&
+    value.ptOrigin !== 'automatica'
+  ) {
+    return null
+  }
   if (gender !== undefined && gender !== 'masculine' && gender !== 'feminine') {
     return null
   }
 
   return {
     id,
-    language: 'fr',
+    language: language as Language,
     lemma,
     partOfSpeech: partOfSpeech as VocabularyItem['partOfSpeech'],
     article,
@@ -106,6 +125,14 @@ function parseVocabularyItem(value: unknown): VocabularyItem | null {
     exampleTranslation,
     register: register as Register,
     region,
+    ...(value.reading !== undefined ? { reading: value.reading } : {}),
+    ...(value.romanization !== undefined ? { romanization: value.romanization } : {}),
+    ...(value.translationLanguage !== undefined
+      ? { translationLanguage: value.translationLanguage as TranslationLanguage }
+      : {}),
+    ...(value.ptOrigin !== undefined
+      ? { ptOrigin: value.ptOrigin as VocabularyItem['ptOrigin'] }
+      : {}),
     level: level as VocabularyItem['level'],
     theme,
     source,
@@ -130,17 +157,22 @@ function parseDeck(value: unknown): Deck | null {
 function parseListeningResource(value: unknown): ListeningResource | null {
   if (!isRecord(value)) return null
 
-  const { id, title, description, kind, level, url, source } = value
+  const { id, title, description, kind, level, url, source, language } = value
 
   if (typeof id !== 'string' || id.length === 0) return null
   if (typeof title !== 'string' || title.trim() === '') return null
   if (typeof description !== 'string' || typeof source !== 'string') return null
   if (typeof url !== 'string' || url.trim() === '') return null
   if (!LISTENING_KINDS.includes(kind as never)) return null
-  if (!ALL_LEVELS.includes(level as never)) return null
+  const listeningLevels: readonly string[] = [...ALL_LEVELS, ...JLPT_LEVELS]
+  if (typeof level !== 'string' || !listeningLevels.includes(level)) return null
+  if (language !== undefined && language !== 'fr' && language !== 'en' && language !== 'ja') {
+    return null
+  }
 
   return {
     id,
+    ...(language ? { language: language as Language } : {}),
     title,
     description,
     kind: kind as ListeningResource['kind'],
@@ -153,13 +185,23 @@ function parseListeningResource(value: unknown): ListeningResource | null {
 function parseSlangEntry(value: unknown): SlangEntry | null {
   if (!isRecord(value)) return null
 
-  const { id, expression, meaning, example } = value
+  const { id, expression, meaning, example, language, reading } = value
   if (typeof id !== 'string' || id === '') return null
   if (typeof expression !== 'string' || expression.trim() === '') return null
   if (typeof meaning !== 'string' || meaning.trim() === '') return null
-  if (!isOptionalString(example)) return null
+  if (!isOptionalString(example) || !isOptionalString(reading)) return null
+  if (language !== undefined && language !== 'fr' && language !== 'en' && language !== 'ja') {
+    return null
+  }
 
-  return { id, expression, meaning, example: example?.trim() || undefined }
+  return {
+    id,
+    ...(language ? { language: language as Language } : {}),
+    expression,
+    meaning,
+    example: example?.trim() || undefined,
+    reading: reading?.trim() || undefined,
+  }
 }
 
 function parseStudyDay(value: unknown): StudyDay | null {
@@ -182,7 +224,7 @@ function parseSetting(value: unknown): SettingRow | null {
 function parseReviewEvent(value: unknown): ReviewEvent | null {
   if (!isRecord(value)) return null
 
-  const { id, wordId, rating, at } = value
+  const { id, wordId, rating, at, language } = value
 
   if (typeof wordId !== 'string' || wordId.length === 0) return null
   if (rating !== 'again' && rating !== 'hard' && rating !== 'good' && rating !== 'easy') {
@@ -190,8 +232,17 @@ function parseReviewEvent(value: unknown): ReviewEvent | null {
   }
   if (!isValidDate(at)) return null
   if (id !== undefined && (!Number.isInteger(id) || (id as number) < 1)) return null
+  if (language !== undefined && language !== 'fr' && language !== 'en' && language !== 'ja') {
+    return null
+  }
 
-  return { id: id as number | undefined, wordId, rating, at }
+  return {
+    id: id as number | undefined,
+    ...(language ? { language: language as Language } : {}),
+    wordId,
+    rating,
+    at,
+  }
 }
 
 function parseList<T>(

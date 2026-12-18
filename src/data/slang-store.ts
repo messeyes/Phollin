@@ -1,8 +1,12 @@
 import type { SlangEntry } from '../domain/slang'
 import { db } from './db'
+import type { LanguageCode } from '../languages/config'
 
-export async function loadSlangEntries(): Promise<SlangEntry[]> {
-  return db.slangEntries.toArray()
+export async function loadSlangEntries(
+  language: LanguageCode = 'fr',
+): Promise<SlangEntry[]> {
+  const rows = await db.slangEntries.toArray()
+  return rows.filter((row) => (row.language ?? 'fr') === language)
 }
 
 export async function saveSlangEntry(entry: SlangEntry): Promise<void> {
@@ -13,6 +17,12 @@ export async function removeSlangEntry(id: string): Promise<void> {
   await db.slangEntries.delete(id)
 }
 
-export function newSlangEntry(): SlangEntry {
-  return { id: `slang:${crypto.randomUUID()}`, expression: '', meaning: '', example: '' }
+export function newSlangEntry(language: LanguageCode = 'fr'): SlangEntry {
+  return {
+    id: `slang:${language}:${crypto.randomUUID()}`,
+    language,
+    expression: '',
+    meaning: '',
+    example: '',
+  }
 }

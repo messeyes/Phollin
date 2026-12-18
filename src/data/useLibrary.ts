@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { VocabularyItem } from '../domain/vocabulary'
+import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { addDictionaryFavorite, removeDictionaryFavorite } from './dictionary-favorites'
 import { mergeVocabulary } from './custom-vocabulary'
@@ -50,7 +50,10 @@ export function useLibrary() {
     void saveFavorite(id, favorite)
   }, [])
 
-  const toggleDictionaryFavorite = useCallback(async (entry: WiktionaryEntry) => {
+  const toggleDictionaryFavorite = useCallback(async (
+    entry: WiktionaryEntry,
+    translationLanguage: TranslationLanguage = 'pt',
+  ) => {
     const next = new Set(favoritesRef.current)
 
     if (next.has(entry.id)) {
@@ -62,7 +65,7 @@ export function useLibrary() {
       return
     }
 
-    const word = await addDictionaryFavorite(entry)
+    const word = await addDictionaryFavorite(entry, translationLanguage)
     next.add(entry.id)
     favoritesRef.current = next
     setFavorites(next)

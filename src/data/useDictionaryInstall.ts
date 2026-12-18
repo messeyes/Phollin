@@ -9,6 +9,7 @@ import {
 export function formatDictionarySize(bytes: number): string {
   if (bytes <= 0) return '0 MB'
   if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`
   return `${Math.round(bytes / 1_000_000)} MB`
 }
 

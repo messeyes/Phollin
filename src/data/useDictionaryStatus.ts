@@ -5,21 +5,25 @@ import type { LanguageCode } from '../languages/config'
 
 export function useDictionaryStatus(language: LanguageCode = 'fr') {
   const download = useDictionaryInstall(false, language)
-  const [installed, setInstalled] = useState<boolean | null>(null)
+  const [status, setStatus] = useState<{ language: LanguageCode; installed: boolean } | null>(
+    null,
+  )
 
   useEffect(() => {
     let active = true
     loadDictionaryInstallStatus(language)
-      .then((status) => {
-        if (active) setInstalled(status.installed)
+      .then((next) => {
+        if (active) setStatus({ language, installed: next.installed })
       })
       .catch(() => {
-        if (active) setInstalled(false)
+        if (active) setStatus({ language, installed: false })
       })
     return () => {
       active = false
     }
   }, [download.phase, download.version, download.completedChunks, language])
+
+  const installed = status?.language === language ? status.installed : null
 
   return {
     installed,

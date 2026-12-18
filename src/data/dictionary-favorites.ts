@@ -1,4 +1,4 @@
-import type { VocabularyItem } from '../domain/vocabulary'
+import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 
@@ -9,12 +9,30 @@ function registerFor(entry: WiktionaryEntry): VocabularyItem['register'] {
   return 'neutral'
 }
 
+function glossesFor(entry: WiktionaryEntry, translationLanguage: TranslationLanguage): string[] {
+  const language = entry.language ?? 'fr'
+  if (translationLanguage === 'pt') {
+    if (entry.glossaryPt && entry.glossaryPt.length > 0) return entry.glossaryPt
+    if (language === 'fr') {
+      return entry.translations.length > 0
+        ? entry.translations
+        : entry.translation
+          ? [entry.translation]
+          : []
+    }
+    return []
+  }
+  return entry.glossaryEn ?? []
+}
+
 export async function addDictionaryFavorite(
   entry: WiktionaryEntry,
+  translationLanguage: TranslationLanguage = 'pt',
 ): Promise<VocabularyItem> {
+  const language = entry.language ?? 'fr'
   const word: VocabularyItem = {
     id: entry.id,
-    language: 'fr',
+    language,
     lemma: entry.word,
     partOfSpeech: entry.partOfSpeech,
     gender:
@@ -22,7 +40,11 @@ export async function addDictionaryFavorite(
         ? entry.gender
         : undefined,
     ipa: entry.ipa,
-    translations: entry.translations,
+    ...(entry.reading ? { reading: entry.reading } : {}),
+    ...(entry.romanization ? { romanization: entry.romanization } : {}),
+    ...(entry.ptOrigin ? { ptOrigin: entry.ptOrigin } : {}),
+    translations: glossesFor(entry, translationLanguage),
+    translationLanguage,
     example: entry.example,
     exampleTranslation: entry.exampleTranslation,
     register: registerFor(entry),
