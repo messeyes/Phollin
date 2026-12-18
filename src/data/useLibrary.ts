@@ -3,7 +3,6 @@ import type { VocabularyItem } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { addDictionaryFavorite, removeDictionaryFavorite } from './dictionary-favorites'
 import { mergeVocabulary } from './custom-vocabulary'
-import { VOCABULARY } from './vocabulary'
 import {
   addCustomWords,
   loadCustomWords,
@@ -70,7 +69,7 @@ export function useLibrary() {
     setCustomWords((current) => mergeVocabulary(current, [word]))
   }, [])
 
-  const vocabulary = useMemo(() => mergeVocabulary(VOCABULARY, customWords), [customWords])
+  const vocabulary = useMemo(() => mergeVocabulary([], customWords), [customWords])
 
   return { vocabulary, favorites, ready, addWords, toggleFavorite, toggleDictionaryFavorite }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { VOCABULARY } from '../data/vocabulary'
 import type { ReviewRating } from '../domain/review'
+import type { VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import {
   buildQuizQuestion,
@@ -15,6 +15,7 @@ export type StudyMode = 'review' | 'quiz' | 'free'
 interface StudySessionProps {
   mode: StudyMode
   cards: SessionCard[]
+  pool?: readonly VocabularyItem[]
   voice: FrenchVoice
   onAnswer: (itemId: string, rating: ReviewRating) => void
   onActivity?: () => void
@@ -39,6 +40,7 @@ function SpeakButton({ voice, text }: { voice: FrenchVoice; text: string }) {
 export function StudySession({
   mode,
   cards,
+  pool,
   voice,
   onAnswer,
   onActivity,
@@ -48,7 +50,11 @@ export function StudySession({
   const [questions] = useState<QuizQuestion[]>(() =>
     mode === 'quiz'
       ? cards.flatMap((card) => {
-          const question = buildQuizQuestion(card.item, VOCABULARY, card.direction)
+          const question = buildQuizQuestion(
+            card.item,
+            pool ?? cards.map((entry) => entry.item),
+            card.direction,
+          )
           return question ? [question] : []
         })
       : [],

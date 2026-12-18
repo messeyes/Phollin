@@ -1,32 +1,37 @@
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const LEVELS = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']
-const dir = new URL('../src/data/vocabulary/', import.meta.url)
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+const dir = new URL('../public/data/dictionary/', import.meta.url)
 
-const data = {}
-for (const level of LEVELS) {
-  data[level] = JSON.parse(await readFile(fileURLToPath(new URL(`${level}.json`, dir)), 'utf8'))
+async function readJson(file) {
+  return JSON.parse(await readFile(join(fileURLToPath(dir), file), "utf8"))
 }
 
-const seen = new Map()
-const problems = []
-for (const level of LEVELS) {
-  for (const word of data[level]) {
-    if (word.level !== level.toUpperCase()) problems.push(`nível errado: ${word.id} (${word.level})`)
-    if (!word.translations?.length || !word.example || !word.exampleTranslation || !word.theme || !word.register) {
-      problems.push(`campos incompletos: ${word.id}`)
-    }
-    if (word.partOfSpeech === 'NOUN' && (!word.article || !word.gender)) problems.push(`substantivo sem artigo/gênero: ${word.id}`)
-    const key = word.lemma.toLowerCase()
-    if (seen.has(key)) problems.push(`lema duplicado: "${word.lemma}" em ${seen.get(key)} e ${level}`)
-    seen.set(key, level)
+const manifest = await readJson('manifest.json')
+const levels = await readJson('levels.json')
+const counts = Object.fromEntries(LEVELS.map((level) => [level, 0]))
+let total = 0
+const ids = new Set()
+
+for (const chunk of manifest.chunks) {
+  const entries = await readJson(chunk.file)
+  total += entries.length
+  for (const entry of entries) {
+    ids.add(entry.id)
+    const level = levels[entry.id] ?? entry.level
+    if (level && level in counts) counts[level] += 1
   }
-  const ids = data[level].map((word) => word.id)
-  if (new Set(ids).size !== ids.length) problems.push(`${level}: ids duplicados dentro do arquivo`)
 }
 
-console.table(Object.fromEntries(LEVELS.map((level) => [level, { palavras: data[level].length }])))
-console.log('total:', LEVELS.reduce((sum, level) => sum + data[level].length, 0))
+const unlevelled = total - Object.values(counts).reduce((sum, count) => sum + count, 0)
+const problems = []
+for (const id of Object.keys(levels)) {
+  if (!ids.has(id)) problems.push(`id do índice sem entrada no dicionário: ${id}`)
+}
+
+console.table({ ...counts, SEM_NIVEL: unlevelled, TOTAL: total })
+console.log('total:', total)
 console.log(problems.length ? problems.join('\n') : 'sem problemas')
 if (problems.length) process.exitCode = 1
