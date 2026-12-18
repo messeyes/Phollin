@@ -581,7 +581,7 @@ input[type='text']::placeholder {
 }
 
 .session .voice-warning {
-  color: var(--page-muted);
+  color: var(--page-ink);
 }
 
 .options {
