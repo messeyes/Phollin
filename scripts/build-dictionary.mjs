@@ -462,7 +462,8 @@ export async function generateDictionary({
       for (let start = 0; start < entries.length; start += chunkSize) {
         const slice = entries.slice(start, start + chunkSize)
         part += 1
-        const name = `${letter}-${String(part).padStart(3, '0')}.json`
+        const prefix = letter === '#' ? 'other' : letter
+        const name = `${prefix}-${String(part).padStart(3, '0')}.json`
         const content = `${JSON.stringify(slice)}\n`
         await writeFile(join(outDir, name), content)
         chunks.push({
