@@ -6,6 +6,7 @@ import type { SlangEntry } from '../domain/slang'
 import type { DictionaryEntryRow, DictionaryKeyRow } from '../domain/wiktionary'
 import type { VocabularyItem } from '../domain/vocabulary'
 import type { StudyDay } from '../planner/planner'
+import type { QuizSessionRecord } from '../domain/quiz'
 
 interface FavoriteRow {
   id: string
@@ -30,6 +31,7 @@ export class PhollinDatabase extends Dexie {
   dictionaryStageEntries!: Table<DictionaryEntryRow, string>
   dictionaryIndex!: Table<DictionaryKeyRow, [string, string]>
   dictionaryMeta!: Table<SettingRow, string>
+  quizSessions!: Table<QuizSessionRecord, number>
 
   constructor(name = 'phollin') {
     super(name)
@@ -189,6 +191,22 @@ export class PhollinDatabase extends Dexie {
       dictionaryStageEntries: 'id, normalized, *searchKeys, level',
       dictionaryIndex: 'key, [key+entryId]',
       dictionaryMeta: 'key',
+    })
+    this.version(11).stores({
+      progress: 'id, nextReview, introducedOn',
+      customWords: 'id, level, theme',
+      favorites: 'id',
+      settings: 'key',
+      studyDays: 'date',
+      decks: 'id, kind',
+      reviewEvents: '++id, wordId, at',
+      listeningResources: 'id, kind',
+      slangEntries: 'id',
+      dictionaryEntries: 'id, normalized, *searchKeys, level',
+      dictionaryStageEntries: 'id, normalized, *searchKeys, level',
+      dictionaryIndex: 'key, [key+entryId]',
+      dictionaryMeta: 'key',
+      quizSessions: '++id, at, language, level, mode',
     })
   }
 }

@@ -75,3 +75,51 @@ describe('migração do dicionário', () => {
     upgraded.close()
   })
 })
+
+
+describe('migração de resultados de quiz', () => {
+  it('adiciona a tabela de sessões sem perder o histórico existente', async () => {
+    const name = `phollin-quiz-migration-${Date.now()}-${Math.random()}`
+    names.push(name)
+    const old = new Dexie(name)
+    old.version(10).stores({
+      progress: 'id, nextReview, introducedOn',
+      customWords: 'id, level, theme',
+      favorites: 'id',
+      settings: 'key',
+      studyDays: 'date',
+      decks: 'id, kind',
+      reviewEvents: '++id, wordId, at',
+      listeningResources: 'id, kind',
+      slangEntries: 'id',
+      dictionaryEntries: 'id, normalized, *searchKeys, level',
+      dictionaryStageEntries: 'id, normalized, *searchKeys, level',
+      dictionaryIndex: 'key, [key+entryId]',
+      dictionaryMeta: 'key',
+    })
+    await old.open()
+    await old.table('settings').put({ key: 'dailyGoal', value: 30 })
+    await old.table('reviewEvents').put({
+      wordId: 'fr:maison:NOUN',
+      rating: 'good',
+      at: '2026-12-14T10:00:00.000Z',
+    })
+    old.close()
+
+    const upgraded = new PhollinDatabase(name)
+    await upgraded.open()
+
+    expect(await upgraded.settings.get('dailyGoal')).toEqual({ key: 'dailyGoal', value: 30 })
+    expect(await upgraded.reviewEvents.count()).toBe(1)
+    await upgraded.quizSessions.add({
+      at: '2026-12-14T10:05:00.000Z',
+      language: 'fr',
+      level: 'A1',
+      mode: 'quiz',
+      correct: 4,
+      wrong: 1,
+    })
+    expect(await upgraded.quizSessions.count()).toBe(1)
+    upgraded.close()
+  })
+})

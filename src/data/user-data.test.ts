@@ -14,6 +14,7 @@ beforeEach(async () => {
     db.reviewEvents.clear(),
     db.listeningResources.clear(),
     db.slangEntries.clear(),
+    db.quizSessions.clear(),
   ])
 })
 
@@ -72,6 +73,14 @@ describe('dados do usuário', () => {
       meaning: 'tudo bem',
       example: 'Ça marche !',
     })
+    await db.quizSessions.add({
+      at: '2026-12-14T10:05:00.000Z',
+      language: 'fr',
+      level: 'A1',
+      mode: 'quiz',
+      correct: 3,
+      wrong: 1,
+    })
 
     const parsed = parseUserData(await serializeUserData())
 
@@ -87,6 +96,9 @@ describe('dados do usuário', () => {
     expect(parsed.data.reviewEvents).toHaveLength(1)
     expect(parsed.data.listeningResources).toHaveLength(1)
     expect(parsed.data.slangEntries).toHaveLength(1)
+    expect(parsed.data.quizSessions).toEqual([
+      expect.objectContaining({ language: 'fr', level: 'A1', mode: 'quiz', correct: 3, wrong: 1 }),
+    ])
   })
 
   it('recusa versão desconhecida e favoritos duplicados', () => {
@@ -123,5 +135,6 @@ describe('dados do usuário', () => {
     if (!parsed.ok) return
     expect(parsed.data.listeningResources).toEqual([])
     expect(parsed.data.slangEntries).toEqual([])
+    expect(parsed.data.quizSessions).toEqual([])
   })
 })

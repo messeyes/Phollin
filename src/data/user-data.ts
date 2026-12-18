@@ -12,6 +12,7 @@ import {
   type Register,
 } from '../domain/vocabulary'
 import type { StudyDay } from '../planner/planner'
+import type { QuizSessionRecord } from '../domain/quiz'
 import { db } from './db'
 import { parseProgressExport } from './progress-transfer'
 
@@ -32,6 +33,7 @@ export interface UserData {
   reviewEvents: ReviewEvent[]
   listeningResources: ListeningResource[]
   slangEntries: SlangEntry[]
+  quizSessions: QuizSessionRecord[]
 }
 
 export type UserDataImportResult =
@@ -245,6 +247,30 @@ function parseReviewEvent(value: unknown): ReviewEvent | null {
   }
 }
 
+function parseQuizSession(value: unknown): QuizSessionRecord | null {
+  if (!isRecord(value)) return null
+
+  const { id, at, language, level, mode, correct, wrong } = value
+  const allowedLevels: readonly string[] = [...ALL_LEVELS, ...JLPT_LEVELS, 'ALL', 'UNLEVELED']
+  if (id !== undefined && (!Number.isInteger(id) || (id as number) < 1)) return null
+  if (!isValidDate(at)) return null
+  if (language !== 'fr' && language !== 'en' && language !== 'ja') return null
+  if (typeof level !== 'string' || !allowedLevels.includes(level)) return null
+  if (mode !== 'quiz' && mode !== 'free') return null
+  if (!Number.isInteger(correct) || (correct as number) < 0) return null
+  if (!Number.isInteger(wrong) || (wrong as number) < 0) return null
+
+  return {
+    ...(id !== undefined ? { id: id as number } : {}),
+    at,
+    language: language as Language,
+    level: level as QuizSessionRecord['level'],
+    mode,
+    correct: correct as number,
+    wrong: wrong as number,
+  }
+}
+
 function parseList<T>(
   value: unknown,
   parse: (entry: unknown) => T | null,
@@ -282,6 +308,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
     reviewEvents,
     listeningResources,
     slangEntries,
+    quizSessions,
   ] = await Promise.all([
     db.progress.toArray(),
     db.customWords.toArray(),
@@ -292,6 +319,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
     db.reviewEvents.toArray(),
     db.listeningResources.toArray(),
     db.slangEntries.toArray(),
+    db.quizSessions.toArray(),
   ])
 
   return JSON.stringify(
@@ -307,6 +335,7 @@ export async function serializeUserData(now: Date = new Date()): Promise<string>
       reviewEvents,
       listeningResources,
       slangEntries,
+      quizSessions,
     },
     null,
     2,
@@ -351,6 +380,10 @@ export function parseUserData(text: string): UserDataImportResult {
     parseSlangEntry,
     (entry) => entry.id,
   )
+  const quizSessions = parseList(
+    raw.quizSessions === undefined ? [] : raw.quizSessions,
+    parseQuizSession,
+  )
 
   if (
     !customWords ||
@@ -360,7 +393,8 @@ export function parseUserData(text: string): UserDataImportResult {
     !decks ||
     !reviewEvents ||
     !listeningResources ||
-    !slangEntries
+    !slangEntries ||
+    !quizSessions
   ) {
     return { ok: false }
   }
@@ -379,6 +413,7 @@ export function parseUserData(text: string): UserDataImportResult {
       reviewEvents,
       listeningResources,
       slangEntries,
+      quizSessions,
     },
   }
 }
@@ -401,6 +436,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
       db.reviewEvents,
       db.listeningResources,
       db.slangEntries,
+      db.quizSessions,
     ],
     async () => {
       await Promise.all([
@@ -413,6 +449,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
         db.reviewEvents.clear(),
         db.listeningResources.clear(),
         db.slangEntries.clear(),
+        db.quizSessions.clear(),
       ])
 
       await db.progress.bulkPut(data.progress)
@@ -424,6 +461,7 @@ export async function importUserData(text: string): Promise<UserDataImportResult
       await db.reviewEvents.bulkPut(data.reviewEvents)
       await db.listeningResources.bulkPut(data.listeningResources)
       await db.slangEntries.bulkPut(data.slangEntries)
+      await db.quizSessions.bulkPut(data.quizSessions)
     },
   )
 
