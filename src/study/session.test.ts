@@ -321,7 +321,26 @@ describe('buildQuizQuestion', () => {
     expect(question!.options).toContain('cachorro')
   })
 
-  it('retorna nulo quando não há alternativa da mesma classe', () => {
-    expect(buildQuizQuestion(nouns[0], [nouns[0], verb], 'fr-pt')).toBeNull()
+  it('usa outra classe como alternativa quando não há da mesma classe', () => {
+    const question = buildQuizQuestion(nouns[0], [nouns[0], verb], 'fr-pt')
+
+    expect(question).not.toBeNull()
+    expect(question!.options).toHaveLength(2)
+    expect(question!.options).toContain('falar')
+  })
+
+  it('prefere alternativas do mesmo nível antes de outros níveis', () => {
+    const a1 = word('fr:chat:NOUN', 'NOUN', 'gato', 'chat', { level: 'A1' })
+    const otherLevel = word('fr:chien:NOUN', 'NOUN', 'cachorro', 'chien', { level: 'B2' })
+    const sameLevel = [
+      word('fr:maison:NOUN', 'NOUN', 'casa', 'maison', { level: 'A1' }),
+      word('fr:livre:NOUN', 'NOUN', 'livro', 'livre', { level: 'A1' }),
+      word('fr:table:NOUN', 'NOUN', 'mesa', 'table', { level: 'A1' }),
+    ]
+
+    const question = buildQuizQuestion(a1, [a1, otherLevel, ...sameLevel], 'pt-fr')
+
+    expect(question!.options).toEqual(expect.arrayContaining(['maison', 'livre', 'table']))
+    expect(question!.options).not.toContain('chien')
   })
 })

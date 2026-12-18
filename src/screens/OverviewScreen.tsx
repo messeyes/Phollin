@@ -12,12 +12,21 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { loadFirstUseAt } from '../data/first-use'
+import {
+  DEFAULT_FLASHCARD_PREFERENCES,
+  loadFlashcardPreferences,
+  type FlashcardPreferences,
+} from '../data/flashcard-preferences'
+import { buildFreshWords } from '../data/seen-words'
+import { useDictionaryStatus } from '../data/useDictionaryStatus'
+import { vocabularyService } from '../data/vocabulary-service'
 import { recordStudyActivity } from '../data/planner-store'
 import { loadReviewEvents, logReview } from '../data/review-events'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { parseLocalDate, todayLocal, type LocalDate } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
+import type { VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import {
   addMonths,
@@ -33,7 +42,7 @@ import {
 } from '../overview/overview'
 import { buildForecast } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
-import { buildDailySession, buildFreeSession, type SessionCard } from '../study/session'
+import { buildFreeSession, pickDirection, type SessionCard } from '../study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useFrenchVoice } from '../study/useFrenchVoice'
 
@@ -42,11 +51,18 @@ const text = messages.overview
 export function OverviewScreen() {
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const [running, setRunning] = useState<{ mode: StudyMode; cards: SessionCard[] } | null>(
-    null,
-  )
+  const [running, setRunning] = useState<{
+    mode: StudyMode
+    cards: SessionCard[]
+    pool?: readonly VocabularyItem[]
+  } | null>(null)
   const [summary, setSummary] = useState<{ mode: StudyMode; count: number } | null>(null)
+  const [preferences, setPreferences] = useState<FlashcardPreferences>(
+    DEFAULT_FLASHCARD_PREFERENCES,
+  )
+  const [quizBusy, setQuizBusy] = useState(false)
   const library = useLibrary()
+  const dictionary = useDictionaryStatus()
   const progressState = useProgress()
   const planner = usePlanner()
   const voice = useFrenchVoice()
@@ -67,10 +83,15 @@ export function OverviewScreen() {
     }
   }, [])
 
-  const daily = useMemo(
-    () => buildDailySession(library.vocabulary, progressState.progress, today),
-    [library.vocabulary, progressState.progress, today],
-  )
+  useEffect(() => {
+    let active = true
+    loadFlashcardPreferences().then((saved) => {
+      if (active) setPreferences(saved)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const view = useMemo(() => {
     const byDay = reviewsByDay(events ?? [])
@@ -101,6 +122,7 @@ export function OverviewScreen() {
       <StudySession
         mode={running.mode}
         cards={running.cards}
+        pool={running.pool}
         voice={voice}
         onAnswer={(itemId, rating) => {
           progressState.record(itemId, rating, today)
@@ -119,6 +141,25 @@ export function OverviewScreen() {
   const start = (mode: StudyMode, cards: SessionCard[]) => {
     setSummary(null)
     setRunning({ mode, cards })
+  }
+
+  const startQuiz = async () => {
+    if (!dictionary.installed || quizBusy) return
+    setQuizBusy(true)
+    try {
+      const pool = await vocabularyService.getWords({ level: preferences.level })
+      const selected = await buildFreshWords(
+        'quiz',
+        preferences.level,
+        pool,
+        preferences.perSession,
+      )
+      const cards = selected.map((item) => ({ item, direction: pickDirection() }))
+      start('quiz', cards)
+      setRunning({ mode: 'quiz', cards, pool })
+    } finally {
+      setQuizBusy(false)
+    }
   }
 
   const todayCards = planner.days.find((day) => day.date === today)?.cards ?? 0
@@ -241,24 +282,37 @@ export function OverviewScreen() {
           <Sparkles size={20} aria-hidden="true" />
         </header>
 
-        <div className="practice-actions">
-          <button
-            className="primary"
-            disabled={daily.length === 0}
-            onClick={() => start('quiz', daily)}
-          >
-            {messages.study.quiz}
-          </button>
-          <button
-            className="secondary"
-            onClick={() => start('free', buildFreeSession(library.vocabulary))}
-          >
-            {messages.study.free}
-          </button>
-        </div>
-        <p className="muted small">
-          {daily.length === 0 ? messages.study.allDone : messages.study.freeHint}
-        </p>
+        {dictionary.ready && !dictionary.installed ? (
+          <>
+            <p>{messages.dictionary.needForStudy}</p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void dictionary.install()}
+            >
+              {messages.dictionary.installDictionary}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="practice-actions">
+              <button
+                className="primary"
+                disabled={quizBusy || !dictionary.ready || !dictionary.installed}
+                onClick={() => void startQuiz()}
+              >
+                {messages.study.quiz}
+              </button>
+              <button
+                className="secondary"
+                onClick={() => start('free', buildFreeSession(library.vocabulary))}
+              >
+                {messages.study.free}
+              </button>
+            </div>
+            <p className="muted small">{messages.study.freeHint}</p>
+          </>
+        )}
       </section>
 
       <section className="panel activity-panel" aria-labelledby="activity-title">

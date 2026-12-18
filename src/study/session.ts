@@ -122,27 +122,33 @@ export function buildQuizQuestion(
   random: () => number = Math.random,
 ): QuizQuestion | null {
   const textOf = (entry: VocabularyItem) =>
-    direction === 'fr-pt' ? entry.translations[0] ?? '' : entry.lemma
+    direction === 'fr-pt' ? entry.translations[0] ?? '' : frenchText(entry)
 
   const answer = textOf(item)
   const seen = new Set([answer])
   const distractors: string[] = []
+  const groups: Array<(entry: VocabularyItem) => boolean> = [
+    (entry) => entry.level === item.level && entry.partOfSpeech === item.partOfSpeech,
+    (entry) => entry.level === item.level,
+    (entry) => entry.partOfSpeech === item.partOfSpeech,
+  ]
 
-  const companions = shuffle(
-    vocabulary.filter(
-      (entry) => entry.id !== item.id && entry.partOfSpeech === item.partOfSpeech,
-    ),
-    random,
-  )
+  for (const matches of groups) {
+    if (distractors.length >= 3) break
+    const companions = shuffle(
+      vocabulary.filter((entry) => entry.id !== item.id && matches(entry)),
+      random,
+    )
 
-  for (const companion of companions) {
-    const text = textOf(companion)
-    if (seen.has(text)) continue
+    for (const companion of companions) {
+      const text = textOf(companion)
+      if (!text || seen.has(text)) continue
 
-    seen.add(text)
-    distractors.push(text)
+      seen.add(text)
+      distractors.push(text)
 
-    if (distractors.length === 3) break
+      if (distractors.length === 3) break
+    }
   }
 
   if (distractors.length === 0) return null
