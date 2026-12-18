@@ -1,5 +1,6 @@
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
-import { LEVELS, type Level } from '../domain/vocabulary'
+import { JLPT_LEVELS, LEVELS, type Level } from '../domain/vocabulary'
+import { languageKey, type LanguageCode } from '../languages/config'
 import type {
   DictionaryEntryRow,
   DictionaryManifest,
@@ -64,7 +65,7 @@ class DictionaryInstallFailure extends Error {
   }
 }
 
-let installState: DictionaryInstallState = {
+const initialState: DictionaryInstallState = {
   phase: 'idle',
   downloaded: 0,
   total: 0,
@@ -75,10 +76,18 @@ let installState: DictionaryInstallState = {
   error: null,
 }
 
+const installStates = new Map<LanguageCode, DictionaryInstallState>()
 const installListeners = new Set<() => void>()
 
-function updateInstallState(patch: Partial<DictionaryInstallState>): void {
-  installState = { ...installState, ...patch }
+function stateFor(language: LanguageCode): DictionaryInstallState {
+  return installStates.get(language) ?? initialState
+}
+
+function updateInstallState(
+  language: LanguageCode,
+  patch: Partial<DictionaryInstallState>,
+): void {
+  installStates.set(language, { ...stateFor(language), ...patch })
   for (const listener of installListeners) listener()
 }
 
@@ -89,8 +98,8 @@ export function subscribeDictionaryInstall(listener: () => void): () => void {
   }
 }
 
-export function getDictionaryInstallState(): DictionaryInstallState {
-  return installState
+export function getDictionaryInstallState(language: LanguageCode = 'fr'): DictionaryInstallState {
+  return stateFor(language)
 }
 
 function errorKind(error: unknown): DictionaryInstallErrorKind {
@@ -130,8 +139,19 @@ function logFailure(context: string, error: unknown, response?: Response): void 
   console.error('Falha no download do dicionário:', JSON.stringify(detail, null, 2))
 }
 
-function dataUrl(file: string): string {
-  return `${import.meta.env.BASE_URL}data/dictionary/${encodeURIComponent(file)}`
+function dataUrl(file: string, language: LanguageCode = 'fr'): string {
+  return `${import.meta.env.BASE_URL}data/dictionary/${language}/${encodeURIComponent(file)}`
+}
+
+function metaKey(language: LanguageCode, key: string): string {
+  return languageKey(language, key)
+}
+
+async function getMeta(language: LanguageCode, key: string) {
+  const prefixed = await db.dictionaryMeta.get(metaKey(language, key))
+  if (prefixed) return prefixed
+  if (language === 'fr') return db.dictionaryMeta.get(key)
+  return undefined
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -178,10 +198,10 @@ function readProgressRecord(value: unknown): DictionaryProgressRecord | null {
   }
 }
 
-async function fetchManifest(): Promise<DictionaryManifest> {
+async function fetchManifest(language: LanguageCode): Promise<DictionaryManifest> {
   let response: Response
   try {
-    response = await fetch(dataUrl('manifest.json'))
+    response = await fetch(dataUrl('manifest.json', language))
   } catch (error) {
     logFailure('manifest fetch', error)
     throw new DictionaryInstallFailure('network', 'Não foi possível ler o manifesto do dicionário.')
@@ -230,20 +250,22 @@ async function sha256(buffer: ArrayBuffer): Promise<string> {
     .join('')
 }
 
+const VALID_LEVELS = [...LEVELS, ...JLPT_LEVELS]
+
 function readLevels(value: unknown): Record<string, Level> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
   const levels: Record<string, Level> = {}
   for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof raw === 'string' && (LEVELS as readonly string[]).includes(raw)) {
+    if (typeof raw === 'string' && VALID_LEVELS.includes(raw as (typeof VALID_LEVELS)[number])) {
       levels[key] = raw as Level
     }
   }
   return levels
 }
 
-async function fetchLevels(): Promise<Record<string, Level>> {
+async function fetchLevels(language: LanguageCode): Promise<Record<string, Level>> {
   try {
-    const response = await fetch(dataUrl('levels.json'))
+    const response = await fetch(dataUrl('levels.json', language))
     if (!response.ok) return {}
     return readLevels(await response.json())
   } catch {
@@ -251,43 +273,70 @@ async function fetchLevels(): Promise<Record<string, Level>> {
   }
 }
 
-export async function loadDictionaryLevels(): Promise<Record<string, Level>> {
-  const row = await db.dictionaryMeta.get(LEVELS_KEY)
+export async function loadDictionaryLevels(
+  language: LanguageCode = 'fr',
+): Promise<Record<string, Level>> {
+  const row = await getMeta(language, LEVELS_KEY)
   const saved = readLevels(row?.value)
   if (Object.keys(saved).length > 0) return saved
 
-  const fetched = await fetchLevels()
+  const fetched = await fetchLevels(language)
   if (Object.keys(fetched).length > 0) {
-    await db.dictionaryMeta.put({ key: LEVELS_KEY, value: fetched })
+    await db.dictionaryMeta.put({ key: metaKey(language, LEVELS_KEY), value: fetched })
   }
   return fetched
 }
 
-function toRow(entry: WiktionaryEntry, level?: Level): DictionaryEntryRow {
+function toRow(entry: WiktionaryEntry, level: Level | undefined, language: LanguageCode): DictionaryEntryRow {
   const keys = new Set<string>()
-  const add = (value: string) => {
-    const normalized = normalizeWiktionaryWord(value)
+  const add = (value: string | undefined) => {
+    if (!value) return
+    const normalized = normalizeWiktionaryWord(value, language)
     if (normalized) keys.add(normalized)
   }
 
   add(entry.word)
+  add(entry.reading)
+  add(entry.romanization)
   entry.forms.forEach(add)
   entry.translations.forEach(add)
+  entry.glossaryEn?.forEach(add)
+  entry.glossaryPt?.forEach(add)
 
   const resolvedLevel = entry.level ?? level
   return {
     ...entry,
+    language: entry.language ?? language,
+    normalized: normalizeWiktionaryWord(entry.word, language),
     ...(resolvedLevel ? { level: resolvedLevel } : {}),
     searchKeys: [...keys],
   }
 }
 
-async function saveInstallation(installation: DictionaryInstallation): Promise<void> {
-  await db.dictionaryMeta.put({ key: INSTALLATION_KEY, value: installation })
+async function saveInstallation(
+  language: LanguageCode,
+  installation: DictionaryInstallation,
+): Promise<void> {
+  await db.dictionaryMeta.put({ key: metaKey(language, INSTALLATION_KEY), value: installation })
 }
 
-async function saveStaging(progress: DictionaryProgressRecord): Promise<void> {
-  await db.dictionaryMeta.put({ key: STAGING_KEY, value: progress })
+async function saveStaging(
+  language: LanguageCode,
+  progress: DictionaryProgressRecord,
+): Promise<void> {
+  await db.dictionaryMeta.put({ key: metaKey(language, STAGING_KEY), value: progress })
+}
+
+async function deleteRowsForLanguage(
+  tableName: 'dictionaryEntries' | 'dictionaryStageEntries',
+  language: LanguageCode,
+): Promise<void> {
+  const table = db.table(tableName)
+  const rows = (await table.toArray()) as DictionaryEntryRow[]
+  const ids = rows
+    .filter((row) => (row.language ?? 'fr') === language)
+    .map((row) => row.id)
+  if (ids.length > 0) await table.bulkDelete(ids)
 }
 
 async function requestPersistentStorage(): Promise<void> {
@@ -304,10 +353,13 @@ async function requestPersistentStorage(): Promise<void> {
   }
 }
 
-async function fetchChunkEntries(chunk: DictionaryManifest['chunks'][number]): Promise<WiktionaryEntry[]> {
+async function fetchChunkEntries(
+  chunk: DictionaryManifest['chunks'][number],
+  language: LanguageCode,
+): Promise<WiktionaryEntry[]> {
   let response: Response
   try {
-    response = await fetch(dataUrl(chunk.file))
+    response = await fetch(dataUrl(chunk.file, language))
   } catch (error) {
     logFailure(`chunk fetch ${chunk.file}`, error)
     throw new DictionaryInstallFailure('network', `Não foi possível baixar ${chunk.file}.`)
@@ -335,10 +387,10 @@ async function fetchChunkEntries(chunk: DictionaryManifest['chunks'][number]): P
   }
 }
 
-async function fetchSlang(): Promise<WiktionaryEntry[]> {
+async function fetchSlang(language: LanguageCode): Promise<WiktionaryEntry[]> {
   let response: Response
   try {
-    response = await fetch(dataUrl('slang.json'))
+    response = await fetch(dataUrl('slang.json', language))
   } catch (error) {
     logFailure('slang fetch', error)
     throw new DictionaryInstallFailure('network', 'Não foi possível baixar as gírias.')
@@ -369,12 +421,13 @@ function progressCallback(
 }
 
 async function installFresh(
+  language: LanguageCode,
   manifest: DictionaryManifest,
   installation: DictionaryInstallation | null,
   totalBytes: number,
   onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
 ): Promise<void> {
-  const levels = await fetchLevels()
+  const levels = await fetchLevels(language)
   const resumable =
     installation && !installation.complete && installation.version === manifest.version
       ? installation
@@ -382,9 +435,9 @@ async function installFresh(
 
   if (!resumable) {
     await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
-      await db.dictionaryEntries.clear()
-      await db.dictionaryMeta.delete(SLANG_KEY)
-      await saveInstallation({
+      await deleteRowsForLanguage('dictionaryEntries', language)
+      await db.dictionaryMeta.delete(metaKey(language, SLANG_KEY))
+      await saveInstallation(language, {
         version: manifest.version,
         chunks: [],
         count: 0,
@@ -400,7 +453,7 @@ async function installFresh(
   const totalChunks = manifest.chunks.length
 
   if (resumable) {
-    updateInstallState({
+    updateInstallState(language, {
       phase: 'downloading',
       downloaded,
       completedChunks: completed.size,
@@ -413,15 +466,15 @@ async function installFresh(
   for (const chunk of manifest.chunks) {
     if (completed.has(chunk.file)) continue
 
-    const entries = await fetchChunkEntries(chunk)
-    const rows = entries.map((entry) => toRow(entry, levels[entry.id]))
+    const entries = await fetchChunkEntries(chunk, language)
+    const rows = entries.map((entry) => toRow(entry, levels[entry.id], language))
     completed.add(chunk.file)
     count += rows.length
     downloaded += chunk.bytes
 
     await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
       await db.dictionaryEntries.bulkPut(rows)
-      await saveInstallation({
+      await saveInstallation(language, {
         version: manifest.version,
         chunks: [...completed],
         count,
@@ -430,7 +483,7 @@ async function installFresh(
       })
     })
 
-    updateInstallState({
+    updateInstallState(language, {
       phase: 'downloading',
       downloaded,
       completedChunks: completed.size,
@@ -440,11 +493,11 @@ async function installFresh(
     progressCallback(onProgress, completed.size, totalChunks, downloaded, totalBytes)
   }
 
-  const slang = await fetchSlang()
+  const slang = await fetchSlang(language)
   await db.transaction('rw', db.dictionaryMeta, async () => {
-    await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
-    await db.dictionaryMeta.put({ key: LEVELS_KEY, value: levels })
-    await saveInstallation({
+    await db.dictionaryMeta.put({ key: metaKey(language, SLANG_KEY), value: slang })
+    await db.dictionaryMeta.put({ key: metaKey(language, LEVELS_KEY), value: levels })
+    await saveInstallation(language, {
       version: manifest.version,
       chunks: [...completed],
       count: manifest.count,
@@ -455,20 +508,21 @@ async function installFresh(
 }
 
 async function installUpdate(
+  language: LanguageCode,
   manifest: DictionaryManifest,
   totalBytes: number,
   onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
 ): Promise<void> {
-  const levels = await fetchLevels()
-  const stagingRow = await db.dictionaryMeta.get(STAGING_KEY)
+  const levels = await fetchLevels(language)
+  const stagingRow = await getMeta(language, STAGING_KEY)
   const existing = readProgressRecord(stagingRow?.value)
   const resumable = existing && existing.version === manifest.version ? existing : null
 
   if (!resumable) {
     await db.transaction('rw', db.dictionaryStageEntries, db.dictionaryMeta, async () => {
-      await db.dictionaryStageEntries.clear()
-      await db.dictionaryMeta.delete(STAGING_KEY)
-      await db.dictionaryMeta.delete(STAGING_SLANG_KEY)
+      await deleteRowsForLanguage('dictionaryStageEntries', language)
+      await db.dictionaryMeta.delete(metaKey(language, STAGING_KEY))
+      await db.dictionaryMeta.delete(metaKey(language, STAGING_SLANG_KEY))
     })
   }
 
@@ -478,7 +532,7 @@ async function installUpdate(
   const totalChunks = manifest.chunks.length
 
   if (resumable) {
-    updateInstallState({
+    updateInstallState(language, {
       phase: 'downloading',
       downloaded,
       completedChunks: completed.size,
@@ -491,15 +545,15 @@ async function installUpdate(
   for (const chunk of manifest.chunks) {
     if (completed.has(chunk.file)) continue
 
-    const entries = await fetchChunkEntries(chunk)
-    const rows = entries.map((entry) => toRow(entry, levels[entry.id]))
+    const entries = await fetchChunkEntries(chunk, language)
+    const rows = entries.map((entry) => toRow(entry, levels[entry.id], language))
     completed.add(chunk.file)
     count += rows.length
     downloaded += chunk.bytes
 
     await db.transaction('rw', db.dictionaryStageEntries, db.dictionaryMeta, async () => {
       await db.dictionaryStageEntries.bulkPut(rows)
-      await saveStaging({
+      await saveStaging(language, {
         version: manifest.version,
         chunks: [...completed],
         count,
@@ -507,7 +561,7 @@ async function installUpdate(
       })
     })
 
-    updateInstallState({
+    updateInstallState(language, {
       phase: 'downloading',
       downloaded,
       completedChunks: completed.size,
@@ -518,7 +572,7 @@ async function installUpdate(
     progressCallback(onProgress, completed.size, totalChunks, downloaded, totalBytes)
   }
 
-  const slang = await fetchSlang()
+  const slang = await fetchSlang(language)
 
   await db.transaction(
     'rw',
@@ -526,25 +580,19 @@ async function installUpdate(
     db.dictionaryStageEntries,
     db.dictionaryMeta,
     async () => {
-      await db.dictionaryEntries.clear()
+      await deleteRowsForLanguage('dictionaryEntries', language)
 
-      let lastKey: string | null = null
-      while (true) {
-        const batch: DictionaryEntryRow[] =
-          lastKey === null
-            ? await db.dictionaryStageEntries.orderBy(':id').limit(500).toArray()
-            : await db.dictionaryStageEntries.where(':id').above(lastKey).limit(500).toArray()
-        if (batch.length === 0) break
-        await db.dictionaryEntries.bulkPut(batch)
-        lastKey = batch[batch.length - 1].id
-      }
+      const staged = (await db.dictionaryStageEntries.toArray()).filter(
+        (row) => (row.language ?? 'fr') === language,
+      )
+      if (staged.length > 0) await db.dictionaryEntries.bulkPut(staged)
 
-      await db.dictionaryStageEntries.clear()
-      await db.dictionaryMeta.delete(STAGING_KEY)
-      await db.dictionaryMeta.delete(STAGING_SLANG_KEY)
-      await db.dictionaryMeta.put({ key: SLANG_KEY, value: slang })
-      await db.dictionaryMeta.put({ key: LEVELS_KEY, value: levels })
-      await saveInstallation({
+      await deleteRowsForLanguage('dictionaryStageEntries', language)
+      await db.dictionaryMeta.delete(metaKey(language, STAGING_KEY))
+      await db.dictionaryMeta.delete(metaKey(language, STAGING_SLANG_KEY))
+      await db.dictionaryMeta.put({ key: metaKey(language, SLANG_KEY), value: slang })
+      await db.dictionaryMeta.put({ key: metaKey(language, LEVELS_KEY), value: levels })
+      await saveInstallation(language, {
         version: manifest.version,
         chunks: [...completed],
         count: manifest.count,
@@ -555,13 +603,17 @@ async function installUpdate(
   )
 }
 
-export async function loadDictionarySlangEntries(): Promise<WiktionaryEntry[]> {
-  const row = await db.dictionaryMeta.get(SLANG_KEY)
+export async function loadDictionarySlangEntries(
+  language: LanguageCode = 'fr',
+): Promise<WiktionaryEntry[]> {
+  const row = await getMeta(language, SLANG_KEY)
   return Array.isArray(row?.value) ? (row.value as WiktionaryEntry[]) : []
 }
 
-export async function loadDictionaryInstallStatus(): Promise<DictionaryInstallStatus> {
-  const row = await db.dictionaryMeta.get(INSTALLATION_KEY)
+export async function loadDictionaryInstallStatus(
+  language: LanguageCode = 'fr',
+): Promise<DictionaryInstallStatus> {
+  const row = await getMeta(language, INSTALLATION_KEY)
   const installation = readInstallation(row?.value)
   return {
     installed: installation?.complete ?? false,
@@ -574,8 +626,9 @@ export async function loadDictionaryInstallStatus(): Promise<DictionaryInstallSt
 
 export async function installDictionary(
   onProgress?: (completed: number, total: number, bytes: number, totalBytes: number) => void,
+  language: LanguageCode = 'fr',
 ): Promise<void> {
-  updateInstallState({
+  updateInstallState(language, {
     phase: 'checking',
     downloaded: 0,
     total: 0,
@@ -588,14 +641,14 @@ export async function installDictionary(
 
   try {
     await requestPersistentStorage()
-    const status = await loadDictionaryInstallStatus()
+    const status = await loadDictionaryInstallStatus(language)
     let manifest: DictionaryManifest
 
     try {
-      manifest = await fetchManifest()
+      manifest = await fetchManifest(language)
     } catch (error) {
       if (status.installed) {
-        updateInstallState({
+        updateInstallState(language, {
           phase: 'complete',
           downloaded: status.bytes,
           total: status.bytes,
@@ -612,7 +665,7 @@ export async function installDictionary(
     const totalChunks = manifest.chunks.length
 
     if (status.installed && status.version === manifest.version) {
-      updateInstallState({
+      updateInstallState(language, {
         phase: 'complete',
         downloaded: totalBytes,
         total: totalBytes,
@@ -626,7 +679,7 @@ export async function installDictionary(
     }
 
     const updating = status.installed
-    updateInstallState({
+    updateInstallState(language, {
       phase: 'downloading',
       downloaded: 0,
       total: totalBytes,
@@ -638,13 +691,13 @@ export async function installDictionary(
     })
 
     if (updating) {
-      await installUpdate(manifest, totalBytes, onProgress)
+      await installUpdate(language, manifest, totalBytes, onProgress)
     } else {
-      const row = await db.dictionaryMeta.get(INSTALLATION_KEY)
-      await installFresh(manifest, readInstallation(row?.value), totalBytes, onProgress)
+      const row = await getMeta(language, INSTALLATION_KEY)
+      await installFresh(language, manifest, readInstallation(row?.value), totalBytes, onProgress)
     }
 
-    updateInstallState({
+    updateInstallState(language, {
       phase: 'complete',
       downloaded: totalBytes,
       total: totalBytes,
@@ -665,20 +718,22 @@ export async function installDictionary(
       size: detail?.size ?? null,
       stack: detail?.stack ?? null,
     })
-    updateInstallState({ phase: 'error', error: errorKind(error) })
+    updateInstallState(language, { phase: 'error', error: errorKind(error) })
     throw error
   }
 }
 
-let activeInstall: Promise<void> | null = null
+const activeInstalls = new Map<LanguageCode, Promise<void>>()
 
-export function startDictionaryInstall(): Promise<void> {
-  if (activeInstall) return activeInstall
-  activeInstall = installDictionary()
+export function startDictionaryInstall(language: LanguageCode = 'fr'): Promise<void> {
+  const existing = activeInstalls.get(language)
+  if (existing) return existing
+  const active = installDictionary(undefined, language)
     .then(() => {})
     .catch((error: unknown) => {
       const detail = error as Error & { status?: number; url?: string; contentType?: string; size?: number }
       console.error('Instalação do dicionário falhou:', {
+        language,
         message: detail?.message ?? String(error),
         kind: errorKind(error),
         status: detail?.status ?? null,
@@ -689,7 +744,27 @@ export function startDictionaryInstall(): Promise<void> {
       })
     })
     .finally(() => {
-      activeInstall = null
+      activeInstalls.delete(language)
     })
-  return activeInstall
+  activeInstalls.set(language, active)
+  return active
+}
+
+export async function removeDictionary(language: LanguageCode = 'fr'): Promise<void> {
+  await db.transaction('rw', db.dictionaryEntries, db.dictionaryMeta, async () => {
+    await deleteRowsForLanguage('dictionaryEntries', language)
+    await db.dictionaryMeta.delete(metaKey(language, INSTALLATION_KEY))
+    await db.dictionaryMeta.delete(metaKey(language, STAGING_KEY))
+    await db.dictionaryMeta.delete(metaKey(language, STAGING_SLANG_KEY))
+    await db.dictionaryMeta.delete(metaKey(language, SLANG_KEY))
+    await db.dictionaryMeta.delete(metaKey(language, LEVELS_KEY))
+  })
+  updateInstallState(language, { ...initialState })
+}
+
+export async function estimateDictionarySize(
+  language: LanguageCode = 'fr',
+): Promise<number> {
+  const manifest = await fetchManifest(language)
+  return manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0)
 }

@@ -1,4 +1,5 @@
 import { addDays, type LocalDate } from './dates'
+import type { Language } from './vocabulary'
 
 export const INITIAL_EASE = 2.5
 export const MIN_EASE = 1.3
@@ -16,6 +17,7 @@ export interface ReviewProgress {
 
 export interface ReviewEvent {
   id?: number
+  language?: Language
   wordId: string
   rating: ReviewRating
   at: string

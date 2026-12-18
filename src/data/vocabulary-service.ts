@@ -1,20 +1,27 @@
-import type { PartOfSpeech, Register, VocabularyItem, VocabularyLevel, Level } from '../domain/vocabulary'
-import { LEVELS, UNLEVELED_LEVEL } from '../domain/vocabulary'
+import type {
+  Language,
+  LanguageLevel,
+  Level,
+  PartOfSpeech,
+  PtOrigin,
+  Register,
+  TranslationLanguage,
+  VocabularyItem,
+  VocabularyLevel,
+} from '../domain/vocabulary'
+import { UNLEVELED_LEVEL } from '../domain/vocabulary'
 import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
+import { LANGUAGES, type LanguageCode } from '../languages/config'
 import { db } from './db'
 import { loadDictionaryLevels } from './dictionary-store'
 
-export interface LevelCounts {
-  A1: number
-  A2: number
-  B1: number
-  B2: number
-  C1: number
-  C2: number
-}
+export type LevelCounts = Record<string, number>
 
-function isCefrLevel(value: unknown): value is Level {
-  return typeof value === 'string' && (LEVELS as readonly string[]).includes(value)
+function isLanguageLevel(value: unknown, language: LanguageCode): value is LanguageLevel {
+  return (
+    typeof value === 'string' &&
+    (LANGUAGES[language].levels as readonly string[]).includes(value)
+  )
 }
 
 function registerFor(entry: WiktionaryEntry): Register {
@@ -25,81 +32,134 @@ function registerFor(entry: WiktionaryEntry): Register {
 }
 
 function articleFor(
+  language: Language,
   partOfSpeech: PartOfSpeech,
   gender: 'masculine' | 'feminine' | undefined,
   word: string,
 ): string | undefined {
-  if (partOfSpeech !== 'NOUN' || !gender) return undefined
+  if (language !== 'fr' || partOfSpeech !== 'NOUN' || !gender) return undefined
   const first = word.trim().charAt(0).toLocaleLowerCase('fr')
   if (/[aeiouyàâäéèêëîïôöùûüh]/.test(first)) return "l'"
   return gender === 'feminine' ? 'la' : 'le'
 }
 
-function translationsFor(entry: WiktionaryEntry): string[] {
-  const values =
-    entry.translations.length > 0
-      ? entry.translations
-      : entry.translation
-        ? [entry.translation]
-        : []
-  return values.map((value) => value.trim()).filter((value) => value !== '')
+function clean(values: readonly string[] | undefined): string[] {
+  return (values ?? []).map((value) => value.trim()).filter((value) => value !== '')
 }
 
-function resolveLevel(entry: DictionaryEntryRow, index: Record<string, Level>): VocabularyLevel {
-  if (isCefrLevel(entry.level)) return entry.level
+function ptGlosses(entry: WiktionaryEntry): string[] {
+  const glossary = clean(entry.glossaryPt)
+  if (glossary.length > 0) return glossary
+  return clean(entry.translations.length > 0 ? entry.translations : entry.translation ? [entry.translation] : [])
+}
+
+function enGlosses(entry: WiktionaryEntry): string[] {
+  return clean(entry.glossaryEn)
+}
+
+function translationsFor(entry: WiktionaryEntry, language: TranslationLanguage): string[] {
+  return language === 'pt' ? ptGlosses(entry) : enGlosses(entry)
+}
+
+function resolveTranslation(
+  language: LanguageCode,
+  translationLanguage: TranslationLanguage | undefined,
+): TranslationLanguage {
+  const config = LANGUAGES[language]
+  if (translationLanguage && config.translationLanguages.includes(translationLanguage)) {
+    return translationLanguage
+  }
+  return config.defaultTranslationLanguage
+}
+
+function resolveLevel(
+  entry: DictionaryEntryRow,
+  index: Record<string, LanguageLevel>,
+  language: LanguageCode,
+): VocabularyLevel {
+  if (isLanguageLevel(entry.level, language)) return entry.level
   const indexed = index[entry.id]
-  return isCefrLevel(indexed) ? indexed : UNLEVELED_LEVEL
+  return isLanguageLevel(indexed, language) ? indexed : UNLEVELED_LEVEL
 }
 
 function surfaceKey(item: VocabularyItem): string {
   const article = item.article
     ? `${item.article}${item.article.endsWith("'") ? '' : ' '}`
     : ''
-  return `${article}${item.lemma}`.toLocaleLowerCase('fr')
+  return `${article}${item.lemma}`.toLocaleLowerCase(item.language)
 }
 
 export function toVocabularyItem(
   entry: WiktionaryEntry,
   level: VocabularyLevel = UNLEVELED_LEVEL,
+  language: LanguageCode = entry.language ?? 'fr',
+  translationLanguage: TranslationLanguage = LANGUAGES[language].defaultTranslationLanguage,
 ): VocabularyItem {
   const gender =
     entry.gender === 'masculine' || entry.gender === 'feminine' ? entry.gender : undefined
   const partOfSpeech: PartOfSpeech = entry.partOfSpeech
+  const article = articleFor(language, partOfSpeech, gender, entry.word)
 
   return {
     id: entry.id,
-    language: 'fr',
+    language,
     lemma: entry.word,
     partOfSpeech,
-    ...(articleFor(partOfSpeech, gender, entry.word)
-      ? { article: articleFor(partOfSpeech, gender, entry.word) }
-      : {}),
+    ...(article ? { article } : {}),
     ...(gender ? { gender } : {}),
     ...(entry.ipa ? { ipa: entry.ipa } : {}),
-    translations: translationsFor(entry),
+    ...(entry.reading ? { reading: entry.reading } : {}),
+    ...(entry.romanization ? { romanization: entry.romanization } : {}),
+    ...(entry.ptOrigin ? { ptOrigin: entry.ptOrigin as PtOrigin } : {}),
+    translations: translationsFor(entry, translationLanguage),
+    translationLanguage,
     ...(entry.example ? { example: entry.example } : {}),
     ...(entry.exampleTranslation ? { exampleTranslation: entry.exampleTranslation } : {}),
     register: registerFor(entry),
     level,
-    theme: entry.categories?.[0] ?? 'dicionário',
+    theme: entry.categories?.[0] ?? 'dicionario',
     source: 'wiktionary',
   }
 }
 
 async function getStudyWords(
-  level: Level | 'ALL' = 'ALL',
+  language: LanguageCode,
+  level?: LanguageLevel | 'ALL',
+  translationLanguage?: TranslationLanguage,
   excludeIds?: Iterable<string>,
+): Promise<VocabularyItem[]>
+async function getStudyWords(
+  level?: Level | 'ALL',
+  excludeIds?: Iterable<string>,
+): Promise<VocabularyItem[]>
+async function getStudyWords(
+  first: LanguageCode | Level | 'ALL' = 'ALL',
+  second?: (Level | 'ALL') | Iterable<string>,
+  third?: TranslationLanguage,
+  fourth?: Iterable<string>,
 ): Promise<VocabularyItem[]> {
-  const levels = await loadDictionaryLevels()
+  const isLanguage = first === 'fr' || first === 'en' || first === 'ja'
+  const language: LanguageCode = isLanguage ? first : 'fr'
+  const level = isLanguage ? ((second as Level | 'ALL' | undefined) ?? 'ALL') : first
+  const translationLanguage = third
+  const excludeIds = isLanguage ? fourth : (second as Iterable<string> | undefined)
+  const resolvedLanguage = resolveTranslation(language, translationLanguage)
+  if (level !== 'ALL' && !isLanguageLevel(level, language)) return []
+
+  const levels = await loadDictionaryLevels(language) as Record<string, LanguageLevel>
   const excluded = new Set(excludeIds ?? [])
 
   let rows: DictionaryEntryRow[]
   if (level === 'ALL') {
-    rows = await db.dictionaryEntries.toArray()
+    rows = (await db.dictionaryEntries.toArray()).filter(
+      (row) => (row.language ?? 'fr') === language,
+    )
   } else {
     const byId = new Map<string, DictionaryEntryRow>()
     const indexed = await db.dictionaryEntries.where('level').equals(level).toArray()
-    for (const row of indexed) byId.set(row.id, row)
+    for (const row of indexed) {
+      if ((row.language ?? 'fr') === language) byId.set(row.id, row)
+    }
 
     const mapIds = Object.entries(levels)
       .filter(([, value]) => value === level)
@@ -108,7 +168,7 @@ async function getStudyWords(
     if (mapIds.length > 0) {
       const extras = await db.dictionaryEntries.bulkGet(mapIds)
       extras.forEach((row, position) => {
-        if (row) byId.set(mapIds[position], row)
+        if (row && (row.language ?? 'fr') === language) byId.set(mapIds[position], row)
       })
     }
     rows = [...byId.values()]
@@ -118,7 +178,7 @@ async function getStudyWords(
   const surfaces = new Set<string>()
   for (const row of rows) {
     if (excluded.has(row.id)) continue
-    const item = toVocabularyItem(row, resolveLevel(row, levels))
+    const item = toVocabularyItem(row, resolveLevel(row, levels, language), language, resolvedLanguage)
     if (item.translations.length === 0) continue
     const key = surfaceKey(item)
     if (surfaces.has(key)) continue
@@ -128,21 +188,30 @@ async function getStudyWords(
   return words
 }
 
-async function countByLevel(): Promise<LevelCounts> {
-  const counts: LevelCounts = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 }
-
-  for (const level of LEVELS) {
-    counts[level] = (await getStudyWords(level)).length
+async function countByLevel(
+  language: LanguageCode = 'fr',
+  translationLanguage?: TranslationLanguage,
+): Promise<LevelCounts> {
+  const counts: LevelCounts = {}
+  for (const level of LANGUAGES[language].levels) {
+    counts[level] = 0
   }
-
+  for (const level of LANGUAGES[language].levels) {
+    counts[level] = (await getStudyWords(language, level, translationLanguage)).length
+  }
   return counts
 }
 
-async function getWordById(id: string): Promise<VocabularyItem | null> {
+async function getWordById(
+  id: string,
+  translationLanguage?: TranslationLanguage,
+): Promise<VocabularyItem | null> {
   const row = await db.dictionaryEntries.get(id)
   if (!row) return null
-  const levels = await loadDictionaryLevels()
-  const item = toVocabularyItem(row, resolveLevel(row, levels))
+  const language = (row.language ?? 'fr') as LanguageCode
+  const resolved = resolveTranslation(language, translationLanguage)
+  const levels = await loadDictionaryLevels(language) as Record<string, LanguageLevel>
+  const item = toVocabularyItem(row, resolveLevel(row, levels, language), language, resolved)
   return item.translations.length > 0 ? item : null
 }
 

@@ -21,7 +21,7 @@ function row(
     ...overrides,
   }
   const keys = new Set(
-    [entry.word, ...entry.forms, ...entry.translations].map(normalizeWiktionaryWord),
+    [entry.word, ...entry.forms, ...entry.translations].map((value) => normalizeWiktionaryWord(value)),
   )
   return { ...entry, searchKeys: [...keys] }
 }

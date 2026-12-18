@@ -85,13 +85,14 @@ export function levelProgress(
   vocabulary: readonly VocabularyItem[],
   progress: ReadonlyMap<string, ReviewProgress>,
 ): LevelProgress[] {
-  const totals = new Map<Level, { started: number; total: number }>(
+  const allowed: readonly string[] = ALL_LEVELS
+  const totals = new Map<string, { started: number; total: number }>(
     ALL_LEVELS.map((level) => [level, { started: 0, total: 0 }]),
   )
 
   for (const item of vocabulary) {
-    if (!ALL_LEVELS.includes(item.level as Level)) continue
-    const entry = totals.get(item.level as Level)
+    if (!allowed.includes(item.level)) continue
+    const entry = totals.get(item.level)
     if (!entry) continue
 
     entry.total += 1

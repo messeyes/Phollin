@@ -1,9 +1,15 @@
-import type { Level, PartOfSpeech } from './vocabulary'
+import type { Language, Level, PartOfSpeech, PtOrigin } from './vocabulary'
 
 export interface WiktionaryEntry {
   id: string
+  language?: Language
   word: string
   normalized: string
+  reading?: string
+  romanization?: string
+  glossaryEn?: string[]
+  glossaryPt?: string[]
+  ptOrigin?: PtOrigin
   partOfSpeech: PartOfSpeech
   gender?: string
   ipa?: string

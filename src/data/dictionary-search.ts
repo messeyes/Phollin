@@ -1,9 +1,11 @@
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
 import type { Level } from '../domain/vocabulary'
+import type { LanguageCode } from '../languages/config'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 
 export interface DictionarySearchOptions {
+  language?: LanguageCode
   query?: string
   letter?: string
   level?: Level
@@ -19,28 +21,31 @@ export interface DictionarySearchResult {
 export async function searchDictionaryEntries(
   options: DictionarySearchOptions = {},
 ): Promise<DictionarySearchResult> {
-  const normalized = normalizeWiktionaryWord(options.query ?? '')
+  const language = options.language ?? 'fr'
+  const normalized = normalizeWiktionaryWord(options.query ?? '', language)
   const limit = Math.max(0, options.limit ?? 20)
   const offset = Math.max(0, options.offset ?? 0)
+  const matches = (entry: WiktionaryEntry) =>
+    (entry.language ?? 'fr') === language && (!options.level || entry.level === options.level)
 
   if (!normalized) {
-    const letter = normalizeWiktionaryWord(options.letter ?? '')
+    const letter = normalizeWiktionaryWord(options.letter ?? '', language)
     const base = letter
       ? db.dictionaryEntries.where('normalized').between(letter, `${letter}\uffff`, true, true)
-      : db.dictionaryEntries.orderBy('normalized')
-    const collection = options.level
-      ? base.filter((entry) => entry.level === options.level)
-      : base
+      : language === 'fr'
+        ? db.dictionaryEntries.orderBy('normalized')
+        : db.dictionaryEntries.toCollection()
+    const collection = base.filter(matches)
     const total = await collection.count()
     const rows = await collection.offset(offset).limit(limit).toArray()
     return { entries: rows, total }
   }
 
   const exact = (await db.dictionaryEntries.where('normalized').equals(normalized).toArray())
-    .filter((entry) => !options.level || entry.level === options.level)
+    .filter(matches)
     .sort(
       (left, right) =>
-        left.word.localeCompare(right.word, 'fr') ||
+        left.word.localeCompare(right.word, language) ||
         left.partOfSpeech.localeCompare(right.partOfSpeech),
     )
   const seen = new Set(exact.map((entry) => entry.id))
@@ -57,7 +62,7 @@ export async function searchDictionaryEntries(
   await prefix.each((row) => {
     if (seen.has(row.id)) return
     seen.add(row.id)
-    if (options.level && row.level !== options.level) return
+    if (!matches(row)) return
     addPageEntry(row, total)
     total += 1
   })
@@ -68,7 +73,8 @@ export async function searchDictionaryEntries(
 export async function suggestDictionaryEntries(
   query: string,
   limit = 8,
+  language: LanguageCode = 'fr',
 ): Promise<string[]> {
-  const result = await searchDictionaryEntries({ query, limit: limit * 2 })
+  const result = await searchDictionaryEntries({ query, language, limit: limit * 2 })
   return [...new Set(result.entries.map((entry) => entry.word))].slice(0, limit)
 }
