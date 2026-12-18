@@ -11,9 +11,16 @@ async function readJson(file) {
 
 const manifest = await readJson('manifest.json')
 const levels = await readJson('levels.json')
-const counts = Object.fromEntries(LEVELS.map((level) => [level, 0]))
+const table = Object.fromEntries(
+  LEVELS.map((level) => [level, { entradas: 0, com_pt: 0, sem_pt: 0 }]),
+)
 let total = 0
+let unlevelled = 0
 const ids = new Set()
+const hasPt = (entry) =>
+  (Array.isArray(entry.translations) &&
+    entry.translations.some((value) => typeof value === 'string' && value.trim())) ||
+  (typeof entry.translation === 'string' && entry.translation.trim() !== '')
 
 for (const chunk of manifest.chunks) {
   const entries = await readJson(chunk.file)
@@ -21,17 +28,22 @@ for (const chunk of manifest.chunks) {
   for (const entry of entries) {
     ids.add(entry.id)
     const level = levels[entry.id] ?? entry.level
-    if (level && level in counts) counts[level] += 1
+    if (!level || !(level in table)) {
+      unlevelled += 1
+      continue
+    }
+    table[level].entradas += 1
+    if (hasPt(entry)) table[level].com_pt += 1
+    else table[level].sem_pt += 1
   }
 }
 
-const unlevelled = total - Object.values(counts).reduce((sum, count) => sum + count, 0)
 const problems = []
 for (const id of Object.keys(levels)) {
   if (!ids.has(id)) problems.push(`id do índice sem entrada no dicionário: ${id}`)
 }
 
-console.table({ ...counts, SEM_NIVEL: unlevelled, TOTAL: total })
-console.log('total:', total)
+console.table(table)
+console.log({ sem_nivel: unlevelled, total })
 console.log(problems.length ? problems.join('\n') : 'sem problemas')
 if (problems.length) process.exitCode = 1

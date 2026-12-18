@@ -85,6 +85,19 @@ describe('vocabularyService', () => {
     expect(words.map((word) => word.id).sort()).toEqual(['wikt:un:DET', 'wikt:un:NOUN'])
   })
 
+  it('exclui entradas sem tradução em português mesmo com definição em francês', async () => {
+    await db.dictionaryEntries.bulkPut([
+      row('maison', { level: 'A1', translations: ['casa'] }),
+      row('mystere', { level: 'A1', translations: [], meanings: ['définition en français'] }),
+    ])
+
+    const words = await vocabularyService.getWords({ level: 'A1' })
+
+    expect(words.map((word) => word.id)).toEqual(['wikt:maison:NOUN'])
+    expect(words[0].translations).toEqual(['casa'])
+    expect(await vocabularyService.getWordById('wikt:mystere:NOUN')).toBeNull()
+  })
+
   it('mantém palavras sem nível apenas em Todos', async () => {
     await db.dictionaryEntries.bulkPut([
       row('maison', { level: 'A1' }),

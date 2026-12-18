@@ -41,10 +41,13 @@ function articleFor(
 }
 
 function translationsFor(entry: WiktionaryEntry): string[] {
-  if (entry.translations.length > 0) return entry.translations
-  if (entry.translation?.trim()) return [entry.translation]
-  const meaning = entry.meanings.find((item) => item.trim())
-  return meaning ? [meaning] : []
+  const values =
+    entry.translations.length > 0
+      ? entry.translations
+      : entry.translation
+        ? [entry.translation]
+        : []
+  return values.map((value) => value.trim()).filter((value) => value !== '')
 }
 
 function resolveLevel(entry: DictionaryEntryRow, index: Record<string, Level>): VocabularyLevel {
