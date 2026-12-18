@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { ReviewProgress } from '../domain/review'
 import type { PartOfSpeech, VocabularyItem } from '../domain/vocabulary'
 import {
-  buildDailySession,
-  buildFreeSession,
   buildQuizQuestion,
   buildSelectionSession,
   frenchText,
   pickDirection,
 } from './session'
-
-const TODAY = '2026-12-13'
 
 function word(
   id: string,
@@ -31,21 +26,6 @@ function word(
     source: 'teste',
     ...extra,
   }
-}
-
-function progress(id: string, overrides: Partial<ReviewProgress> = {}): ReviewProgress {
-  return {
-    id,
-    ease: 2.5,
-    interval: 1,
-    repetitions: 1,
-    nextReview: TODAY,
-    ...overrides,
-  }
-}
-
-function progressMap(entries: ReviewProgress[]): Map<string, ReviewProgress> {
-  return new Map(entries.map((entry) => [entry.id, entry]))
 }
 
 function idsOf(cards: { item: VocabularyItem }[]): string[] {
@@ -85,163 +65,6 @@ describe('pickDirection', () => {
   it('sorteia português→francês a partir de 0,5', () => {
     expect(pickDirection(() => 0.5)).toBe('pt-fr')
     expect(pickDirection(() => 0.999)).toBe('pt-fr')
-  })
-})
-
-describe('buildDailySession', () => {
-  it('limita a 20 revisões vencidas e 10 cartões novos', () => {
-    const due = Array.from({ length: 25 }, (_, index) =>
-      word(`fr:devido${index}:NOUN`, 'NOUN', `devido ${index}`),
-    )
-    const fresh = Array.from({ length: 15 }, (_, index) =>
-      word(`fr:novo${index}:NOUN`, 'NOUN', `novo ${index}`),
-    )
-    const progressById = progressMap(
-      due.map((item) => progress(item.id, { nextReview: '2026-12-01' })),
-    )
-
-    const session = buildDailySession([...due, ...fresh], progressById, TODAY)
-
-    expect(session).toHaveLength(30)
-    expect(idsOf(session)).toEqual([
-      ...due.slice(0, 20).map((item) => item.id),
-      ...fresh.slice(0, 10).map((item) => item.id),
-    ])
-  })
-
-  it('ordena as revisões vencidas da mais antiga para a mais recente', () => {
-    const vocabulary = [
-      word('fr:recente:NOUN', 'NOUN', 'recente'),
-      word('fr:antiga:NOUN', 'NOUN', 'antiga'),
-      word('fr:media:NOUN', 'NOUN', 'media'),
-    ]
-    const progressById = progressMap([
-      progress('fr:recente:NOUN', { nextReview: '2026-12-10' }),
-      progress('fr:antiga:NOUN', { nextReview: '2026-12-01' }),
-      progress('fr:media:NOUN', { nextReview: '2026-12-05' }),
-    ])
-
-    const session = buildDailySession(vocabulary, progressById, TODAY)
-
-    expect(idsOf(session)).toEqual(['fr:antiga:NOUN', 'fr:media:NOUN', 'fr:recente:NOUN'])
-  })
-
-  it('exclui revisões futuras', () => {
-    const vocabulary = [
-      word('fr:hoje:NOUN', 'NOUN', 'hoje'),
-      word('fr:amanha:NOUN', 'NOUN', 'amanhã'),
-    ]
-    const progressById = progressMap([
-      progress('fr:hoje:NOUN', { nextReview: TODAY }),
-      progress('fr:amanha:NOUN', { nextReview: '2026-12-14' }),
-    ])
-
-    expect(idsOf(buildDailySession(vocabulary, progressById, TODAY))).toEqual([
-      'fr:hoje:NOUN',
-    ])
-  })
-
-  it('desconta os cartões novos já introduzidos hoje', () => {
-    const vocabulary = Array.from({ length: 15 }, (_, index) =>
-      word(`fr:novo${index}:NOUN`, 'NOUN', `novo ${index}`),
-    )
-    const introducedToday = vocabulary.slice(0, 3).map((item) =>
-      progress(item.id, { nextReview: '2026-12-20', introducedOn: TODAY }),
-    )
-
-    const session = buildDailySession(vocabulary, progressMap(introducedToday), TODAY)
-
-    expect(session).toHaveLength(7)
-  })
-
-  it('não desconta cartões introduzidos em dias anteriores', () => {
-    const vocabulary = Array.from({ length: 15 }, (_, index) =>
-      word(`fr:novo${index}:NOUN`, 'NOUN', `novo ${index}`),
-    )
-    const introducedYesterday = vocabulary.slice(0, 3).map((item) =>
-      progress(item.id, { nextReview: '2026-12-20', introducedOn: '2026-12-12' }),
-    )
-
-    const session = buildDailySession(vocabulary, progressMap(introducedYesterday), TODAY)
-
-    expect(session).toHaveLength(10)
-  })
-
-  it('respeita limites personalizados', () => {
-    const vocabulary = Array.from({ length: 10 }, (_, index) =>
-      word(`fr:palavra${index}:NOUN`, 'NOUN', `palavra ${index}`),
-    )
-    const due = progressMap(
-      vocabulary.slice(0, 5).map((item) => progress(item.id, { nextReview: '2026-12-01' })),
-    )
-
-    const session = buildDailySession(vocabulary, due, TODAY, { reviews: 2, newCards: 1 })
-
-    expect(session).toHaveLength(3)
-  })
-
-  it('ignora progresso de palavras fora do vocabulário', () => {
-    const vocabulary = [word('fr:chat:NOUN', 'NOUN', 'gato')]
-
-    const session = buildDailySession(
-      vocabulary,
-      progressMap([
-        progress('fr:chat:NOUN', { nextReview: '2026-12-14' }),
-        progress('fr:fantasma:NOUN'),
-      ]),
-      TODAY,
-    )
-
-    expect(session).toHaveLength(0)
-  })
-
-  it('aplica a direção sorteada a cada cartão', () => {
-    const vocabulary = Array.from({ length: 4 }, (_, index) =>
-      word(`fr:palavra${index}:NOUN`, 'NOUN', `palavra ${index}`),
-    )
-
-    const fromFrench = buildDailySession(vocabulary, new Map(), TODAY, undefined, () => 0)
-    const fromPortuguese = buildDailySession(
-      vocabulary,
-      new Map(),
-      TODAY,
-      undefined,
-      () => 0.9,
-    )
-
-    expect(fromFrench.every((card) => card.direction === 'fr-pt')).toBe(true)
-    expect(fromPortuguese.every((card) => card.direction === 'pt-fr')).toBe(true)
-  })
-})
-
-describe('buildFreeSession', () => {
-  it('escolhe 20 palavras diferentes sem repetir', () => {
-    const vocabulary = Array.from({ length: 25 }, (_, index) =>
-      word(`fr:palavra${index}:NOUN`, 'NOUN', `palavra ${index}`),
-    )
-
-    const session = buildFreeSession(vocabulary)
-
-    expect(session).toHaveLength(20)
-    expect(new Set(idsOf(session)).size).toBe(20)
-    expect(idsOf(session).every((id) => vocabulary.some((item) => item.id === id))).toBe(true)
-  })
-
-  it('usa todas as palavras quando há menos de 20', () => {
-    const vocabulary = Array.from({ length: 5 }, (_, index) =>
-      word(`fr:palavra${index}:NOUN`, 'NOUN', `palavra ${index}`),
-    )
-
-    const session = buildFreeSession(vocabulary)
-
-    expect(idsOf(session).sort()).toEqual(vocabulary.map((item) => item.id).sort())
-  })
-
-  it('também sorteia a direção', () => {
-    const vocabulary = [word('fr:chat:NOUN', 'NOUN', 'gato')]
-
-    expect(buildFreeSession(vocabulary, 20, () => 0)[0].direction).toBe('fr-pt')
-    expect(buildFreeSession(vocabulary, 20, () => 0.8)[0].direction).toBe('pt-fr')
   })
 })
 

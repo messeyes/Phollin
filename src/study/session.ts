@@ -1,15 +1,6 @@
-import type { LocalDate } from '../domain/dates'
-import { isDue, type ReviewProgress } from '../domain/review'
 import type { VocabularyItem } from '../domain/vocabulary'
 
 export type CardDirection = 'fr-pt' | 'pt-fr'
-
-export interface DailyLimits {
-  reviews: number
-  newCards: number
-}
-
-export const DEFAULT_DAILY_LIMITS: DailyLimits = { reviews: 20, newCards: 10 }
 
 export interface SessionCard {
   item: VocabularyItem
@@ -43,66 +34,6 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
   }
 
   return result
-}
-
-export function buildDailySession(
-  vocabulary: readonly VocabularyItem[],
-  progressById: ReadonlyMap<string, ReviewProgress>,
-  today: LocalDate,
-  limits: DailyLimits = DEFAULT_DAILY_LIMITS,
-  random: () => number = Math.random,
-): SessionCard[] {
-  const vocabularyIds = new Set(vocabulary.map((item) => item.id))
-  const introducedToday = [...progressById.values()].filter(
-    (progress) => progress.introducedOn === today && vocabularyIds.has(progress.id),
-  ).length
-
-  const due = vocabulary
-    .filter((item) => {
-      const progress = progressById.get(item.id)
-      return progress !== undefined && isDue(progress, today)
-    })
-    .sort((left, right) => {
-      const leftDue = progressById.get(left.id)?.nextReview ?? ''
-      const rightDue = progressById.get(right.id)?.nextReview ?? ''
-      return leftDue.localeCompare(rightDue)
-    })
-    .slice(0, limits.reviews)
-
-  const newCards = vocabulary
-    .filter((item) => !progressById.has(item.id))
-    .slice(0, Math.max(0, limits.newCards - introducedToday))
-
-  return [...due, ...newCards].map((item) => ({
-    item,
-    direction: pickDirection(random),
-  }))
-}
-
-export function buildFlashcardSession(
-  vocabulary: readonly VocabularyItem[],
-  progressById: ReadonlyMap<string, ReviewProgress>,
-  size: number,
-  random: () => number = Math.random,
-): VocabularyItem[] {
-  const score = (item: VocabularyItem) => {
-    const progress = progressById.get(item.id)
-    return progress ? progress.repetitions + progress.ease : 0
-  }
-
-  return shuffle(vocabulary, random)
-    .sort((left, right) => score(left) - score(right))
-    .slice(0, Math.max(0, Math.floor(size)))
-}
-
-export function buildFreeSession(
-  vocabulary: readonly VocabularyItem[],
-  size = DEFAULT_DAILY_LIMITS.reviews,
-  random: () => number = Math.random,
-): SessionCard[] {
-  return shuffle(vocabulary, random)
-    .slice(0, size)
-    .map((item) => ({ item, direction: pickDirection(random) }))
 }
 
 export function buildSelectionSession(
