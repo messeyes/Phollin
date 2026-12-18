@@ -22,7 +22,6 @@ import { useDictionaryStatus } from '../data/useDictionaryStatus'
 import { vocabularyService } from '../data/vocabulary-service'
 import { recordStudyActivity } from '../data/planner-store'
 import { loadReviewEvents, logReview } from '../data/review-events'
-import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { parseLocalDate, todayLocal, type LocalDate } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
@@ -42,7 +41,7 @@ import {
 } from '../overview/overview'
 import { buildForecast } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
-import { buildFreeSession, pickDirection, type SessionCard } from '../study/session'
+import { pickDirection, type SessionCard } from '../study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useFrenchVoice } from '../study/useFrenchVoice'
 
@@ -60,8 +59,7 @@ export function OverviewScreen() {
   const [preferences, setPreferences] = useState<FlashcardPreferences>(
     DEFAULT_FLASHCARD_PREFERENCES,
   )
-  const [quizBusy, setQuizBusy] = useState(false)
-  const library = useLibrary()
+  const [practiceBusy, setPracticeBusy] = useState(false)
   const dictionary = useDictionaryStatus()
   const progressState = useProgress()
   const planner = usePlanner()
@@ -105,7 +103,7 @@ export function OverviewScreen() {
     }
   }, [events, today])
 
-  if (!events || !firstUse || !library.ready || !progressState.ready || !planner.ready) {
+  if (!events || !firstUse || !progressState.ready || !planner.ready) {
     return (
       <section className="page">
         <header className="page-header">
@@ -138,14 +136,9 @@ export function OverviewScreen() {
     )
   }
 
-  const start = (mode: StudyMode, cards: SessionCard[]) => {
-    setSummary(null)
-    setRunning({ mode, cards })
-  }
-
-  const startQuiz = async () => {
-    if (!dictionary.installed || quizBusy) return
-    setQuizBusy(true)
+  const startPractice = async (mode: Extract<StudyMode, 'quiz' | 'free'>) => {
+    if (!dictionary.installed || practiceBusy) return
+    setPracticeBusy(true)
     try {
       const pool = await vocabularyService.getWords({ level: preferences.level })
       const selected = await buildFreshWords(
@@ -155,10 +148,10 @@ export function OverviewScreen() {
         preferences.perSession,
       )
       const cards = selected.map((item) => ({ item, direction: pickDirection() }))
-      start('quiz', cards)
-      setRunning({ mode: 'quiz', cards, pool })
+      setSummary(null)
+      setRunning(mode === 'quiz' ? { mode, cards, pool } : { mode, cards })
     } finally {
-      setQuizBusy(false)
+      setPracticeBusy(false)
     }
   }
 
@@ -298,14 +291,15 @@ export function OverviewScreen() {
             <div className="practice-actions">
               <button
                 className="primary"
-                disabled={quizBusy || !dictionary.ready || !dictionary.installed}
-                onClick={() => void startQuiz()}
+                disabled={practiceBusy || !dictionary.ready || !dictionary.installed}
+                onClick={() => void startPractice('quiz')}
               >
                 {messages.study.quiz}
               </button>
               <button
                 className="secondary"
-                onClick={() => start('free', buildFreeSession(library.vocabulary))}
+                disabled={practiceBusy || !dictionary.ready || !dictionary.installed}
+                onClick={() => void startPractice('free')}
               >
                 {messages.study.free}
               </button>
