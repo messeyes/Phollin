@@ -6,11 +6,13 @@ import {
   saveProfileName,
 } from '../data/profile-name'
 import { loadReviewEvents } from '../data/review-events'
+import { vocabularyService } from '../data/vocabulary-service'
+import { useDictionaryStatus } from '../data/useDictionaryStatus'
 import { useLibrary } from '../data/useLibrary'
 import { useProgress } from '../data/useProgress'
 import { parseLocalDate, toLocalDate, todayLocal } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
-import { PERSONAL_LEVEL, type Level } from '../domain/vocabulary'
+import { LEVELS, PERSONAL_LEVEL, type Level } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import {
   buildSessions,
@@ -18,7 +20,6 @@ import {
   longestStreak,
   reviewsByDay,
 } from '../overview/overview'
-import { levelProgress } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
 
 function levelLabel(level: Level): string {
@@ -33,10 +34,19 @@ function formatDate(value: string): string {
   })
 }
 
+interface LevelEntry {
+  level: Level
+  started: number
+  total: number
+  percent: number
+}
+
 export function ProfileScreen() {
   const library = useLibrary()
   const { progress, ready } = useProgress()
   const planner = usePlanner()
+  const dictionary = useDictionaryStatus()
+  const [levelData, setLevelData] = useState<LevelEntry[]>([])
   const [events, setEvents] = useState<ReviewEvent[] | null>(null)
   const [profileName, setProfileName] = useState('')
   const [nameDraft, setNameDraft] = useState('')
@@ -64,10 +74,44 @@ export function ProfileScreen() {
   const today = todayLocal()
   const counts = useMemo(() => reviewsByDay(events ?? []), [events])
   const sessions = useMemo(() => buildSessions(events ?? []), [events])
-  const levels = useMemo(
-    () => levelProgress(library.vocabulary, progress).filter((entry) => entry.total > 0),
-    [library.vocabulary, progress],
-  )
+  useEffect(() => {
+    if (!dictionary.ready || !dictionary.installed) return
+    let active = true
+
+    ;(async () => {
+      const totals = await vocabularyService.countByLevel()
+      const entries = await Promise.all(
+        LEVELS.map(async (level) => {
+          const words = await vocabularyService.getWords({ level })
+          const total = totals[level]
+          const responded = words.reduce(
+            (count, word) => count + (progress.has(word.id) ? 1 : 0),
+            0,
+          )
+          const started = Math.min(responded, total)
+          const percent =
+            total === 0
+              ? 0
+              : Math.min(100, Math.max(started > 0 ? 2 : 0, Math.round((started / total) * 100)))
+          return { level, started, total, percent }
+        }),
+      )
+      if (active) setLevelData(entries)
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [
+    dictionary.ready,
+    dictionary.installed,
+    dictionary.download.phase,
+    dictionary.download.version,
+    dictionary.download.completedChunks,
+    progress,
+  ])
+
+  const levels = useMemo(() => levelData.filter((entry) => entry.total > 0), [levelData])
   const studiedLevel = levels.find((entry) => entry.started > 0)?.level ?? 'A1'
   const startedOn =
     events && events.length > 0
