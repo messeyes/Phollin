@@ -13,7 +13,7 @@ import {
   REGISTERS,
   type Register,
 } from '../../domain/vocabulary'
-import type { SettingRow, UserData, UserDataImportResult } from '../../domain/user-data'
+import type { SettingRow, UserDataImportResult } from '../../domain/user-data'
 import { db } from './db'
 import { parseProgressExport } from './progress-transfer'
 
@@ -447,4 +447,3 @@ export async function importUserData(text: string): Promise<UserDataImportResult
   return result
 }
 
-export type { UserData }

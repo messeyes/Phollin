@@ -1,4 +1,9 @@
 import type { VocabularyItem } from '../vocabulary'
+import { shuffle } from './selection'
+
+const DIRECTION_THRESHOLD = 0.5
+const QUIZ_OPTION_COUNT = 4
+const DISTRACTOR_COUNT = QUIZ_OPTION_COUNT - 1
 
 export type CardDirection = 'target-translation' | 'translation-target'
 
@@ -21,7 +26,7 @@ export interface QuizQuestion {
 }
 
 export function pickDirection(random: () => number = Math.random): CardDirection {
-  return random() < 0.5 ? 'target-translation' : 'translation-target'
+  return random() < DIRECTION_THRESHOLD ? 'target-translation' : 'translation-target'
 }
 
 export function targetText(item: VocabularyItem): string {
@@ -31,10 +36,6 @@ export function targetText(item: VocabularyItem): string {
   return item.lemma
 }
 
-export function frenchText(item: VocabularyItem): string {
-  return targetText(item)
-}
-
 export function speechText(item: VocabularyItem): string {
   if (item.language === 'ja' && item.reading) return item.reading
   return targetText(item)
@@ -42,19 +43,6 @@ export function speechText(item: VocabularyItem): string {
 
 export function translationText(item: VocabularyItem): string {
   return item.translations.join(', ')
-}
-
-function shuffle<T>(items: readonly T[], random: () => number): T[] {
-  const result = [...items]
-
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(random() * (index + 1))
-    const current = result[index]
-    result[index] = result[swapIndex]
-    result[swapIndex] = current
-  }
-
-  return result
 }
 
 export function buildSelectionSession(
@@ -90,7 +78,7 @@ export function buildQuizQuestion(
   ]
 
   for (const matches of groups) {
-    if (distractors.length >= 3) break
+    if (distractors.length >= DISTRACTOR_COUNT) break
     const companions = shuffle(
       vocabulary.filter(
         (entry) =>
@@ -112,7 +100,7 @@ export function buildQuizQuestion(
         }
       }
 
-      if (distractors.length === 3) break
+      if (distractors.length === DISTRACTOR_COUNT) break
     }
   }
 

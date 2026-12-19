@@ -36,7 +36,7 @@ export interface StudyRhythm {
   canNext: boolean
 }
 
-export function filterEventsByLanguage(
+function filterEventsByLanguage(
   events: readonly ReviewEvent[],
   language: LanguageCode | 'ALL',
 ): ReviewEvent[] {
@@ -45,7 +45,7 @@ export function filterEventsByLanguage(
   )
 }
 
-export function getStudyRhythm(query: StudyRhythmQuery): StudyRhythm {
+function getStudyRhythm(query: StudyRhythmQuery): StudyRhythm {
   const events = filterEventsByLanguage(query.events, query.language)
   const byDay = reviewsByDay(events)
   const calendar = buildMonthCalendar(query.month, byDay, query.today, query.firstUse)
@@ -67,11 +67,11 @@ export function getStudyRhythm(query: StudyRhythmQuery): StudyRhythm {
   }
 }
 
-export function changeRhythmMonth(month: string, delta: -1 | 1): string {
+function changeRhythmMonth(month: string, delta: -1 | 1): string {
   return addMonths(month, delta)
 }
 
-export function currentRhythmMonth(today: LocalDate): string {
+function currentRhythmMonth(today: LocalDate): string {
   return monthKey(today)
 }
 

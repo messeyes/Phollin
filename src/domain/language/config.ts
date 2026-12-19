@@ -1,8 +1,12 @@
+import {
+  JLPT_LEVELS,
+  LEVELS,
+  type LanguageLevel,
+  type TranslationLanguage,
+} from '../vocabulary'
+
 export type LanguageCode = 'fr' | 'en' | 'ja'
-type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
-type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1'
-type LanguageLevel = CefrLevel | JlptLevel
-export type TranslationLanguage = 'pt' | 'en'
+export type { LanguageLevel, TranslationLanguage }
 
 export interface LanguageConfig {
   id: LanguageCode
@@ -19,9 +23,6 @@ export interface LanguageConfig {
   dictionaryDir: string
 }
 
-const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
-const JLPT_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'] as const
-
 export const LANGUAGES: Record<LanguageCode, LanguageConfig> = {
   fr: {
     id: 'fr',
@@ -29,7 +30,7 @@ export const LANGUAGES: Record<LanguageCode, LanguageConfig> = {
     nativeName: 'Français',
     shortLabel: 'FR',
     bcp47: 'fr-FR',
-    levels: CEFR_LEVELS,
+    levels: LEVELS,
     translationLanguages: ['pt'],
     defaultTranslationLanguage: 'pt',
     supportsReading: false,
@@ -42,7 +43,7 @@ export const LANGUAGES: Record<LanguageCode, LanguageConfig> = {
     nativeName: 'English',
     shortLabel: 'EN',
     bcp47: 'en-US',
-    levels: CEFR_LEVELS,
+    levels: LEVELS,
     translationLanguages: ['pt', 'en'],
     defaultTranslationLanguage: 'pt',
     supportsReading: false,

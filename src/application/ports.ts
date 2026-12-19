@@ -12,16 +12,16 @@ import type { SeenContext } from '../domain/study/selection'
 import type { LanguageLevel, Level, TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 
-export interface ClockPort {
+interface ClockPort {
   now(): Date
   today(): LocalDate
 }
 
-export interface RandomPort {
+interface RandomPort {
   next(): number
 }
 
-export interface VocabularyPort {
+interface VocabularyPort {
   getStudyWords(
     language: LanguageCode,
     level: Level | 'ALL',
@@ -33,7 +33,7 @@ export interface VocabularyPort {
   ): Promise<Record<string, number>>
 }
 
-export interface SeenWordsPort {
+interface SeenWordsPort {
   loadSeenWords(
     context: SeenContext,
     filter: string,
@@ -48,13 +48,13 @@ export interface SeenWordsPort {
   clearSeenWords(context: SeenContext, filter: string, language: LanguageCode): Promise<void>
 }
 
-export interface ProgressPort {
+interface ProgressPort {
   load(): Promise<Map<string, ReviewProgress>>
   save(progress: ReviewProgress): Promise<void>
   replace(progress: readonly ReviewProgress[]): Promise<void>
 }
 
-export interface ReviewLogPort {
+interface ReviewLogPort {
   log(
     wordId: string,
     rating: ReviewRating,
@@ -64,33 +64,33 @@ export interface ReviewLogPort {
   loadAll(): Promise<ReviewEvent[]>
 }
 
-export interface QuizSessionPort {
+interface QuizSessionPort {
   save(record: Omit<QuizSessionRecord, 'id'>): Promise<number>
   load(language?: LanguageCode): Promise<QuizSessionRecord[]>
 }
 
-export interface FlashcardPreferencesPort {
+interface FlashcardPreferencesPort {
   load(language: LanguageCode): Promise<FlashcardPreferences>
   save(preferences: FlashcardPreferences, language: LanguageCode): Promise<void>
 }
 
-export interface PlannerPort {
+interface PlannerPort {
   loadSettings(): Promise<PlannerSettings>
   saveSettings(settings: PlannerSettings): Promise<void>
   loadDays(): Promise<StudyDay[]>
   recordActivity(date: LocalDate, goal?: number): Promise<void>
 }
 
-export interface FirstUsePort {
+interface FirstUsePort {
   load(): Promise<LocalDate>
 }
 
-export interface ProfilePort {
+interface ProfilePort {
   loadName(): Promise<string>
   saveName(name: string): Promise<void>
 }
 
-export interface LibraryPort {
+interface LibraryPort {
   loadCustomWords(): Promise<VocabularyItem[]>
   addCustomWords(words: readonly VocabularyItem[]): Promise<void>
   loadFavorites(): Promise<Set<string>>
@@ -102,7 +102,7 @@ export interface LibraryPort {
   removeDictionaryFavorite(id: string): Promise<void>
 }
 
-export interface DictionaryPort {
+interface DictionaryPort {
   getStudyWords(
     language: LanguageCode,
     level: Level | 'ALL',
@@ -126,34 +126,34 @@ export interface DictionaryPort {
   suggest(query: string, limit: number, language: LanguageCode): Promise<string[]>
 }
 
-export interface ListeningPort {
+interface ListeningPort {
   load(language: LanguageCode): Promise<ListeningResource[]>
   save(resource: ListeningResource): Promise<void>
   remove(id: string): Promise<void>
   create(language: LanguageCode): ListeningResource
 }
 
-export interface SlangPort {
+interface SlangPort {
   load(language: LanguageCode): Promise<SlangEntry[]>
   save(entry: SlangEntry): Promise<void>
   remove(id: string): Promise<void>
   create(language: LanguageCode): SlangEntry
 }
 
-export interface UserDataPort {
+interface UserDataPort {
   serialize(): Promise<string>
   parse(text: string): UserDataImportResult
   importData(text: string): Promise<UserDataImportResult>
 }
 
-export interface LanguageStoragePort {
+interface LanguageStoragePort {
   getSetting(key: string): Promise<unknown>
   getAllSettings(): Promise<Array<{ key: string; value: unknown }>>
   setSetting(key: string, value: unknown): Promise<void>
   migrateLegacyData(): Promise<void>
 }
 
-export interface SpeechPort {
+interface SpeechPort {
   isSupported(): boolean
   hasVoice(bcp47: string): boolean
   speak(text: string, bcp47: string, rate: number): void

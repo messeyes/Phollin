@@ -16,7 +16,7 @@ export interface ProfileProgress {
   levels: LevelProgressEntry[]
 }
 
-export function buildLevelProgress(
+function buildLevelProgress(
   levels: readonly LanguageLevel[],
   totals: Record<string, number>,
   wordsByLevel: Array<{ level: LanguageLevel; words: readonly VocabularyItem[] }>,

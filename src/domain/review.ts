@@ -3,6 +3,14 @@ import type { Language } from './vocabulary'
 
 const INITIAL_EASE = 2.5
 export const MIN_EASE = 1.3
+const AGAIN_EASE_PENALTY = 0.2
+const HARD_EASE_PENALTY = 0.15
+const EASY_EASE_BONUS = 0.15
+const HARD_INTERVAL_FACTOR = 1.2
+const EASY_INTERVAL_FACTOR = 1.3
+const FIRST_INTERVAL = 1
+const SECOND_GOOD_INTERVAL = 3
+const SECOND_EASY_INTERVAL = 4
 
 export type ReviewRating = 'again' | 'hard' | 'good' | 'easy'
 
@@ -36,7 +44,7 @@ export function schedule(
 
   switch (rating) {
     case 'again': {
-      const ease = Math.max(MIN_EASE, progress.ease - 0.2)
+      const ease = Math.max(MIN_EASE, progress.ease - AGAIN_EASE_PENALTY)
       return {
         ...progress,
         ease,
@@ -47,9 +55,11 @@ export function schedule(
       }
     }
     case 'hard': {
-      const ease = Math.max(MIN_EASE, progress.ease - 0.15)
+      const ease = Math.max(MIN_EASE, progress.ease - HARD_EASE_PENALTY)
       const interval =
-        progress.interval === 0 ? 1 : Math.max(1, Math.round(progress.interval * 1.2))
+        progress.interval === 0
+          ? FIRST_INTERVAL
+          : Math.max(FIRST_INTERVAL, Math.round(progress.interval * HARD_INTERVAL_FACTOR))
       return {
         ...progress,
         ease,
@@ -62,10 +72,10 @@ export function schedule(
     case 'good': {
       const interval =
         progress.repetitions === 0
-          ? 1
+          ? FIRST_INTERVAL
           : progress.repetitions === 1
-            ? 3
-            : Math.round(Math.max(progress.interval, 1) * progress.ease)
+            ? SECOND_GOOD_INTERVAL
+            : Math.round(Math.max(progress.interval, FIRST_INTERVAL) * progress.ease)
       return {
         ...progress,
         interval,
@@ -77,13 +87,13 @@ export function schedule(
     case 'easy': {
       const interval =
         progress.repetitions === 0
-          ? 1
+          ? FIRST_INTERVAL
           : progress.repetitions === 1
-            ? 4
-            : Math.round(Math.max(progress.interval, 1) * progress.ease * 1.3)
+            ? SECOND_EASY_INTERVAL
+            : Math.round(Math.max(progress.interval, FIRST_INTERVAL) * progress.ease * EASY_INTERVAL_FACTOR)
       return {
         ...progress,
-        ease: progress.ease + 0.15,
+        ease: progress.ease + EASY_EASE_BONUS,
         interval,
         repetitions: progress.repetitions + 1,
         nextReview: addDays(today, interval),

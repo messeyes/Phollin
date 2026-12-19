@@ -2,6 +2,12 @@ import { addDays, toLocalDate, type LocalDate } from '../dates'
 import type { ReviewEvent } from '../review'
 
 const SESSION_GAP_MS = 30 * 60 * 1000
+const HEAT_LEVEL_1_MAX = 5
+const HEAT_LEVEL_2_MAX = 10
+const HEAT_LEVEL_3_MAX = 20
+const MAX_HEAT_LEVEL: HeatLevel = 4
+const DAYS_IN_WEEK = 7
+const MONDAY_OFFSET = 6
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 
@@ -87,10 +93,10 @@ export function longestStreak(counts: ReadonlyMap<LocalDate, number>): number {
 
 export function heatLevel(count: number): HeatLevel {
   if (count <= 0) return 0
-  if (count <= 5) return 1
-  if (count <= 10) return 2
-  if (count <= 20) return 3
-  return 4
+  if (count <= HEAT_LEVEL_1_MAX) return 1
+  if (count <= HEAT_LEVEL_2_MAX) return 2
+  if (count <= HEAT_LEVEL_3_MAX) return 3
+  return MAX_HEAT_LEVEL
 }
 
 export function monthKey(date: LocalDate): string {
@@ -119,7 +125,7 @@ export function buildMonthCalendar(
 ): CalendarCell[][] {
   const [year, monthNumber] = month.split('-').map(Number)
   const daysInMonth = new Date(year, monthNumber, 0).getDate()
-  const offset = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7
+  const offset = (new Date(year, monthNumber - 1, 1).getDay() + MONDAY_OFFSET) % DAYS_IN_WEEK
   const cells: CalendarCell[] = Array.from({ length: offset }, () => null)
 
   for (let day = 1; day <= daysInMonth; day += 1) {
@@ -135,11 +141,11 @@ export function buildMonthCalendar(
     })
   }
 
-  while (cells.length % 7 !== 0) cells.push(null)
+  while (cells.length % DAYS_IN_WEEK !== 0) cells.push(null)
 
   const weeks: CalendarCell[][] = []
-  for (let index = 0; index < cells.length; index += 7) {
-    weeks.push(cells.slice(index, index + 7))
+  for (let index = 0; index < cells.length; index += DAYS_IN_WEEK) {
+    weeks.push(cells.slice(index, index + DAYS_IN_WEEK))
   }
   return weeks
 }

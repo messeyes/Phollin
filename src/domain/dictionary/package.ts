@@ -8,7 +8,7 @@ export type DictionaryInstallErrorKind =
   | 'invalid'
   | 'hash'
   | 'notfound'
-export type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
+type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
 
 export interface DictionaryInstallState {
   phase: DictionaryInstallPhase

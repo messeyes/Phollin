@@ -3,7 +3,7 @@ import type { PartOfSpeech, VocabularyItem } from '../vocabulary'
 import {
   buildQuizQuestion,
   buildSelectionSession,
-  frenchText,
+  targetText,
   pickDirection,
 } from './session'
 
@@ -32,14 +32,14 @@ function idsOf(cards: { item: VocabularyItem }[]): string[] {
   return cards.map((card) => card.item.id)
 }
 
-describe('frenchText', () => {
+describe('targetText', () => {
   it('junta o artigo com espaço quando não há apóstrofo', () => {
     const maison = word('fr:maison:NOUN', 'NOUN', 'casa', 'maison', {
       article: 'la',
       gender: 'feminine',
     })
 
-    expect(frenchText(maison)).toBe('la maison')
+    expect(targetText(maison)).toBe('la maison')
   })
 
   it('junta o artigo com apóstrofo sem espaço', () => {
@@ -48,11 +48,11 @@ describe('frenchText', () => {
       gender: 'feminine',
     })
 
-    expect(frenchText(école)).toBe("l'école")
+    expect(targetText(école)).toBe("l'école")
   })
 
   it('usa só o lema quando não há artigo', () => {
-    expect(frenchText(word('fr:parler:VERB', 'VERB', 'falar', 'parler'))).toBe('parler')
+    expect(targetText(word('fr:parler:VERB', 'VERB', 'falar', 'parler'))).toBe('parler')
   })
 })
 
