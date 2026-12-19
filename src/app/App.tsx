@@ -1,40 +1,77 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '../presentation/layout/AppShell'
-import { DictionaryScreen } from '../presentation/screens/DictionaryScreen'
-import { FavoritesScreen } from '../presentation/screens/FavoritesScreen'
-import { FlashcardsScreen } from '../presentation/screens/FlashcardsScreen'
-import { ListeningScreen } from '../presentation/screens/ListeningScreen'
-import { OverviewScreen } from '../presentation/screens/OverviewScreen'
-import { ProfileScreen } from '../presentation/screens/ProfileScreen'
-import { SettingsScreen } from '../presentation/screens/SettingsScreen'
-import { SlangScreen } from '../presentation/screens/SlangScreen'
 import { LanguageProvider } from '../presentation/language/LanguageContext'
 import { ServicesProvider } from './ServicesContext'
+import { messages } from '../presentation/i18n'
+
+const OverviewScreen = lazy(() =>
+  import('../presentation/screens/OverviewScreen').then((module) => ({
+    default: module.OverviewScreen,
+  })),
+)
+const FlashcardsScreen = lazy(() =>
+  import('../presentation/screens/FlashcardsScreen').then((module) => ({
+    default: module.FlashcardsScreen,
+  })),
+)
+const DictionaryScreen = lazy(() =>
+  import('../presentation/screens/DictionaryScreen').then((module) => ({
+    default: module.DictionaryScreen,
+  })),
+)
+const ListeningScreen = lazy(() =>
+  import('../presentation/screens/ListeningScreen').then((module) => ({
+    default: module.ListeningScreen,
+  })),
+)
+const SlangScreen = lazy(() =>
+  import('../presentation/screens/SlangScreen').then((module) => ({
+    default: module.SlangScreen,
+  })),
+)
+const FavoritesScreen = lazy(() =>
+  import('../presentation/screens/FavoritesScreen').then((module) => ({
+    default: module.FavoritesScreen,
+  })),
+)
+const SettingsScreen = lazy(() =>
+  import('../presentation/screens/SettingsScreen').then((module) => ({
+    default: module.SettingsScreen,
+  })),
+)
+const ProfileScreen = lazy(() =>
+  import('../presentation/screens/ProfileScreen').then((module) => ({
+    default: module.ProfileScreen,
+  })),
+)
 
 export default function App() {
   return (
     <ServicesProvider>
       <LanguageProvider>
-      <HashRouter>
-        <AppShell>
-          <Routes>
-          <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route path="/overview" element={<OverviewScreen />} />
-          <Route path="/flashcards" element={<FlashcardsScreen />} />
-          <Route path="/dictionary" element={<DictionaryScreen />} />
-          <Route path="/listening" element={<ListeningScreen />} />
-          <Route path="/slang" element={<SlangScreen />} />
-          <Route path="/favorites" element={<FavoritesScreen />} />
-          <Route path="/settings" element={<SettingsScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="/hoje" element={<Navigate to="/overview" replace />} />
-          <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
-          <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />
-          <Route path="/planner" element={<Navigate to="/overview" replace />} />
-          <Route path="*" element={<Navigate to="/overview" replace />} />
-          </Routes>
-        </AppShell>
-      </HashRouter>
+        <HashRouter>
+          <AppShell>
+            <Suspense fallback={<p className="panel empty-note">{messages.dictionary.loading}</p>}>
+              <Routes>
+                <Route path="/" element={<Navigate to="/overview" replace />} />
+                <Route path="/overview" element={<OverviewScreen />} />
+                <Route path="/flashcards" element={<FlashcardsScreen />} />
+                <Route path="/dictionary" element={<DictionaryScreen />} />
+                <Route path="/listening" element={<ListeningScreen />} />
+                <Route path="/slang" element={<SlangScreen />} />
+                <Route path="/favorites" element={<FavoritesScreen />} />
+                <Route path="/settings" element={<SettingsScreen />} />
+                <Route path="/profile" element={<ProfileScreen />} />
+                <Route path="/hoje" element={<Navigate to="/overview" replace />} />
+                <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
+                <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />
+                <Route path="/planner" element={<Navigate to="/overview" replace />} />
+                <Route path="*" element={<Navigate to="/overview" replace />} />
+              </Routes>
+            </Suspense>
+          </AppShell>
+        </HashRouter>
       </LanguageProvider>
     </ServicesProvider>
   )
