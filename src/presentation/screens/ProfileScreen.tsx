@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CalendarDays, Flame, Languages, Pencil, Repeat, Trophy } from 'lucide-react'
+import { CalendarDays, Flame, Languages, Repeat, Trophy } from 'lucide-react'
 import { useServices } from '../../app/ServicesContext'
-import { profileInitials } from '../../domain/profile'
 import { useLanguage } from '../language/LanguageContext'
 import { LANGUAGE_LIST, type LanguageCode } from '../../domain/language/config'
 import type { TranslationLanguage } from '../../domain/vocabulary'
@@ -19,10 +18,8 @@ import {
   reviewsByDay,
 } from '../../domain/study-rhythm/calendar'
 import { usePlanner } from '../planner/usePlanner'
-
-function levelLabel(level: LanguageLevel): string {
-  return level
-}
+import { ProfileHero } from './ProfileHero'
+import { ProfileLevelsPanel, ProfileLanguagesPanel, ProfileTotals } from './ProfileLevelsPanel'
 
 function eventLanguage(event: ReviewEvent): LanguageCode {
   return event.language ?? 'fr'
@@ -231,66 +228,21 @@ export function ProfileScreen() {
         <p>{messages.pages.profile.description}</p>
       </header>
 
-      <section className="panel profile-hero">
-        <span className="profile-monogram" aria-hidden="true">
-          {profileInitials(profileName)}
-        </span>
-        <div className="profile-hero-copy">
-          <h2>{profileName || messages.profile.heroTitle(config.namePt)}</h2>
-          <p>{messages.profile.heroHint}</p>
-          {profileName && !editingName ? (
-            <div className="profile-name-actions">
-              <button type="button" className="button button-ghost" onClick={startEditing}>
-                <Pencil size={14} aria-hidden="true" />
-                {messages.profile.nameEdit}
-              </button>
-              <button type="button" className="button button-ghost" onClick={clearName}>
-                {messages.profile.nameClear}
-              </button>
-            </div>
-          ) : (
-            <form className="profile-name-form" onSubmit={saveName}>
-              <label className="filter-field">
-                {messages.profile.nameLabel}
-                <input
-                  type="text"
-                  value={nameDraft}
-                  onChange={(event) => {
-                    setNameDraft(event.target.value)
-                    setNameSaved(false)
-                  }}
-                  placeholder={messages.profile.namePlaceholder}
-                  required
-                />
-              </label>
-              <div className="profile-name-actions">
-                <button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={!nameDraft.trim() || nameDraft.trim() === profileName}
-                >
-                  {messages.profile.nameSave}
-                </button>
-                {profileName ? (
-                  <button
-                    type="button"
-                    className="button button-ghost"
-                    onClick={cancelEditing}
-                  >
-                    {messages.profile.nameCancel}
-                  </button>
-                ) : null}
-                {profileName ? (
-                  <button type="button" className="button button-ghost" onClick={clearName}>
-                    {messages.profile.nameClear}
-                  </button>
-                ) : null}
-              </div>
-            </form>
-          )}
-          {nameSaved ? <span className="settings-saved">{messages.profile.nameSaved}</span> : null}
-        </div>
-      </section>
+      <ProfileHero
+        profileName={profileName}
+        nameDraft={nameDraft}
+        nameSaved={nameSaved}
+        editingName={editingName}
+        languageName={config.namePt}
+        onDraftChange={(value) => {
+          setNameDraft(value)
+          setNameSaved(false)
+        }}
+        onSubmit={saveName}
+        onStartEditing={startEditing}
+        onCancelEditing={cancelEditing}
+        onClear={clearName}
+      />
 
       <div className="profile-stats">
         {stats.map(({ icon: Icon, value, label }) => (
@@ -302,62 +254,19 @@ export function ProfileScreen() {
         ))}
       </div>
 
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <h2>{messages.profile.studiedLanguages}</h2>
-            <p>{messages.profile.activeLanguage}: {config.namePt}</p>
-          </div>
-        </div>
-        <div className="profile-languages">
-          {studiedLanguages.map((item) => (
-            <span
-              key={item.id}
-              className={`language-chip${item.id === language ? ' is-active' : ''}`}
-            >
-              {item.namePt}
-              {item.id === language ? ` · ${messages.profile.activeBadge}` : ''}
-            </span>
-          ))}
-        </div>
-      </section>
+      <ProfileLanguagesPanel
+        language={language}
+        config={config}
+        studiedLanguages={studiedLanguages}
+      />
 
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <h2>{messages.profile.levelsTitle}</h2>
-            <p>{messages.profile.levelsHint}</p>
-          </div>
-        </div>
-        <div className="level-list">
-          {levels.map((entry) => (
-            <div className="level-row" key={entry.level}>
-              <span className="level-name">{levelLabel(entry.level)}</span>
-              <span className="level-bar">
-                <span className="level-fill" style={{ width: `${entry.percent}%` }} />
-              </span>
-              <span className="level-count">
-                {messages.planner.levelCount(entry.started, entry.total)}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ProfileLevelsPanel levels={levels} />
 
-      <div className="profile-totals">
-        <div className="panel">
-          <strong>{sessions.length}</strong>
-          <span>{messages.profile.sessions}</span>
-        </div>
-        <div className="panel">
-          <strong>{planner.days.length}</strong>
-          <span>{messages.profile.studyDays}</span>
-        </div>
-        <div className="panel">
-          <strong>{library.favorites.size}</strong>
-          <span>{messages.profile.favorites}</span>
-        </div>
-      </div>
+      <ProfileTotals
+        sessions={sessions.length}
+        studyDays={planner.days.length}
+        favorites={library.favorites.size}
+      />
     </section>
   )
 }

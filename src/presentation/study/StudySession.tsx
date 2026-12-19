@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Check, Volume2, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useServices } from '../../app/ServicesContext'
 import type { QuizSessionLevel, QuizSessionMode } from '../../domain/quiz'
 import type { ReviewRating } from '../../domain/review'
@@ -7,6 +7,9 @@ import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabular
 import { messages } from '../i18n'
 import { useLanguage } from '../language/LanguageContext'
 import { SpeakButton } from './SpeakButton'
+import { QuizOptions } from './QuizOptions'
+import { StudyResult } from './StudyResult'
+import { StudyReviewView } from './StudyReviewView'
 import { TargetText } from './LanguageText'
 import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from '../../domain/study/quiz-score'
 import {
@@ -37,15 +40,6 @@ interface StudySessionProps {
 
 function optionText(item: VocabularyItem, direction: CardDirection): string {
   return direction === 'target-translation' ? item.translations[0] ?? '' : targetText(item)
-}
-
-function correctOptionText(question: QuizQuestion): string {
-  const answer = question.options[question.correctIndex] ?? ''
-  if (question.direction === 'translation-target') {
-    const meta = question.optionMeta[answer]
-    if (meta?.reading && meta.reading !== answer) return `${answer} (${meta.reading})`
-  }
-  return answer
 }
 
 export function StudySession({
@@ -108,97 +102,16 @@ export function StudySession({
   }
 
   if (result) {
-    const wrongQuestions = answers
-      .filter((entry) => !entry.correct)
-      .map((entry) => questions[entry.questionIndex])
-      .filter((entry): entry is QuizQuestion => entry !== undefined)
-
-    const correctWidth =
-      score.answered === 0 ? 0 : (score.correct / score.answered) * 100
-
     return (
-      <section className="session">
-        <div className="session-inner">
-          <header className="session-header result-header">
-            <h2 className="result-title">
-              {result.partial ? messages.study.partialTitle : messages.study.resultTitle}
-            </h2>
-          </header>
-
-          <div className="result-card">
-            <p className="result-summary">
-              {messages.study.resultSummary(score.correct, score.wrong, score.percent)}
-            </p>
-            <div
-              className="result-bar"
-              role="img"
-              aria-label={messages.study.resultBarAria(score.correct, score.wrong)}
-            >
-              {score.answered > 0 ? (
-                <>
-                  <span
-                    className="result-correct"
-                    style={{ width: `${correctWidth}%` }}
-                  />
-                  <span
-                    className="result-wrong"
-                    style={{ width: `${100 - correctWidth}%` }}
-                  />
-                </>
-              ) : null}
-            </div>
-            <div className="result-meta">
-              <span>{messages.study.resultOf(score.correct, score.answered)}</span>
-              {result.partial ? (
-                <span>{messages.study.partialNote(score.answered, total)}</span>
-              ) : null}
-            </div>
-
-            <div className="result-wrong">
-              <h3>{messages.study.wrongTitle}</h3>
-              {wrongQuestions.length === 0 ? (
-                <p className="muted">{messages.study.noWrong}</p>
-              ) : (
-                <ul className="result-wrong-list">
-                  {wrongQuestions.map((wrongQuestion, wrongIndex) => (
-                    <li
-                      className="result-wrong-item"
-                      key={`${wrongQuestion.item.id}-${wrongIndex}`}
-                    >
-                      <div className="result-wrong-copy">
-                        <strong className="result-wrong-term">
-                          <TargetText item={wrongQuestion.item} />
-                        </strong>
-                        <span className="result-wrong-answer">
-                          {messages.study.correctAnswer(correctOptionText(wrongQuestion))}
-                        </span>
-                      </div>
-                      <SpeakButton
-                        voice={voice}
-                        text={speechText(wrongQuestion.item)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="result-actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={!onRestart}
-                onClick={() => void onRestart?.()}
-              >
-                {messages.study.practiceAgain}
-              </button>
-              <button type="button" className="secondary" onClick={onExit}>
-                {messages.study.back}
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <StudyResult
+        partial={result.partial}
+        total={total}
+        answers={answers}
+        questions={questions}
+        voice={voice}
+        onRestart={onRestart}
+        onExit={onExit}
+      />
     )
   }
 
@@ -347,53 +260,16 @@ export function StudySession({
 
           {isQuiz && question ? (
             <>
-              <div className="options">
-                {question.options.map((option, optionIndex) => {
-                  const state =
-                    selected === null
-                      ? ''
-                      : optionIndex === question.correctIndex
-                        ? ' correct'
-                        : optionIndex === selected
-                          ? ' wrong'
-                          : ''
-                  const meta = question.optionMeta[option]
-                  const showReading =
-                    !targetSide && meta?.reading && meta.reading !== option
-                  const showRomaji =
-                    !targetSide && preferences.showRomaji && meta?.romanization
-
-                  return (
-                    <div className="option-row" key={option}>
-                      <button
-                        className={`option${state}`}
-                        onClick={() => choose(optionIndex)}
-                        disabled={selected !== null}
-                        lang={targetSide ? translationLanguage : item.language}
-                      >
-                        <span>{option}</span>
-                        {showReading && preferences.showFurigana ? (
-                          <span className="option-reading">{meta.reading}</span>
-                        ) : null}
-                        {showRomaji ? (
-                          <span className="option-romanization">{meta.romanization}</span>
-                        ) : null}
-                      </button>
-                      {!targetSide ? (
-                        <button
-                          type="button"
-                          className="option-speak"
-                          disabled={!voice.available}
-                          aria-label={`${messages.study.speakShort}: ${option}`}
-                          onClick={() => voice.speak(meta?.reading ?? option)}
-                        >
-                          <Volume2 size={18} aria-hidden="true" />
-                        </button>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </div>
+              <QuizOptions
+                question={question}
+                targetSide={targetSide}
+                translationLanguage={translationLanguage}
+                selected={selected}
+                showFurigana={preferences.showFurigana}
+                showRomaji={preferences.showRomaji}
+                voice={voice}
+                onChoose={choose}
+              />
 
               {selected !== null ? (
                 <div className={`feedback ${correct ? 'correct' : 'wrong'}`} role="status">
@@ -406,49 +282,19 @@ export function StudySession({
               ) : null}
             </>
           ) : (
-            <>
-              {revealed ? (
-                <div className="word-row">
-                  {targetSide ? (
-                    <p className="answer" lang={translationLanguage}>
-                      {translation}
-                    </p>
-                  ) : (
-                    <p className="answer">
-                      <TargetText item={item} />
-                    </p>
-                  )}
-                  <SpeakButton voice={voice} text={spoken} showWarning />
-                </div>
-              ) : (
-                <button className="primary session-action" onClick={() => setRevealed(true)}>
-                  {messages.study.showAnswer}
-                </button>
-              )}
-
-              {revealed && isFree ? (
-                <button className="primary session-action" onClick={nextFree}>
-                  {messages.study.next}
-                </button>
-              ) : null}
-
-              {revealed && !isFree ? (
-                <div className="ratings">
-                  <button className="rating rating-again" onClick={() => rate('again')}>
-                    {messages.study.again}
-                  </button>
-                  <button className="rating rating-hard" onClick={() => rate('hard')}>
-                    {messages.study.hard}
-                  </button>
-                  <button className="rating rating-good" onClick={() => rate('good')}>
-                    {messages.study.good}
-                  </button>
-                  <button className="rating rating-easy" onClick={() => rate('easy')}>
-                    {messages.study.easy}
-                  </button>
-                </div>
-              ) : null}
-            </>
+            <StudyReviewView
+              item={item}
+              targetSide={targetSide}
+              translationLanguage={translationLanguage}
+              translation={translation}
+              spoken={spoken}
+              voice={voice}
+              revealed={revealed}
+              isFree={isFree}
+              onReveal={() => setRevealed(true)}
+              onNext={nextFree}
+              onRate={rate}
+            />
           )}
         </div>
 

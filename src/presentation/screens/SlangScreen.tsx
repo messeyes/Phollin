@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { MessageCircle, Plus, Search } from 'lucide-react'
 import { normalizeWiktionaryWord } from '../../domain/dictionary/normalize'
 import { useLanguage } from '../language/LanguageContext'
 import type { LanguageCode } from '../../domain/language/config'
-import { SpeakButton } from '../study/SpeakButton'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 import { useServices } from '../../app/ServicesContext'
 import type { SlangEntry } from '../../domain/slang'
 import { messages } from '../i18n'
+import { SlangForm } from './SlangForm'
+import { SlangCard } from './SlangCard'
 
 function matches(entry: SlangEntry, query: string, language: LanguageCode): boolean {
   const term = normalizeWiktionaryWord(query, language)
@@ -112,67 +113,14 @@ export function SlangScreen() {
       ) : null}
 
       {editing ? (
-        <form className="panel listening-form" onSubmit={submit}>
-          <h2>
-            {entries?.some((item) => item.id === editing.id)
-              ? messages.slang.formEdit
-              : messages.slang.formNew}
-          </h2>
-
-          <div className="listening-form-grid">
-            <label className="filter-field">
-              {messages.slang.expression}
-              <input
-                type="text"
-                required
-                value={editing.expression}
-                onChange={(event) => update({ expression: event.target.value })}
-              />
-            </label>
-
-            {config.supportsReading ? (
-              <label className="filter-field">
-                {messages.slang.reading}
-                <input
-                  type="text"
-                  value={editing.reading ?? ''}
-                  onChange={(event) => update({ reading: event.target.value })}
-                />
-              </label>
-            ) : null}
-
-            <label className="filter-field">
-              {messages.slang.meaning}
-              <input
-                type="text"
-                required
-                value={editing.meaning}
-                onChange={(event) => update({ meaning: event.target.value })}
-              />
-            </label>
-
-            <label className="filter-field listening-field-wide">
-              {messages.slang.example}
-              <textarea
-                value={editing.example ?? ''}
-                onChange={(event) => update({ example: event.target.value })}
-              />
-            </label>
-          </div>
-
-          <div className="listening-form-actions">
-            <button className="button button-primary" type="submit">
-              {messages.slang.save}
-            </button>
-            <button
-              className="button button-ghost"
-              type="button"
-              onClick={() => setEditing(null)}
-            >
-              {messages.slang.cancel}
-            </button>
-          </div>
-        </form>
+        <SlangForm
+          editing={editing}
+          supportsReading={config.supportsReading}
+          isExisting={entries?.some((item) => item.id === editing.id) ?? false}
+          onChange={update}
+          onSubmit={submit}
+          onCancel={() => setEditing(null)}
+        />
       ) : (
         <button
           className="button button-primary"
@@ -209,67 +157,19 @@ export function SlangScreen() {
       ) : (
         <ul className="listening-list">
           {visible.map((entry) => (
-            <li key={entry.id} className="panel listening-card">
-              <div className="listening-copy">
-                <div className="listening-title-row">
-                  <h2>
-                    <span lang={entry.language ?? language}>{entry.expression}</span>
-                    {entry.reading ? (
-                      <span className="slang-reading" lang="ja"> {entry.reading}</span>
-                    ) : null}
-                  </h2>
-                  <SpeakButton
-                    voice={voice}
-                    text={entry.reading || entry.expression}
-                  />
-                </div>
-                <p>{entry.meaning}</p>
-                {entry.example ? <p className="muted small">{entry.example}</p> : null}
-
-                {confirmId === entry.id ? (
-                  <div className="listening-confirm">
-                    <p>{messages.slang.confirmRemove(entry.expression)}</p>
-                    <div className="listening-form-actions">
-                      <button
-                        className="button button-primary"
-                        onClick={() => void remove(entry.id)}
-                      >
-                        {messages.slang.remove}
-                      </button>
-                      <button
-                        className="button button-ghost"
-                        onClick={() => setConfirmId(null)}
-                      >
-                        {messages.slang.cancelRemove}
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="listening-actions">
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={() => {
-                    setEditing(entry)
-                    setConfirmId(null)
-                  }}
-                  aria-label={messages.slang.edit}
-                >
-                  <Pencil size={17} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={() => setConfirmId(confirmId === entry.id ? null : entry.id)}
-                  aria-label={messages.slang.remove}
-                  aria-pressed={confirmId === entry.id}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                </button>
-              </div>
-            </li>
+            <SlangCard
+              key={entry.id}
+              entry={entry}
+              language={language}
+              voice={voice}
+              confirming={confirmId === entry.id}
+              onEdit={() => {
+                setEditing(entry)
+                setConfirmId(null)
+              }}
+              onToggleConfirm={() => setConfirmId(confirmId === entry.id ? null : entry.id)}
+              onRemove={() => void remove(entry.id)}
+            />
           ))}
         </ul>
       )}

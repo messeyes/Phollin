@@ -1,37 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import {
-  ExternalLink,
-  Film,
-  Globe,
-  Headphones,
-  Music,
-  Pencil,
-  Play,
-  Plus,
-  Radio,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react'
+import { Headphones, Plus } from 'lucide-react'
 import { useServices } from '../../app/ServicesContext'
 import {
   LISTENING_KINDS,
   type ListeningKind,
   type ListeningResource,
 } from '../../domain/listening'
-import type { Level } from '../../domain/vocabulary'
 import { useLanguage } from '../language/LanguageContext'
 import { messages } from '../i18n'
+import { ListeningForm } from './ListeningForm'
+import { ListeningCard } from './ListeningCard'
 
 type Filter = 'all' | ListeningKind
-
-const KIND_ICONS: Record<ListeningKind, LucideIcon> = {
-  youtube: Play,
-  podcast: Headphones,
-  site: Globe,
-  music: Music,
-  radio: Radio,
-  series: Film,
-}
 
 export function ListeningScreen() {
   const { ports } = useServices()
@@ -139,95 +119,14 @@ export function ListeningScreen() {
       ) : null}
 
       {editing ? (
-        <form className="panel listening-form" onSubmit={submit}>
-          <h2>
-            {resources?.some((item) => item.id === editing.id)
-              ? messages.listening.formEdit
-              : messages.listening.formNew}
-          </h2>
-
-          <div className="listening-form-grid">
-            <label className="filter-field">
-              {messages.listening.title}
-              <input
-                type="text"
-                required
-                value={editing.title}
-                onChange={(event) => update({ title: event.target.value })}
-              />
-            </label>
-
-            <label className="filter-field">
-              {messages.listening.kind}
-              <select
-                value={editing.kind}
-                onChange={(event) =>
-                  update({ kind: event.target.value as ListeningKind })
-                }
-              >
-                {LISTENING_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {messages.listening.kinds[kind]}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="filter-field">
-              {messages.listening.level}
-              <select
-                value={editing.level}
-                onChange={(event) => update({ level: event.target.value as Level })}
-              >
-                {config.levels.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="filter-field">
-              {messages.listening.source}
-              <input
-                type="text"
-                value={editing.source}
-                onChange={(event) => update({ source: event.target.value })}
-              />
-            </label>
-
-            <label className="filter-field listening-field-wide">
-              {messages.listening.url}
-              <input
-                type="url"
-                required
-                value={editing.url}
-                onChange={(event) => update({ url: event.target.value })}
-              />
-            </label>
-
-            <label className="filter-field listening-field-wide">
-              {messages.listening.description}
-              <textarea
-                value={editing.description}
-                onChange={(event) => update({ description: event.target.value })}
-              />
-            </label>
-          </div>
-
-          <div className="listening-form-actions">
-            <button className="button button-primary" type="submit">
-              {messages.listening.save}
-            </button>
-            <button
-              className="button button-ghost"
-              type="button"
-              onClick={() => setEditing(null)}
-            >
-              {messages.listening.cancel}
-            </button>
-          </div>
-        </form>
+        <ListeningForm
+          editing={editing}
+          levels={config.levels}
+          isExisting={resources?.some((item) => item.id === editing.id) ?? false}
+          onChange={update}
+          onSubmit={submit}
+          onCancel={() => setEditing(null)}
+        />
       ) : (
         <button className="button button-primary" onClick={() => openNew()}>
           <Plus size={16} aria-hidden="true" />
@@ -263,83 +162,21 @@ export function ListeningScreen() {
         <p className="panel empty-note">{messages.listening.empty}</p>
       ) : (
         <ul className="listening-list">
-          {visible.map((resource) => {
-            const Icon = KIND_ICONS[resource.kind]
-
-            return (
-              <li key={resource.id} className="panel listening-card">
-                <span className="listening-icon">
-                  <Icon size={20} aria-hidden="true" />
-                </span>
-                <div className="listening-copy">
-                  <div className="listening-title-row">
-                    <h2>{resource.title}</h2>
-                    <span className="level-pill">{resource.level}</span>
-                  </div>
-                  {resource.description ? <p>{resource.description}</p> : null}
-                  <p className="listening-meta">
-                    {messages.listening.kinds[resource.kind]}
-                    {resource.source ? ` · ${resource.source}` : ''}
-                  </p>
-
-                  {confirmId === resource.id ? (
-                    <div className="listening-confirm">
-                      <p>{messages.listening.confirmRemove(resource.title)}</p>
-                      <p className="muted small">{messages.listening.removeHint}</p>
-                      <div className="listening-form-actions">
-                        <button
-                          className="button button-primary"
-                          onClick={() => void remove(resource.id)}
-                        >
-                          {messages.listening.remove}
-                        </button>
-                        <button
-                          className="button button-ghost"
-                          onClick={() => setConfirmId(null)}
-                        >
-                          {messages.listening.cancelRemove}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="listening-actions">
-                  <a
-                    className="listening-link"
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {messages.listening.open}
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={() => {
-                      setEditing(resource)
-                      setConfirmId(null)
-                    }}
-                    aria-label={messages.listening.edit}
-                  >
-                    <Pencil size={17} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={() =>
-                      setConfirmId(confirmId === resource.id ? null : resource.id)
-                    }
-                    aria-label={messages.listening.remove}
-                    aria-pressed={confirmId === resource.id}
-                  >
-                    <Trash2 size={17} aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            )
-          })}
+          {visible.map((resource) => (
+            <ListeningCard
+              key={resource.id}
+              resource={resource}
+              confirming={confirmId === resource.id}
+              onEdit={() => {
+                setEditing(resource)
+                setConfirmId(null)
+              }}
+              onToggleConfirm={() =>
+                setConfirmId(confirmId === resource.id ? null : resource.id)
+              }
+              onRemove={() => void remove(resource.id)}
+            />
+          ))}
         </ul>
       )}
     </section>
