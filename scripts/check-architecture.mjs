@@ -2,7 +2,9 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const root = process.env.PHOLLIN_ARCH_ROOT
+  ? resolve(process.env.PHOLLIN_ARCH_ROOT)
+  : resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = join(root, 'src')
 
 const layers = ['domain', 'application', 'infrastructure', 'presentation', 'app']
