@@ -1,6 +1,6 @@
 import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
 import type { Level } from '../domain/vocabulary'
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 

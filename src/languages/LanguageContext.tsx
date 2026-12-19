@@ -17,7 +17,7 @@ import {
   type LanguageCode,
   type LanguageConfig,
   type TranslationLanguage,
-} from './config'
+} from '../domain/language/config'
 
 type VoiceSpeed = 0.75 | 1
 type EnglishVoice = 'en-US' | 'en-GB'

@@ -17,7 +17,7 @@ import { messages } from '../i18n'
 import { startDictionaryInstall } from '../data/dictionary-store'
 import { formatDictionarySize, useDictionaryInstall } from '../data/useDictionaryInstall'
 import { useLanguage } from '../languages/LanguageContext'
-import { LANGUAGE_LIST, isLanguageCode, languageLabel } from '../languages/config'
+import { LANGUAGE_LIST, isLanguageCode, languageLabel } from '../domain/language/config'
 
 interface NavItem {
   to: string

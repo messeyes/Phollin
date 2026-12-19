@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadDictionaryInstallStatus, startDictionaryInstall } from './dictionary-store'
 import { useDictionaryInstall } from './useDictionaryInstall'
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 
 export function useDictionaryStatus(language: LanguageCode = 'fr') {
   const download = useDictionaryInstall(false, language)

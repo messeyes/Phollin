@@ -8,7 +8,7 @@ import {
 import { loadReviewEvents } from '../data/review-events'
 import { vocabularyService } from '../data/vocabulary-service'
 import { useLanguage } from '../languages/LanguageContext'
-import { LANGUAGE_LIST, type LanguageCode } from '../languages/config'
+import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
 import type { TranslationLanguage } from '../domain/vocabulary'
 import { useDictionaryStatus } from '../data/useDictionaryStatus'
 import { useLibrary } from '../data/useLibrary'

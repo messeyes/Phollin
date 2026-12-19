@@ -1,5 +1,5 @@
 import type { LanguageLevel } from '../domain/vocabulary'
-import { languageKey, LANGUAGES, type LanguageCode } from '../languages/config'
+import { languageKey, LANGUAGES, type LanguageCode } from '../domain/language/config'
 import { db } from './db'
 
 export interface FlashcardPreferences {

@@ -1,6 +1,6 @@
 import type { SlangEntry } from '../domain/slang'
 import { db } from './db'
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 
 export async function loadSlangEntries(
   language: LanguageCode = 'fr',

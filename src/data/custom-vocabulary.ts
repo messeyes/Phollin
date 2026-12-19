@@ -1,4 +1,4 @@
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 import {
   PERSONAL_LEVEL,
   PERSONAL_THEME,

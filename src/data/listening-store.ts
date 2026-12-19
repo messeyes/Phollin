@@ -1,7 +1,7 @@
 import type { ListeningResource } from '../domain/listening'
 import { db } from './db'
 import { LEGACY_LISTENING_IDS, LISTENING_RESOURCES_BY_LANGUAGE } from './listening'
-import { languageKey, LANGUAGES, type LanguageCode } from '../languages/config'
+import { languageKey, LANGUAGES, type LanguageCode } from '../domain/language/config'
 
 const LISTENING_SEEDED_KEY = 'listeningResourcesSeededV2'
 

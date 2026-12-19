@@ -1,7 +1,7 @@
 import type { VocabularyItem } from '../domain/vocabulary'
 import { db } from './db'
 import { selectFreshWords } from '../study/selection'
-import { languageKey, type LanguageCode } from '../languages/config'
+import { languageKey, type LanguageCode } from '../domain/language/config'
 
 export type SeenContext = 'flashcards' | 'quiz'
 

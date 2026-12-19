@@ -1,5 +1,5 @@
 import type { ReviewEvent } from '../domain/review'
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 import { db } from './db'
 
 export async function logReview(

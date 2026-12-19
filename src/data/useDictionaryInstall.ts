@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 import {
   getDictionaryInstallState,
   startDictionaryInstall,

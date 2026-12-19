@@ -11,7 +11,7 @@ import type {
 } from '../domain/vocabulary'
 import { UNLEVELED_LEVEL } from '../domain/vocabulary'
 import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
-import { LANGUAGES, type LanguageCode } from '../languages/config'
+import { LANGUAGES, type LanguageCode } from '../domain/language/config'
 import { db } from './db'
 import { loadDictionaryLevels } from './dictionary-store'
 

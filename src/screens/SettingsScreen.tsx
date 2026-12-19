@@ -11,7 +11,7 @@ import { importUserData, parseUserData, serializeUserData } from '../data/user-d
 import { todayLocal } from '../domain/dates'
 import { messages } from '../i18n'
 import { useLanguage } from '../languages/LanguageContext'
-import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../languages/config'
+import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../domain/language/config'
 import {
   estimateDictionarySize,
   loadDictionaryInstallStatus,

@@ -1,5 +1,5 @@
 import type { ListeningResource } from '../domain/listening'
-import type { LanguageCode } from '../languages/config'
+import type { LanguageCode } from '../domain/language/config'
 
 export const LEGACY_LISTENING_IDS = [
   'coffee-break-french',

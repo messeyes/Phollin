@@ -47,7 +47,7 @@ import { pickDirection, type SessionCard } from '../study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 import { useLanguage } from '../languages/LanguageContext'
-import { LANGUAGE_LIST, type LanguageCode } from '../languages/config'
+import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
 import type { TranslationLanguage } from '../domain/vocabulary'
 
 const text = messages.overview
