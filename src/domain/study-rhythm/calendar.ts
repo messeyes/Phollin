@@ -1,5 +1,5 @@
-import { addDays, toLocalDate, type LocalDate } from '../domain/dates'
-import type { ReviewEvent } from '../domain/review'
+import { addDays, toLocalDate, type LocalDate } from '../dates'
+import type { ReviewEvent } from '../review'
 
 const SESSION_GAP_MS = 30 * 60 * 1000
 

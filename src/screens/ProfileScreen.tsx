@@ -22,7 +22,7 @@ import {
   currentStreak,
   longestStreak,
   reviewsByDay,
-} from '../overview/overview'
+} from '../domain/study-rhythm/calendar'
 import { usePlanner } from '../planner/usePlanner'
 
 function levelLabel(level: LanguageLevel): string {

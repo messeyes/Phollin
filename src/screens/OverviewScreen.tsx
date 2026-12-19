@@ -40,7 +40,7 @@ import {
   monthKey,
   reviewsByDay,
   type CalendarDay,
-} from '../overview/overview'
+} from '../domain/study-rhythm/calendar'
 import { buildForecast } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
 import { pickDirection, type SessionCard } from '../study/session'

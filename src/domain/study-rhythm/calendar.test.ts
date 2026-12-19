@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ReviewEvent } from '../domain/review'
+import type { ReviewEvent } from '../review'
 import {
   addMonths,
   buildMonthCalendar,
@@ -10,7 +10,7 @@ import {
   heatLevel,
   longestStreak,
   reviewsByDay,
-} from './overview'
+} from './calendar'
 
 const TODAY = '2026-12-14'
 
