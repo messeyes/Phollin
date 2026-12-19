@@ -1,5 +1,5 @@
-import { addDays, parseLocalDate, type LocalDate } from '../domain/dates'
-import type { ReviewProgress } from '../domain/review'
+import { addDays, parseLocalDate, type LocalDate } from '../dates'
+import type { ReviewProgress } from '../review'
 
 export const DEFAULT_DAILY_GOAL = 20
 export const DEFAULT_STUDY_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]

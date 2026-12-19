@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { ReviewProgress } from '../domain/review'
+import type { ReviewProgress } from '../review'
 import {
   buildForecast,
   currentStreak,

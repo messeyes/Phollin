@@ -4,7 +4,7 @@ import {
   DEFAULT_STUDY_WEEKDAYS,
   type PlannerSettings,
   type StudyDay,
-} from './planner'
+} from '../domain/study-plan/planner'
 import {
   loadPlannerSettings,
   loadStudyDays,

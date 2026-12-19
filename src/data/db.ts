@@ -5,7 +5,7 @@ import type { ReviewEvent, ReviewProgress } from '../domain/review'
 import type { SlangEntry } from '../domain/slang'
 import type { DictionaryEntryRow, DictionaryKeyRow } from '../domain/wiktionary'
 import type { VocabularyItem } from '../domain/vocabulary'
-import type { StudyDay } from '../planner/planner'
+import type { StudyDay } from '../domain/study-plan/planner'
 import type { QuizSessionRecord } from '../domain/quiz'
 
 interface FavoriteRow {

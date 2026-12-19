@@ -4,7 +4,7 @@ import {
   DEFAULT_STUDY_WEEKDAYS,
   type PlannerSettings,
   type StudyDay,
-} from '../planner/planner'
+} from '../domain/study-plan/planner'
 import { db } from './db'
 
 function validWeekdays(value: unknown): value is number[] {

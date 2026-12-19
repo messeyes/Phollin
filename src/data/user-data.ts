@@ -11,7 +11,7 @@ import {
   REGISTERS,
   type Register,
 } from '../domain/vocabulary'
-import type { StudyDay } from '../planner/planner'
+import type { StudyDay } from '../domain/study-plan/planner'
 import type { QuizSessionRecord } from '../domain/quiz'
 import { db } from './db'
 import { parseProgressExport } from './progress-transfer'
