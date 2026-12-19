@@ -1,4 +1,4 @@
-import type { LanguageCode } from '../domain/language/config'
+import type { LanguageCode } from '../language/config'
 
 const ROMAJI: [string, string][] = [
   ['sha', 'しゃ'], ['shu', 'しゅ'], ['sho', 'しょ'], ['she', 'しぇ'],

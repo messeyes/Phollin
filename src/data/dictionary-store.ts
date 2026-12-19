@@ -1,4 +1,4 @@
-import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
+import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
 import { JLPT_LEVELS, LEVELS, type Level } from '../domain/vocabulary'
 import { languageKey, type LanguageCode } from '../domain/language/config'
 import type {

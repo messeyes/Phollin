@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Star, Volume2 } from 'lucide-react'
-import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
+import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
 import {
   loadDictionaryInstallStatus,
   loadDictionarySlangEntries,

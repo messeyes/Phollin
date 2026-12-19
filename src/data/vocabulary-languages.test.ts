@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 import { vocabularyService } from './vocabulary-service'
-import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
+import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
 
 function row(expected: DictionaryEntryRow): DictionaryEntryRow {
   return expected

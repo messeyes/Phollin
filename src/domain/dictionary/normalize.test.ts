@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeWiktionaryWord } from './wiktionary'
+import { normalizeWiktionaryWord } from './normalize'
 
 describe('normalização de palavras do dicionário', () => {
   it('remove acentos e caixa no francês', () => {

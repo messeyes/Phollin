@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { normalizeWiktionaryWord } from '../dictionary/wiktionary'
+import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
 import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 import { searchDictionaryEntries, suggestDictionaryEntries } from './dictionary-search'
