@@ -1,6 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join } from 'node:path'
 
 const LEVELS = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
 
