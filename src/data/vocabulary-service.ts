@@ -15,7 +15,7 @@ import { LANGUAGES, type LanguageCode } from '../languages/config'
 import { db } from './db'
 import { loadDictionaryLevels } from './dictionary-store'
 
-export type LevelCounts = Record<string, number>
+type LevelCounts = Record<string, number>
 
 function isLanguageLevel(value: unknown, language: LanguageCode): value is LanguageLevel {
   return (
@@ -89,7 +89,7 @@ function surfaceKey(item: VocabularyItem): string {
   return `${article}${item.lemma}`.toLocaleLowerCase(item.language)
 }
 
-export function toVocabularyItem(
+function toVocabularyItem(
   entry: WiktionaryEntry,
   level: VocabularyLevel = UNLEVELED_LEVEL,
   language: LanguageCode = entry.language ?? 'fr',

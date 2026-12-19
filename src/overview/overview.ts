@@ -1,7 +1,7 @@
 import { addDays, toLocalDate, type LocalDate } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
 
-export const SESSION_GAP_MS = 30 * 60 * 1000
+const SESSION_GAP_MS = 30 * 60 * 1000
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 

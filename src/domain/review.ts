@@ -1,7 +1,7 @@
 import { addDays, type LocalDate } from './dates'
 import type { Language } from './vocabulary'
 
-export const INITIAL_EASE = 2.5
+const INITIAL_EASE = 2.5
 export const MIN_EASE = 1.3
 
 export type ReviewRating = 'again' | 'hard' | 'good' | 'easy'

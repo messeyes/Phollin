@@ -19,8 +19,8 @@ import {
   type TranslationLanguage,
 } from './config'
 
-export type VoiceSpeed = 0.75 | 1
-export type EnglishVoice = 'en-US' | 'en-GB'
+type VoiceSpeed = 0.75 | 1
+type EnglishVoice = 'en-US' | 'en-GB'
 
 export interface LanguagePreferences {
   translationLanguage: TranslationLanguage
@@ -30,7 +30,7 @@ export interface LanguagePreferences {
   showFurigana: boolean
 }
 
-export const DEFAULT_LANGUAGE_PREFERENCES: LanguagePreferences = {
+const DEFAULT_LANGUAGE_PREFERENCES: LanguagePreferences = {
   translationLanguage: 'pt',
   voiceSpeed: 1,
   englishVoice: 'en-US',
@@ -38,7 +38,7 @@ export const DEFAULT_LANGUAGE_PREFERENCES: LanguagePreferences = {
   showFurigana: true,
 }
 
-export const PREFERENCE_KEYS: Record<keyof LanguagePreferences, string> = {
+const PREFERENCE_KEYS: Record<keyof LanguagePreferences, string> = {
   translationLanguage: 'translationLanguage',
   voiceSpeed: 'voiceSpeed',
   englishVoice: 'englishVoice',

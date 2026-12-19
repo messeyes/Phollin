@@ -3,7 +3,7 @@ import { db } from './db'
 import { LEGACY_LISTENING_IDS, LISTENING_RESOURCES_BY_LANGUAGE } from './listening'
 import { languageKey, LANGUAGES, type LanguageCode } from '../languages/config'
 
-export const LISTENING_SEEDED_KEY = 'listeningResourcesSeededV2'
+const LISTENING_SEEDED_KEY = 'listeningResourcesSeededV2'
 
 async function allForLanguage(language: LanguageCode): Promise<ListeningResource[]> {
   const rows = await db.listeningResources.toArray()

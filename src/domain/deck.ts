@@ -1,4 +1,4 @@
-export type DeckKind = 'platform' | 'personal'
+type DeckKind = 'platform' | 'personal'
 
 export interface Deck {
   id: string

@@ -122,7 +122,7 @@ const COMMON_WORDS = new Set([
 
 const ELISION = /^(l|d|j|m|n|s|t|c|qu)'(.+)$/
 
-export function normalizeKey(value: string): string {
+function normalizeKey(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

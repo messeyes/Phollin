@@ -37,13 +37,13 @@ export interface DictionaryInstallStatus {
   chunks: string[]
 }
 
-export type DictionaryInstallErrorKind =
+type DictionaryInstallErrorKind =
   | 'network'
   | 'quota'
   | 'invalid'
   | 'hash'
   | 'notfound'
-export type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
+type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
 
 export interface DictionaryInstallState {
   phase: DictionaryInstallPhase

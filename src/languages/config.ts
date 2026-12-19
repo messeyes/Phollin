@@ -1,7 +1,7 @@
 export type LanguageCode = 'fr' | 'en' | 'ja'
-export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
-export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1'
-export type LanguageLevel = CefrLevel | JlptLevel
+type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1'
+type LanguageLevel = CefrLevel | JlptLevel
 export type TranslationLanguage = 'pt' | 'en'
 
 export interface LanguageConfig {

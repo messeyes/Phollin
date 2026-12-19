@@ -38,7 +38,7 @@ export interface DictionaryKeyRow {
   entryId: string
 }
 
-export interface DictionaryChunk {
+interface DictionaryChunk {
   file: string
   count: number
   bytes: number
@@ -54,11 +54,3 @@ export interface DictionaryManifest {
   chunks: DictionaryChunk[]
 }
 
-export interface WiktionaryIndex {
-  generatedAt: string
-  source: string
-  license: string
-  letters: string[]
-  count: number
-  slangCount: number
-}

@@ -25,8 +25,8 @@ export const PERSONAL_LEVEL = 'PERSONAL' as const
 
 export const ALL_LEVELS = [...LEVELS, PERSONAL_LEVEL] as const
 
-export type CefrLevel = (typeof LEVELS)[number]
-export type JlptLevel = (typeof JLPT_LEVELS)[number]
+type CefrLevel = (typeof LEVELS)[number]
+type JlptLevel = (typeof JLPT_LEVELS)[number]
 export type LanguageLevel = CefrLevel | JlptLevel
 export type Level = LanguageLevel | typeof PERSONAL_LEVEL
 
@@ -36,7 +36,7 @@ export type VocabularyLevel = Level | typeof UNLEVELED_LEVEL
 
 export const PERSONAL_THEME = 'personalizado'
 
-export type Gender = 'masculine' | 'feminine'
+type Gender = 'masculine' | 'feminine'
 
 export const REGISTERS = ['neutral', 'informal', 'slang'] as const
 

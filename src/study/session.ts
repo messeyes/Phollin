@@ -2,7 +2,7 @@ import type { VocabularyItem } from '../domain/vocabulary'
 
 export type CardDirection = 'target-translation' | 'translation-target'
 
-export interface OptionMeta {
+interface OptionMeta {
   reading?: string
   romanization?: string
 }

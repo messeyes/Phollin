@@ -11,8 +11,6 @@ export interface LanguageVoice {
   speak: (text: string) => void
 }
 
-export type FrenchVoice = LanguageVoice
-
 export function useLanguageVoice(language?: LanguageCode): LanguageVoice {
   const context = useLanguage()
   const resolvedLanguage = language ?? context.language
@@ -60,6 +58,3 @@ export function useLanguageVoice(language?: LanguageCode): LanguageVoice {
   return { language: resolvedLanguage, supported, checked, available, speak }
 }
 
-export function useFrenchVoice(): FrenchVoice {
-  return useLanguageVoice('fr')
-}

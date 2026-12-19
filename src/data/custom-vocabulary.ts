@@ -5,7 +5,7 @@ import {
   type VocabularyItem,
 } from '../domain/vocabulary'
 
-export const PERSONAL_SOURCE = 'meu-texto'
+const PERSONAL_SOURCE = 'meu-texto'
 
 export function createCustomWord(
   lemma: string,

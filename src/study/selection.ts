@@ -1,6 +1,6 @@
 import type { VocabularyItem } from '../domain/vocabulary'
 
-export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
+function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
   const result = [...items]
 
   for (let index = result.length - 1; index > 0; index -= 1) {

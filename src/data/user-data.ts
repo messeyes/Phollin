@@ -16,7 +16,7 @@ import type { QuizSessionRecord } from '../domain/quiz'
 import { db } from './db'
 import { parseProgressExport } from './progress-transfer'
 
-export const USER_DATA_VERSION = 1
+const USER_DATA_VERSION = 1
 
 interface SettingRow {
   key: string
