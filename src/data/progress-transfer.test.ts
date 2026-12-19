@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewProgress } from '../domain/review'
-import { parseProgressExport, serializeProgress } from './progress-transfer'
+import { parseProgressExport } from './progress-transfer'
 
 const maison: ReviewProgress = {
   id: 'fr:maison:NOUN',
@@ -24,29 +24,6 @@ function parseItem(item: Record<string, unknown>) {
 }
 
 describe('progresso em JSON', () => {
-  it('exporta versão, data e progresso', () => {
-    const exported = serializeProgress(
-      new Map([[maison.id, maison]]).values(),
-      new Date('2026-12-13T12:00:00Z'),
-    )
-    const data = JSON.parse(exported)
-
-    expect(data.version).toBe(1)
-    expect(data.exportedAt).toBe('2026-12-13T12:00:00.000Z')
-    expect(data.progress).toEqual([maison])
-  })
-
-  it('exporta uma lista vazia', () => {
-    const data = JSON.parse(serializeProgress([]))
-    expect(data.progress).toEqual([])
-  })
-
-  it('faz ida e volta do progresso', () => {
-    const result = parseProgressExport(serializeProgress([maison]))
-
-    expect(result).toEqual({ ok: true, progress: [maison] })
-  })
-
   it('aceita datas opcionais ausentes', () => {
     const result = parseProgressExport(
       exportText([{ id: 'fr:ecole:NOUN', ease: 2.5, interval: 0, repetitions: 0 }]),

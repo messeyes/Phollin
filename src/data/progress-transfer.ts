@@ -1,13 +1,7 @@
 import { parseLocalDate, toLocalDate } from '../domain/dates'
 import { MIN_EASE, type ReviewProgress } from '../domain/review'
 
-export const PROGRESS_EXPORT_VERSION = 1
-
-export interface ProgressExport {
-  version: typeof PROGRESS_EXPORT_VERSION
-  exportedAt: string
-  progress: ReviewProgress[]
-}
+const PROGRESS_EXPORT_VERSION = 1
 
 export type ProgressImportResult =
   | { ok: true; progress: ReviewProgress[] }
@@ -53,19 +47,6 @@ function parseItem(value: unknown): ReviewProgress | null {
   }
 
   return item
-}
-
-export function serializeProgress(
-  progress: Iterable<ReviewProgress>,
-  exportedAt = new Date(),
-): string {
-  const data: ProgressExport = {
-    version: PROGRESS_EXPORT_VERSION,
-    exportedAt: exportedAt.toISOString(),
-    progress: Array.from(progress),
-  }
-
-  return JSON.stringify(data, null, 2)
 }
 
 export function parseProgressExport(text: string): ProgressImportResult {
