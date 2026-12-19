@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 const LEVELS = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
 
-export async function loadCefrSeed(seedFile = new URL('./cefr-levels.json', import.meta.url)) {
+async function loadCefrSeed(seedFile = new URL('./cefr-levels.json', import.meta.url)) {
   const raw = JSON.parse(await readFile(seedFile, 'utf8'))
   const seed = new Map()
   for (const [word, level] of Object.entries(raw)) {
@@ -34,19 +34,4 @@ export async function buildLevelsIndex(outDir, seed) {
 
   await writeFile(join(outDir, 'levels.json'), `${JSON.stringify(levels)}\n`)
   return { levels, counts }
-}
-
-export async function main(argv = process.argv.slice(2)) {
-  const outDir = resolve(argv[0] ?? 'public/data/dictionary')
-  const result = await buildLevelsIndex(outDir)
-  console.table(result.counts)
-  console.log(`Níveis atribuídos: ${Object.keys(result.levels).length} entradas.`)
-}
-
-const invokedFile = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : ''
-if (import.meta.url === invokedFile) {
-  main().catch((error) => {
-    console.error(error)
-    process.exitCode = 1
-  })
 }
