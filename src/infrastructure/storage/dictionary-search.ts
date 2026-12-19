@@ -1,22 +1,11 @@
 import { normalizeWiktionaryWord } from '../../domain/dictionary/normalize'
-import type { Level } from '../../domain/vocabulary'
 import type { LanguageCode } from '../../domain/language/config'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
+import type {
+  DictionarySearchOptions,
+  DictionarySearchResult,
+} from '../../domain/dictionary/package'
 import { db } from './db'
-
-export interface DictionarySearchOptions {
-  language?: LanguageCode
-  query?: string
-  letter?: string
-  level?: Level
-  limit?: number
-  offset?: number
-}
-
-export interface DictionarySearchResult {
-  entries: WiktionaryEntry[]
-  total: number
-}
 
 export async function searchDictionaryEntries(
   options: DictionarySearchOptions = {},

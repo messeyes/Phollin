@@ -1,3 +1,4 @@
+import { profileInitials } from '../../domain/profile'
 import { db } from './db'
 
 const PROFILE_NAME_KEY = 'profileName'
@@ -18,13 +19,4 @@ export async function saveProfileName(name: string): Promise<void> {
   await db.settings.put({ key: PROFILE_NAME_KEY, value: clean })
 }
 
-export function profileInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-
-  if (words.length === 0) return 'FR'
-
-  return words
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toLocaleUpperCase('pt-BR'))
-    .join('')
-}
+export { profileInitials }

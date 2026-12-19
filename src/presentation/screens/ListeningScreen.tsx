@@ -12,12 +12,7 @@ import {
   Trash2,
   type LucideIcon,
 } from 'lucide-react'
-import {
-  loadListeningResources,
-  newListeningResource,
-  removeListeningResource,
-  saveListeningResource,
-} from '../../infrastructure/storage/listening-store'
+import { useServices } from '../../app/ServicesContext'
 import {
   LISTENING_KINDS,
   type ListeningKind,
@@ -39,6 +34,8 @@ const KIND_ICONS: Record<ListeningKind, LucideIcon> = {
 }
 
 export function ListeningScreen() {
+  const { ports } = useServices()
+  const listening = ports.listening
   const { language, config } = useLanguage()
   const [resources, setResources] = useState<ListeningResource[] | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
@@ -51,7 +48,7 @@ export function ListeningScreen() {
 
     setResources(null)
     setEditing(null)
-    loadListeningResources(language)
+    listening.load(language)
       .then((loaded) => {
         if (active) setResources(loaded)
       })
@@ -62,7 +59,7 @@ export function ListeningScreen() {
     return () => {
       active = false
     }
-  }, [language])
+  }, [language, listening])
 
   const visible = useMemo(
     () =>
@@ -73,7 +70,7 @@ export function ListeningScreen() {
   )
 
   const reload = async () => {
-    setResources(await loadListeningResources(language))
+    setResources(await listening.load(language))
   }
 
   const update = (patch: Partial<ListeningResource>) => {
@@ -81,7 +78,7 @@ export function ListeningScreen() {
   }
 
   const openNew = () => {
-    setEditing(newListeningResource(language))
+    setEditing(listening.create(language))
     setConfirmId(null)
   }
 
@@ -102,7 +99,7 @@ export function ListeningScreen() {
 
     setStatus(null)
     try {
-      await saveListeningResource(resource)
+      await listening.save(resource)
       await reload()
       setEditing(null)
       setStatus('saved')
@@ -114,7 +111,7 @@ export function ListeningScreen() {
   const remove = async (id: string) => {
     setStatus(null)
     try {
-      await removeListeningResource(id)
+      await listening.remove(id)
       await reload()
       setConfirmId(null)
       setStatus('saved')

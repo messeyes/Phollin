@@ -1,10 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { useServices } from '../../app/ServicesContext'
 import type { LanguageCode } from '../../domain/language/config'
-import {
-  getDictionaryInstallState,
-  startDictionaryInstall,
-  subscribeDictionaryInstall,
-} from '../../infrastructure/storage/dictionary-store'
 
 export function formatDictionarySize(bytes: number): string {
   if (bytes <= 0) return '0 MB'
@@ -14,15 +10,16 @@ export function formatDictionarySize(bytes: number): string {
 }
 
 export function useDictionaryInstall(autoStart = false, language: LanguageCode = 'fr') {
+  const { dictionary } = useServices()
   const state = useSyncExternalStore(
-    subscribeDictionaryInstall,
-    () => getDictionaryInstallState(language),
-    () => getDictionaryInstallState(language),
+    dictionary.subscribeInstall,
+    () => dictionary.installState(language),
+    () => dictionary.installState(language),
   )
 
   useEffect(() => {
-    if (autoStart) void startDictionaryInstall(language)
-  }, [autoStart, language])
+    if (autoStart) void dictionary.install(language)
+  }, [autoStart, dictionary, language])
 
   return state
 }

@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, RotateCw } from 'lucide-react'
+import { useServices } from '../../app/ServicesContext'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
-  loadFlashcardPreferences,
-  saveFlashcardPreferences,
-} from '../../infrastructure/storage/flashcard-preferences'
-import type { FlashcardPreferences } from '../../infrastructure/storage/flashcard-preferences'
-import { estimateDictionarySize } from '../../infrastructure/storage/dictionary-store'
-import { logReview } from '../../infrastructure/storage/review-events'
-import { buildFreshWords } from '../../infrastructure/storage/seen-words'
+  type FlashcardPreferences,
+} from '../../domain/study/preferences'
 import { useDictionaryStatus } from '../hooks/useDictionaryStatus'
 import { useProgress } from '../hooks/useProgress'
-import { vocabularyService } from '../../infrastructure/storage/vocabulary-service'
 import { formatDictionarySize } from '../hooks/useDictionaryInstall'
 import { todayLocal } from '../../domain/dates'
 import type { ReviewRating } from '../../domain/review'
@@ -35,26 +30,19 @@ interface ActiveSession {
 }
 
 async function makeSession(
+  services: ReturnType<typeof useServices>,
   preferences: FlashcardPreferences,
   language: LanguageCode,
   translationLanguage: TranslationLanguage,
 ): Promise<ActiveSession> {
-  const pool = await vocabularyService.getStudyWords(
+  const { selected } = await services.study.startStudySession({
     language,
-    preferences.level,
+    level: preferences.level,
     translationLanguage,
-  )
-  const items = await buildFreshWords(
-    'flashcards',
-    preferences.level,
-    pool,
-    preferences.perSession,
-    Date.now(),
-    Math.random,
-    language,
-  )
+    size: preferences.perSession,
+  })
   return {
-    items,
+    items: selected,
     index: 0,
     flipped: false,
     language,
@@ -63,6 +51,7 @@ async function makeSession(
 }
 
 export function FlashcardsScreen() {
+  const services = useServices()
   const { language, config, preferences: appPreferences } = useLanguage()
   const dictionary = useDictionaryStatus(language)
   const { ready: progressReady, record } = useProgress()
@@ -79,7 +68,7 @@ export function FlashcardsScreen() {
   useEffect(() => {
     if (dictionary.installed || !dictionary.ready) return
     let active = true
-    estimateDictionarySize(language)
+    services.dictionary.estimateSize(language)
       .then((bytes) => {
         if (active) setEstimatedSize(bytes)
       })
@@ -87,12 +76,12 @@ export function FlashcardsScreen() {
     return () => {
       active = false
     }
-  }, [dictionary.installed, dictionary.ready, language])
+  }, [dictionary.installed, dictionary.ready, language, services])
 
   const loadSession = (prefs: FlashcardPreferences) => {
     const token = ++sessionToken.current
     setSession(null)
-    void makeSession(prefs, language, translationLanguage).then((next) => {
+    void makeSession(services, prefs, language, translationLanguage).then((next) => {
       if (token === sessionToken.current) setSession(next)
     })
   }
@@ -104,23 +93,23 @@ export function FlashcardsScreen() {
     if (!dictionary.installed) return
 
     let active = true
-    loadFlashcardPreferences(language).then(async (saved) => {
+    services.preferences.loadFlashcardPreferences(language).then(async (saved) => {
       if (!active) return
       setPreferences(saved)
       const token = ++sessionToken.current
-      const next = await makeSession(saved, language, translationLanguage)
+      const next = await makeSession(services, saved, language, translationLanguage)
       if (active && token === sessionToken.current) setSession(next)
     })
 
     return () => {
       active = false
     }
-  }, [progressReady, dictionary.ready, dictionary.installed, language, translationLanguage])
+  }, [progressReady, dictionary.ready, dictionary.installed, language, translationLanguage, services])
 
   function changeLevel(level: FlashcardPreferences['level']) {
     const next = { ...preferences, level }
     setPreferences(next)
-    void saveFlashcardPreferences(next, language)
+    void services.preferences.saveFlashcardPreferences(next, language)
     loadSession(next)
   }
 
@@ -133,8 +122,7 @@ export function FlashcardsScreen() {
     const item = session.items[session.index]
     if (!item || !session.flipped) return
 
-    record(item.id, rating, todayLocal())
-    void logReview(item.id, rating, new Date(), language)
+    record(item.id, rating, todayLocal(), language)
     setSession({
       ...session,
       index: session.index + 1,

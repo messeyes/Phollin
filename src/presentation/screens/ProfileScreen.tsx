@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, Flame, Languages, Pencil, Repeat, Trophy } from 'lucide-react'
-import {
-  loadProfileName,
-  profileInitials,
-  saveProfileName,
-} from '../../infrastructure/storage/profile-name'
-import { loadReviewEvents } from '../../infrastructure/storage/review-events'
-import { vocabularyService } from '../../infrastructure/storage/vocabulary-service'
+import { useServices } from '../../app/ServicesContext'
+import { profileInitials } from '../../domain/profile'
 import { useLanguage } from '../language/LanguageContext'
 import { LANGUAGE_LIST, type LanguageCode } from '../../domain/language/config'
 import type { TranslationLanguage } from '../../domain/vocabulary'
@@ -55,6 +50,7 @@ interface LevelEntry {
 }
 
 export function ProfileScreen() {
+  const services = useServices()
   const library = useLibrary()
   const { progress, ready } = useProgress()
   const planner = usePlanner()
@@ -73,7 +69,10 @@ export function ProfileScreen() {
   useEffect(() => {
     let active = true
 
-    Promise.all([loadReviewEvents(), loadProfileName()]).then(([loaded, name]) => {
+    Promise.all([
+      services.ports.reviewLog.loadAll(),
+      services.ports.profile.loadName(),
+    ]).then(([loaded, name]) => {
       if (!active) return
 
       setEvents(loaded)
@@ -85,7 +84,7 @@ export function ProfileScreen() {
     return () => {
       active = false
     }
-  }, [])
+  }, [services])
 
   const today = todayLocal()
   const languageEvents = useMemo(
@@ -99,10 +98,10 @@ export function ProfileScreen() {
     let active = true
 
     ;(async () => {
-      const totals = await vocabularyService.countByLevel(language, translationLanguage)
+      const totals = await services.dictionary.countByLevel(language, translationLanguage)
       const entries = await Promise.all(
         config.levels.map(async (level) => {
-          const words = await vocabularyService.getStudyWords(language, level, translationLanguage)
+          const words = await services.ports.vocabulary.getStudyWords(language, level, translationLanguage)
           const total = totals[level]
           const responded = words.reduce(
             (count, word) => count + (progress.has(word.id) ? 1 : 0),
@@ -132,6 +131,7 @@ export function ProfileScreen() {
     language,
     translationLanguage,
     config.levels,
+    services,
   ])
 
   const levels = useMemo(() => levelData.filter((entry) => entry.total > 0), [levelData])
@@ -157,7 +157,7 @@ export function ProfileScreen() {
     const name = nameDraft.trim()
     if (!name) return
 
-    await saveProfileName(name)
+    await services.profile.saveName(name)
     setProfileName(name)
     setNameDraft(name)
     setNameSaved(true)
@@ -177,7 +177,7 @@ export function ProfileScreen() {
   }
 
   const clearName = async () => {
-    await saveProfileName('')
+    await services.profile.saveName('')
     setProfileName('')
     setNameDraft('')
     setNameSaved(false)

@@ -1,6 +1,8 @@
-import type { Deck } from '../../domain/deck'
 import { LISTENING_KINDS, type ListeningResource } from '../../domain/listening'
-import type { ReviewEvent, ReviewProgress } from '../../domain/review'
+import type { ReviewEvent } from '../../domain/review'
+import type { Deck } from '../../domain/deck'
+import type { QuizSessionRecord } from '../../domain/quiz'
+import type { StudyDay } from '../../domain/study-plan/planner'
 import type { SlangEntry } from '../../domain/slang'
 import type { VocabularyItem } from '../../domain/vocabulary'
 import type { Language, TranslationLanguage } from '../../domain/vocabulary'
@@ -11,34 +13,11 @@ import {
   REGISTERS,
   type Register,
 } from '../../domain/vocabulary'
-import type { StudyDay } from '../../domain/study-plan/planner'
-import type { QuizSessionRecord } from '../../domain/quiz'
+import type { SettingRow, UserData, UserDataImportResult } from '../../domain/user-data'
 import { db } from './db'
 import { parseProgressExport } from './progress-transfer'
 
 const USER_DATA_VERSION = 1
-
-interface SettingRow {
-  key: string
-  value: unknown
-}
-
-export interface UserData {
-  progress: ReviewProgress[]
-  customWords: VocabularyItem[]
-  favorites: string[]
-  settings: SettingRow[]
-  studyDays: StudyDay[]
-  decks: Deck[]
-  reviewEvents: ReviewEvent[]
-  listeningResources: ListeningResource[]
-  slangEntries: SlangEntry[]
-  quizSessions: QuizSessionRecord[]
-}
-
-export type UserDataImportResult =
-  | { ok: true; data: UserData }
-  | { ok: false }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -467,3 +446,5 @@ export async function importUserData(text: string): Promise<UserDataImportResult
 
   return result
 }
+
+export type { UserData }

@@ -11,19 +11,13 @@ import {
   Trophy,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { loadFirstUseAt } from '../../infrastructure/storage/first-use'
+import { useServices } from '../../app/ServicesContext'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
-  loadFlashcardPreferences,
   type FlashcardPreferences,
-} from '../../infrastructure/storage/flashcard-preferences'
-import { buildFreshWords } from '../../infrastructure/storage/seen-words'
+} from '../../domain/study/preferences'
 import { useDictionaryStatus } from '../hooks/useDictionaryStatus'
-import { estimateDictionarySize } from '../../infrastructure/storage/dictionary-store'
 import { formatDictionarySize } from '../hooks/useDictionaryInstall'
-import { vocabularyService } from '../../infrastructure/storage/vocabulary-service'
-import { recordStudyActivity } from '../../infrastructure/storage/planner-store'
-import { loadReviewEvents, logReview } from '../../infrastructure/storage/review-events'
 import { useProgress } from '../hooks/useProgress'
 import { parseLocalDate, todayLocal, type LocalDate } from '../../domain/dates'
 import type { ReviewEvent } from '../../domain/review'
@@ -69,6 +63,7 @@ export function OverviewScreen() {
   const [practiceBusy, setPracticeBusy] = useState(false)
   const [rhythmLanguage, setRhythmLanguage] = useState<LanguageCode | 'ALL'>('ALL')
   const [estimatedSize, setEstimatedSize] = useState<number | null>(null)
+  const services = useServices()
   const { language, config, preferences: appPreferences } = useLanguage()
   const dictionary = useDictionaryStatus(language)
   const progressState = useProgress()
@@ -82,33 +77,33 @@ export function OverviewScreen() {
 
   useEffect(() => {
     let active = true
-    loadReviewEvents().then((loaded) => {
+    services.rhythm.loadEvents().then((loaded) => {
       if (active) setEvents(loaded)
     })
-    loadFirstUseAt().then((value) => {
+    services.rhythm.loadFirstUse().then((value) => {
       if (active) setFirstUse(value)
     })
     return () => {
       active = false
     }
-  }, [])
+  }, [services])
 
   useEffect(() => {
     let active = true
     setRunning(null)
     setSummary(null)
-    loadFlashcardPreferences(language).then((saved) => {
+    services.preferences.loadFlashcardPreferences(language).then((saved) => {
       if (active) setPreferences(saved)
     })
     return () => {
       active = false
     }
-  }, [language])
+  }, [language, services])
 
   useEffect(() => {
     if (dictionary.installed || !dictionary.ready) return
     let active = true
-    estimateDictionarySize(language)
+    services.dictionary.estimateSize(language)
       .then((bytes) => {
         if (active) setEstimatedSize(bytes)
       })
@@ -116,7 +111,7 @@ export function OverviewScreen() {
     return () => {
       active = false
     }
-  }, [dictionary.installed, dictionary.ready, language])
+  }, [dictionary.installed, dictionary.ready, language, services])
 
   const rhythmEvents = useMemo(
     () =>
@@ -154,20 +149,12 @@ export function OverviewScreen() {
     if (!dictionary.installed || practiceBusy) return
     setPracticeBusy(true)
     try {
-      const pool = await vocabularyService.getStudyWords(
+      const { pool, selected } = await services.study.startPracticeSession({
         language,
-        preferences.level,
+        level: preferences.level,
         translationLanguage,
-      )
-      const selected = await buildFreshWords(
-        'quiz',
-        preferences.level,
-        pool,
-        preferences.perSession,
-        Date.now(),
-        Math.random,
-        language,
-      )
+        size: preferences.perSession,
+      })
       const cards = selected.map((item) => ({ item, direction: pickDirection() }))
       setSummary(null)
       setRunning({ id: ++runId.current, mode, cards, pool })
@@ -186,10 +173,9 @@ export function OverviewScreen() {
         voice={voice}
         level={preferences.level}
         onAnswer={(itemId, rating) => {
-          progressState.record(itemId, rating, today)
-          void logReview(itemId, rating, new Date(), language)
+          progressState.record(itemId, rating, today, language)
         }}
-        onActivity={() => void recordStudyActivity(today)}
+        onActivity={() => void services.study.recordActivity(today)}
         onFinish={(count) => {
           setSummary({ mode: running.mode, count })
           setRunning(null)

@@ -9,10 +9,12 @@ import { ProfileScreen } from '../presentation/screens/ProfileScreen'
 import { SettingsScreen } from '../presentation/screens/SettingsScreen'
 import { SlangScreen } from '../presentation/screens/SlangScreen'
 import { LanguageProvider } from '../presentation/language/LanguageContext'
+import { ServicesProvider } from './ServicesContext'
 
 export default function App() {
   return (
-    <LanguageProvider>
+    <ServicesProvider>
+      <LanguageProvider>
       <HashRouter>
         <AppShell>
           <Routes>
@@ -33,6 +35,7 @@ export default function App() {
           </Routes>
         </AppShell>
       </HashRouter>
-    </LanguageProvider>
+      </LanguageProvider>
+    </ServicesProvider>
   )
 }

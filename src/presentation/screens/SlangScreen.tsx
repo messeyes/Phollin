@@ -5,12 +5,7 @@ import { useLanguage } from '../language/LanguageContext'
 import type { LanguageCode } from '../../domain/language/config'
 import { SpeakButton } from '../study/SpeakButton'
 import { useLanguageVoice } from '../study/useFrenchVoice'
-import {
-  loadSlangEntries,
-  newSlangEntry,
-  removeSlangEntry,
-  saveSlangEntry,
-} from '../../infrastructure/storage/slang-store'
+import { useServices } from '../../app/ServicesContext'
 import type { SlangEntry } from '../../domain/slang'
 import { messages } from '../i18n'
 
@@ -24,6 +19,8 @@ function matches(entry: SlangEntry, query: string, language: LanguageCode): bool
 }
 
 export function SlangScreen() {
+  const { ports } = useServices()
+  const slang = ports.slang
   const { language, config } = useLanguage()
   const voice = useLanguageVoice(language)
   const [entries, setEntries] = useState<SlangEntry[] | null>(null)
@@ -37,7 +34,7 @@ export function SlangScreen() {
 
     setEntries(null)
     setEditing(null)
-    loadSlangEntries(language)
+    slang.load(language)
       .then((loaded) => {
         if (active) setEntries(loaded)
       })
@@ -48,7 +45,7 @@ export function SlangScreen() {
     return () => {
       active = false
     }
-  }, [language])
+  }, [language, slang])
 
   const visible = useMemo(
     () => (entries ?? []).filter((entry) => matches(entry, query, language)),
@@ -75,8 +72,8 @@ export function SlangScreen() {
 
     setStatus(null)
     try {
-      await saveSlangEntry(entry)
-      setEntries(await loadSlangEntries(language))
+      await slang.save(entry)
+      setEntries(await slang.load(language))
       setEditing(null)
       setStatus('saved')
     } catch {
@@ -87,8 +84,8 @@ export function SlangScreen() {
   const remove = async (id: string) => {
     setStatus(null)
     try {
-      await removeSlangEntry(id)
-      setEntries(await loadSlangEntries(language))
+      await slang.remove(id)
+      setEntries(await slang.load(language))
       setConfirmId(null)
       setStatus('saved')
     } catch {
@@ -180,7 +177,7 @@ export function SlangScreen() {
         <button
           className="button button-primary"
           onClick={() => {
-            setEditing(newSlangEntry(language))
+            setEditing(slang.create(language))
             setConfirmId(null)
           }}
         >

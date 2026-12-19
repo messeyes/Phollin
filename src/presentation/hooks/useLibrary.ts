@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useServices } from '../../app/ServicesContext'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
-import { addDictionaryFavorite, removeDictionaryFavorite } from '../../infrastructure/storage/dictionary-favorites'
-import { mergeVocabulary } from '../../infrastructure/storage/custom-vocabulary'
-import {
-  addCustomWords,
-  loadCustomWords,
-  loadFavorites,
-  saveFavorite,
-} from '../../infrastructure/storage/vocabulary-store'
+
+function mergeVocabulary(
+  base: readonly VocabularyItem[],
+  custom: readonly VocabularyItem[],
+): VocabularyItem[] {
+  const byId = new Map(base.map((item) => [item.id, item]))
+  for (const item of custom) byId.set(item.id, item)
+  return [...byId.values()]
+}
 
 export function useLibrary() {
+  const { library } = useServices()
   const [customWords, setCustomWords] = useState<VocabularyItem[]>([])
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(new Set())
   const [ready, setReady] = useState(false)
@@ -19,7 +22,7 @@ export function useLibrary() {
   useEffect(() => {
     let active = true
 
-    Promise.all([loadCustomWords(), loadFavorites()]).then(([words, saved]) => {
+    library.loadLibrary().then(({ customWords: words, favorites: saved }) => {
       if (!active) return
 
       favoritesRef.current = saved
@@ -31,15 +34,16 @@ export function useLibrary() {
     return () => {
       active = false
     }
-  }, [])
+  }, [library])
 
   const addWords = useCallback(async (words: readonly VocabularyItem[]) => {
-    await addCustomWords(words)
+    await library.addWords(words)
     setCustomWords((current) => mergeVocabulary(current, words))
-  }, [])
+  }, [library])
 
   const toggleFavorite = useCallback((id: string) => {
-    const next = new Set(favoritesRef.current)
+    const current = favoritesRef.current
+    const next = new Set(current)
     const favorite = !next.has(id)
 
     if (favorite) next.add(id)
@@ -47,8 +51,8 @@ export function useLibrary() {
 
     favoritesRef.current = next
     setFavorites(next)
-    void saveFavorite(id, favorite)
-  }, [])
+    void library.toggleFavorite(id, current)
+  }, [library])
 
   const toggleDictionaryFavorite = useCallback(async (
     entry: WiktionaryEntry,
@@ -57,7 +61,7 @@ export function useLibrary() {
     const next = new Set(favoritesRef.current)
 
     if (next.has(entry.id)) {
-      await removeDictionaryFavorite(entry.id)
+      await library.removeDictionaryFavorite(entry.id)
       next.delete(entry.id)
       favoritesRef.current = next
       setFavorites(next)
@@ -65,12 +69,12 @@ export function useLibrary() {
       return
     }
 
-    const word = await addDictionaryFavorite(entry, translationLanguage)
+    const word = await library.toggleDictionaryFavorite(entry, translationLanguage)
     next.add(entry.id)
     favoritesRef.current = next
     setFavorites(next)
     setCustomWords((current) => mergeVocabulary(current, [word]))
-  }, [])
+  }, [library])
 
   const vocabulary = useMemo(() => mergeVocabulary([], customWords), [customWords])
 

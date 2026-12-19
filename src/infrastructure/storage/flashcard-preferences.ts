@@ -1,16 +1,11 @@
-import type { LanguageLevel } from '../../domain/vocabulary'
+import {
+  DEFAULT_FLASHCARD_PREFERENCES,
+  MAX_FLASHCARDS_PER_SESSION,
+  MIN_FLASHCARDS_PER_SESSION,
+  type FlashcardPreferences,
+} from '../../domain/study/preferences'
 import { languageKey, LANGUAGES, type LanguageCode } from '../../domain/language/config'
 import { db } from './db'
-
-export interface FlashcardPreferences {
-  level: LanguageLevel | 'ALL'
-  perSession: number
-}
-
-export const DEFAULT_FLASHCARD_PREFERENCES: FlashcardPreferences = {
-  level: 'ALL',
-  perSession: 10,
-}
 
 export async function loadFlashcardPreferences(
   language: LanguageCode = 'fr',
@@ -30,8 +25,8 @@ export async function loadFlashcardPreferences(
     perSession:
       typeof perSession?.value === 'number' &&
       Number.isInteger(perSession.value) &&
-      perSession.value >= 1 &&
-      perSession.value <= 100
+      perSession.value >= MIN_FLASHCARDS_PER_SESSION &&
+      perSession.value <= MAX_FLASHCARDS_PER_SESSION
         ? perSession.value
         : DEFAULT_FLASHCARD_PREFERENCES.perSession,
   }
@@ -46,3 +41,5 @@ export async function saveFlashcardPreferences(
     { key: 'flashcardsPerSession', value: preferences.perSession },
   ])
 }
+
+export { DEFAULT_FLASHCARD_PREFERENCES, type FlashcardPreferences }

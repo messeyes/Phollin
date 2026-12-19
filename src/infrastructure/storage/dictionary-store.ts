@@ -6,6 +6,11 @@ import type {
   DictionaryManifest,
   WiktionaryEntry,
 } from '../../domain/wiktionary'
+import type {
+  DictionaryInstallErrorKind,
+  DictionaryInstallState,
+  DictionaryInstallStatus,
+} from '../../domain/dictionary/package'
 import { db } from './db'
 
 const INSTALLATION_KEY = 'dictionaryInstallation'
@@ -27,33 +32,6 @@ interface DictionaryProgressRecord {
   chunks: string[]
   count: number
   bytes: number
-}
-
-export interface DictionaryInstallStatus {
-  installed: boolean
-  version: string | null
-  count: number
-  bytes: number
-  chunks: string[]
-}
-
-type DictionaryInstallErrorKind =
-  | 'network'
-  | 'quota'
-  | 'invalid'
-  | 'hash'
-  | 'notfound'
-type DictionaryInstallPhase = 'idle' | 'checking' | 'downloading' | 'complete' | 'error'
-
-export interface DictionaryInstallState {
-  phase: DictionaryInstallPhase
-  downloaded: number
-  total: number
-  completedChunks: number
-  totalChunks: number
-  version: string | null
-  updating: boolean
-  error: DictionaryInstallErrorKind | null
 }
 
 class DictionaryInstallFailure extends Error {
@@ -768,3 +746,5 @@ export async function estimateDictionarySize(
   const manifest = await fetchManifest(language)
   return manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0)
 }
+
+export type { DictionaryInstallState, DictionaryInstallStatus }

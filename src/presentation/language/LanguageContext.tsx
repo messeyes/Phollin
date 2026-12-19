@@ -7,8 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { db } from '../../infrastructure/storage/db'
-import { migrateLegacyLanguageData } from '../../infrastructure/storage/migrate'
+import { useServices } from '../../app/ServicesContext'
 import {
   ACTIVE_LANGUAGE_KEY,
   DEFAULT_LANGUAGE,
@@ -68,6 +67,8 @@ const defaultValue: LanguageContextValue = {
 const LanguageContext = createContext<LanguageContextValue>(defaultValue)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
+  const { ports } = useServices()
+  const storage = ports.language
   const [language, setLanguageState] = useState<LanguageCode>(DEFAULT_LANGUAGE)
   const [preferences, setPreferences] = useState<LanguagePreferences>(
     DEFAULT_LANGUAGE_PREFERENCES,
@@ -76,13 +77,19 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true
 
-    migrateLegacyLanguageData()
+    storage
+      .migrateLegacyData()
       .catch(() => undefined)
-      .then(() => Promise.all([db.settings.get(ACTIVE_LANGUAGE_KEY), db.settings.toArray()]))
-      .then(([languageRow, rows]) => {
+      .then(() =>
+        Promise.all([
+          storage.getSetting(ACTIVE_LANGUAGE_KEY),
+          storage.getAllSettings(),
+        ]),
+      )
+      .then(([activeLanguage, rows]) => {
         if (!active) return
-        if (languageRow && isLanguageCode(languageRow.value)) {
-          setLanguageState(languageRow.value)
+        if (isLanguageCode(activeLanguage)) {
+          setLanguageState(activeLanguage)
         }
         const byKey = new Map(rows.map((row) => [row.key, row.value]))
         const next: LanguagePreferences = { ...DEFAULT_LANGUAGE_PREFERENCES }
@@ -103,19 +110,19 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [storage])
 
   const setLanguage = useCallback((next: LanguageCode) => {
     setLanguageState(next)
-    void db.settings.put({ key: ACTIVE_LANGUAGE_KEY, value: next })
-  }, [])
+    void storage.setSetting(ACTIVE_LANGUAGE_KEY, next)
+  }, [storage])
 
   const setPreference = useCallback(
     <K extends keyof LanguagePreferences>(key: K, value: LanguagePreferences[K]) => {
       setPreferences((current) => ({ ...current, [key]: value }))
-      void db.settings.put({ key: PREFERENCE_KEYS[key], value })
+      void storage.setSetting(PREFERENCE_KEYS[key], value)
     },
-    [],
+    [storage],
   )
 
   const value = useMemo(

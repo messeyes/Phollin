@@ -1,9 +1,7 @@
 import type { VocabularyItem } from '../../domain/vocabulary'
 import { db } from './db'
-import { selectFreshWords } from '../../domain/study/selection'
+import { selectFreshWords, type SeenContext } from '../../domain/study/selection'
 import { languageKey, type LanguageCode } from '../../domain/language/config'
-
-export type SeenContext = 'flashcards' | 'quiz'
 
 function storageKey(language: LanguageCode, context: SeenContext, filter: string): string {
   return languageKey(language, `seenWords:${context}:${filter}`)
@@ -18,7 +16,7 @@ function parseSeen(value: unknown): Map<string, number> {
   return seen
 }
 
-async function loadSeenWords(
+export async function loadSeenWords(
   context: SeenContext,
   filter: string,
   language: LanguageCode,
@@ -29,7 +27,7 @@ async function loadSeenWords(
   return parseSeen(row?.value)
 }
 
-async function saveSeenWords(
+export async function saveSeenWords(
   context: SeenContext,
   filter: string,
   seen: ReadonlyMap<string, number>,

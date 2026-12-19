@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Check, Volume2, X } from 'lucide-react'
-import { saveQuizSession } from '../../infrastructure/storage/quiz-sessions'
+import { useServices } from '../../app/ServicesContext'
 import type { QuizSessionLevel, QuizSessionMode } from '../../domain/quiz'
 import type { ReviewRating } from '../../domain/review'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
@@ -60,6 +60,7 @@ export function StudySession({
   onExit,
   onRestart,
 }: StudySessionProps) {
+  const { study } = useServices()
   const { config, preferences } = useLanguage()
   const [questions] = useState<QuizQuestion[]>(() =>
     mode === 'quiz' || mode === 'free'
@@ -93,15 +94,15 @@ export function StudySession({
     finishedRef.current = true
     const finalAnswers = answersRef.current
     if (quizLike) {
-      const finalScore = computeQuizScore(finalAnswers)
-      void saveQuizSession({
-        at: new Date().toISOString(),
-        language: config.id,
-        level: level ?? 'ALL',
-        mode: mode as QuizSessionMode,
-        correct: finalScore.correct,
-        wrong: finalScore.wrong,
-      }).catch(() => undefined)
+      void study
+        .finishQuiz({
+          language: config.id,
+          level: level ?? 'ALL',
+          mode: mode as QuizSessionMode,
+          answers: finalAnswers,
+          at: new Date(),
+        })
+        .catch(() => undefined)
     }
     setResult({ partial })
   }

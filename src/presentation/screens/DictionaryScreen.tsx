@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { createCustomWord } from '../../infrastructure/storage/custom-vocabulary'
+import { createCustomWord } from '../../domain/custom-word'
 import { useLibrary } from '../hooks/useLibrary'
 import { analyzeFrenchText, type TextAnalysis } from '../../domain/dictionary/text-analysis'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'

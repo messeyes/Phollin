@@ -1,0 +1,25 @@
+import type { AppPorts } from './ports'
+import { createDictionaryUseCases } from './use-cases/dictionary'
+import { createLibraryUseCases } from './use-cases/library'
+import { createPreferencesUseCases } from './use-cases/preferences'
+import { createProfileUseCases } from './use-cases/profile'
+import { createSpeechUseCases } from './use-cases/speech'
+import { createStudyUseCases } from './use-cases/study'
+import { createStudyRhythmUseCases } from './use-cases/study-rhythm'
+import { createUserDataUseCases } from './use-cases/user-data'
+
+export function createApplication(ports: AppPorts) {
+  return {
+    ports,
+    study: createStudyUseCases(ports),
+    rhythm: createStudyRhythmUseCases(ports),
+    profile: createProfileUseCases(ports),
+    dictionary: createDictionaryUseCases(ports),
+    library: createLibraryUseCases(ports),
+    preferences: createPreferencesUseCases(ports),
+    userData: createUserDataUseCases(ports),
+    speech: createSpeechUseCases(ports),
+  }
+}
+
+export type AppServices = ReturnType<typeof createApplication>

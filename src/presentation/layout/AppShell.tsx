@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { messages } from '../i18n'
-import { startDictionaryInstall } from '../../infrastructure/storage/dictionary-store'
+import { useServices } from '../../app/ServicesContext'
 import { formatDictionarySize, useDictionaryInstall } from '../hooks/useDictionaryInstall'
 import { useLanguage } from '../language/LanguageContext'
 import { LANGUAGE_LIST, isLanguageCode, languageLabel } from '../../domain/language/config'
@@ -85,6 +85,7 @@ function NavItems({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
+  const { dictionary } = useServices()
   const { language, config } = useLanguage()
   const download = useDictionaryInstall(false, language)
   const downloadPercent =
@@ -181,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="secondary"
-              onClick={() => void startDictionaryInstall(language)}
+              onClick={() => void dictionary.install(language)}
             >
               {messages.dictionary.retry}
             </button>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useServices } from '../../app/ServicesContext'
 import { useLanguage } from '../language/LanguageContext'
-import { LANGUAGES, type LanguageCode } from '../../domain/language/config'
-import { findVoice, speakUtterance } from '../../infrastructure/speech/speech'
+import type { LanguageCode } from '../../domain/language/config'
 
 export interface LanguageVoice {
   language: LanguageCode
@@ -12,49 +12,39 @@ export interface LanguageVoice {
 }
 
 export function useLanguageVoice(language?: LanguageCode): LanguageVoice {
+  const { speech } = useServices()
   const context = useLanguage()
   const resolvedLanguage = language ?? context.language
-  const supported = typeof window !== 'undefined' && 'speechSynthesis' in window
+  const supported = speech.isSupported()
   const [checked, setChecked] = useState(!supported)
   const [available, setAvailable] = useState(false)
-  const preferredTag =
-    resolvedLanguage === 'en'
-      ? context.preferences.englishVoice
-      : LANGUAGES[resolvedLanguage].bcp47
+  const englishVoice = context.preferences.englishVoice
   const rate = context.preferences.voiceSpeed
 
   useEffect(() => {
     if (!supported) return
 
     const update = () => {
-      setAvailable(findVoice(window.speechSynthesis.getVoices(), preferredTag) !== null)
+      setAvailable(speech.hasVoice(resolvedLanguage, englishVoice))
       setChecked(true)
     }
 
     update()
-    window.speechSynthesis.addEventListener('voiceschanged', update)
-
-    return () => window.speechSynthesis.removeEventListener('voiceschanged', update)
-  }, [supported, preferredTag])
+    return speech.onVoicesChanged(update)
+  }, [supported, resolvedLanguage, englishVoice, speech])
 
   const speak = useCallback(
     (text: string) => {
       if (!supported) return
 
-      const voice = findVoice(window.speechSynthesis.getVoices(), preferredTag)
-      setAvailable(voice !== null)
+      const hasVoice = speech.hasVoice(resolvedLanguage, englishVoice)
+      setAvailable(hasVoice)
       setChecked(true)
-      if (!voice) return
-
-      const utterance = new SpeechSynthesisUtterance(text)
-      utterance.voice = voice
-      utterance.lang = preferredTag
-      utterance.rate = rate
-      speakUtterance(window.speechSynthesis, utterance)
+      if (!hasVoice) return
+      speech.speak(text, resolvedLanguage, englishVoice, rate)
     },
-    [supported, preferredTag, rate],
+    [supported, resolvedLanguage, englishVoice, rate, speech],
   )
 
   return { language: resolvedLanguage, supported, checked, available, speak }
 }
-

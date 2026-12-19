@@ -1,3 +1,5 @@
+export type SeenContext = 'flashcards' | 'quiz'
+
 import type { VocabularyItem } from '../vocabulary'
 
 function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {

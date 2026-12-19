@@ -1,23 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { usePlanner } from '../planner/usePlanner'
+import { useServices } from '../../app/ServicesContext'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
-  loadFlashcardPreferences,
-  saveFlashcardPreferences,
   type FlashcardPreferences,
-} from '../../infrastructure/storage/flashcard-preferences'
-import type { UserData } from '../../infrastructure/storage/user-data'
-import { importUserData, parseUserData, serializeUserData } from '../../infrastructure/storage/user-data'
+} from '../../domain/study/preferences'
+import type { UserData } from '../../domain/user-data'
 import { todayLocal } from '../../domain/dates'
 import { messages } from '../i18n'
 import { useLanguage } from '../language/LanguageContext'
 import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../../domain/language/config'
-import {
-  estimateDictionarySize,
-  loadDictionaryInstallStatus,
-  removeDictionary,
-  startDictionaryInstall,
-} from '../../infrastructure/storage/dictionary-store'
 import { formatDictionarySize, useDictionaryInstall } from '../hooks/useDictionaryInstall'
 
 type Status =
@@ -38,6 +30,7 @@ interface InstallPromptEvent extends Event {
 }
 
 function DictionaryPackageRow({ config }: { config: LanguageConfig }) {
+  const services = useServices()
   const download = useDictionaryInstall(false, config.id)
   const [installed, setInstalled] = useState<boolean | null>(null)
   const [estimate, setEstimate] = useState<number | null>(null)
@@ -45,12 +38,12 @@ function DictionaryPackageRow({ config }: { config: LanguageConfig }) {
 
   useEffect(() => {
     let active = true
-    loadDictionaryInstallStatus(config.id)
+    services.dictionary.loadStatus(config.id)
       .then(async (status) => {
         if (!active) return
         setInstalled(status.installed)
         if (!status.installed) {
-          const bytes = await estimateDictionarySize(config.id)
+          const bytes = await services.dictionary.estimateSize(config.id)
           if (active) setEstimate(bytes)
         }
       })
@@ -60,12 +53,12 @@ function DictionaryPackageRow({ config }: { config: LanguageConfig }) {
     return () => {
       active = false
     }
-  }, [config.id, download.phase, download.version, download.completedChunks])
+  }, [config.id, download.phase, download.version, download.completedChunks, services])
 
   const install = async () => {
     setBusy(true)
     try {
-      await startDictionaryInstall(config.id)
+      await services.dictionary.install(config.id)
       setInstalled(true)
     } finally {
       setBusy(false)
@@ -75,7 +68,7 @@ function DictionaryPackageRow({ config }: { config: LanguageConfig }) {
   const remove = async () => {
     setBusy(true)
     try {
-      await removeDictionary(config.id)
+      await services.dictionary.remove(config.id)
       setInstalled(false)
     } finally {
       setBusy(false)
@@ -108,6 +101,7 @@ function DictionaryPackageRow({ config }: { config: LanguageConfig }) {
 }
 
 export function SettingsScreen() {
+  const services = useServices()
   const planner = usePlanner()
   const { language, config, preferences, setPreference } = useLanguage()
   const [goalDraft, setGoalDraft] = useState<string | null>(null)
@@ -146,11 +140,11 @@ export function SettingsScreen() {
 
   useEffect(() => {
     setFlashcardsReady(false)
-    loadFlashcardPreferences(language).then((saved) => {
+    services.preferences.loadFlashcardPreferences(language).then((saved) => {
       setFlashcardPrefs(saved)
       setFlashcardsReady(true)
     })
-  }, [language])
+  }, [language, services])
 
   const install = async () => {
     if (!installPrompt) return
@@ -166,7 +160,7 @@ export function SettingsScreen() {
     try {
       await Promise.all([
         planner.updateSettings({ dailyGoal: goal, studyWeekdays: weekdays }),
-        saveFlashcardPreferences({ ...flashcardPrefs, perSession }, language),
+        services.preferences.saveFlashcardPreferences({ ...flashcardPrefs, perSession }, language),
       ])
       setStatus({ kind: 'saved' })
     } catch {
@@ -209,7 +203,7 @@ export function SettingsScreen() {
     setStatus(null)
 
     try {
-      const blob = new Blob([await serializeUserData()], { type: 'application/json' })
+      const blob = new Blob([await services.userData.serialize()], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
 
@@ -231,7 +225,7 @@ export function SettingsScreen() {
 
     try {
       const text = await file.text()
-      const result = parseUserData(text)
+      const result = services.userData.parse(text)
 
       if (!result.ok) {
         setStatus({ kind: 'invalid' })
@@ -250,7 +244,7 @@ export function SettingsScreen() {
     setBusy(true)
 
     try {
-      const result = await importUserData(pending.text)
+      const result = await services.userData.importData(pending.text)
       if (!result.ok) {
         setStatus({ kind: 'invalid' })
         return

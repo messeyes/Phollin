@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Star, Volume2 } from 'lucide-react'
 import { normalizeWiktionaryWord } from '../../domain/dictionary/normalize'
-import {
-  loadDictionaryInstallStatus,
-  loadDictionarySlangEntries,
-  type DictionaryInstallStatus,
-} from '../../infrastructure/storage/dictionary-store'
-import { searchDictionaryEntries, suggestDictionaryEntries } from '../../infrastructure/storage/dictionary-search'
+import { useServices } from '../../app/ServicesContext'
+import type { DictionaryInstallStatus } from '../../domain/dictionary/package'
 import {
   formatDictionarySize,
   useDictionaryInstall,
@@ -50,6 +46,7 @@ export function WiktionaryPanel({
   onToggleFavorite,
   onSelectSuggestion,
 }: WiktionaryPanelProps) {
+  const services = useServices()
   const { language, config, preferences } = useLanguage()
   const translationLanguage: TranslationLanguage =
     language === 'fr' ? 'pt' : preferences.translationLanguage
@@ -76,7 +73,7 @@ export function WiktionaryPanel({
   useEffect(() => {
     let cancelled = false
 
-    loadDictionaryInstallStatus(language)
+    services.dictionary.loadStatus(language)
       .then((next) => {
         if (!cancelled) setStatus(next)
       })
@@ -89,7 +86,7 @@ export function WiktionaryPanel({
     return () => {
       cancelled = true
     }
-  }, [download.phase, download.version, language])
+  }, [download.phase, download.version, language, services])
 
   useEffect(() => {
     let cancelled = false
@@ -102,7 +99,7 @@ export function WiktionaryPanel({
       try {
         if (slangOnly) {
           const normalized = normalizeWiktionaryWord(term, language)
-          const all = (await loadDictionarySlangEntries(language)).filter(
+          const all = (await services.dictionary.loadSlang(language)).filter(
             (entry) => (entry.language ?? 'fr') === language,
           )
           if (cancelled) return
@@ -126,14 +123,16 @@ export function WiktionaryPanel({
           setSuggestions([])
         } else {
           const [result, words] = await Promise.all([
-            searchDictionaryEntries({
+            services.dictionary.search({
               language,
               query: term,
               letter: term ? undefined : (letter ?? undefined),
               limit: PAGE_SIZE,
               offset,
             }),
-            term ? suggestDictionaryEntries(term, 8, language) : Promise.resolve<string[]>([]),
+            term
+              ? services.dictionary.suggest(term, 8, language)
+              : Promise.resolve<string[]>([]),
           ])
           if (cancelled) return
 
@@ -165,6 +164,7 @@ export function WiktionaryPanel({
     download.completedChunks,
     download.phase,
     download.version,
+    services,
   ])
 
   const downloadingDictionary =

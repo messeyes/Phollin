@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useProgress } from '../hooks/useProgress'
-import { recordStudyActivity } from '../../infrastructure/storage/planner-store'
-import { logReview } from '../../infrastructure/storage/review-events'
+import { useServices } from '../../app/ServicesContext'
 import { todayLocal } from '../../domain/dates'
 import type { VocabularyItem } from '../../domain/vocabulary'
 import { buildSelectionSession } from '../../domain/study/session'
@@ -16,6 +15,7 @@ interface WordStudyProps {
 }
 
 export function WordStudy({ words, onFinish, onExit }: WordStudyProps) {
+  const { study } = useServices()
   const { record } = useProgress()
   const { language } = useLanguage()
   const voice = useLanguageVoice(language)
@@ -27,10 +27,9 @@ export function WordStudy({ words, onFinish, onExit }: WordStudyProps) {
       cards={cards}
       voice={voice}
       onAnswer={(itemId, rating) => {
-        record(itemId, rating, todayLocal())
-        void logReview(itemId, rating, new Date(), language)
+        record(itemId, rating, todayLocal(), language)
       }}
-      onActivity={() => void recordStudyActivity(todayLocal())}
+      onActivity={() => void study.recordActivity(todayLocal())}
       onFinish={onFinish}
       onExit={onExit}
     />

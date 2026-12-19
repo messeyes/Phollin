@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useServices } from '../../app/ServicesContext'
 import {
   DEFAULT_DAILY_GOAL,
   DEFAULT_STUDY_WEEKDAYS,
   type PlannerSettings,
   type StudyDay,
 } from '../../domain/study-plan/planner'
-import {
-  loadPlannerSettings,
-  loadStudyDays,
-  savePlannerSettings,
-} from '../../infrastructure/storage/planner-store'
 
 export function usePlanner() {
+  const { preferences } = useServices()
   const [settings, setSettings] = useState<PlannerSettings>({
     dailyGoal: DEFAULT_DAILY_GOAL,
     studyWeekdays: [...DEFAULT_STUDY_WEEKDAYS],
@@ -22,7 +19,7 @@ export function usePlanner() {
   useEffect(() => {
     let active = true
 
-    Promise.all([loadPlannerSettings(), loadStudyDays()]).then(([saved, history]) => {
+    preferences.loadPlanner().then(({ settings: saved, days: history }) => {
       if (!active) return
 
       setSettings(saved)
@@ -33,12 +30,12 @@ export function usePlanner() {
     return () => {
       active = false
     }
-  }, [])
+  }, [preferences])
 
   const updateSettings = useCallback(async (next: PlannerSettings) => {
     setSettings(next)
-    await savePlannerSettings(next)
-  }, [])
+    await preferences.savePlannerSettings(next)
+  }, [preferences])
 
   return { settings, days, ready, updateSettings }
 }
