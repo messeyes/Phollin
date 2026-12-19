@@ -5,20 +5,20 @@ import {
   loadFlashcardPreferences,
   saveFlashcardPreferences,
   type FlashcardPreferences,
-} from '../infrastructure/storage/flashcard-preferences'
-import type { UserData } from '../infrastructure/storage/user-data'
-import { importUserData, parseUserData, serializeUserData } from '../infrastructure/storage/user-data'
-import { todayLocal } from '../domain/dates'
+} from '../../infrastructure/storage/flashcard-preferences'
+import type { UserData } from '../../infrastructure/storage/user-data'
+import { importUserData, parseUserData, serializeUserData } from '../../infrastructure/storage/user-data'
+import { todayLocal } from '../../domain/dates'
 import { messages } from '../i18n'
-import { useLanguage } from '../presentation/language/LanguageContext'
-import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../domain/language/config'
+import { useLanguage } from '../language/LanguageContext'
+import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../../domain/language/config'
 import {
   estimateDictionarySize,
   loadDictionaryInstallStatus,
   removeDictionary,
   startDictionaryInstall,
-} from '../infrastructure/storage/dictionary-store'
-import { formatDictionarySize, useDictionaryInstall } from '../presentation/hooks/useDictionaryInstall'
+} from '../../infrastructure/storage/dictionary-store'
+import { formatDictionarySize, useDictionaryInstall } from '../hooks/useDictionaryInstall'
 
 type Status =
   | { kind: 'invalid' }

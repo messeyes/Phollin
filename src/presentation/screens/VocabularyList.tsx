@@ -1,10 +1,10 @@
 import { Star, Volume2 } from 'lucide-react'
-import { PERSONAL_LEVEL, type VocabularyItem } from '../domain/vocabulary'
+import { PERSONAL_LEVEL, type VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
-import { speechText, targetText } from '../domain/study/session'
+import { speechText, targetText } from '../../domain/study/session'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 import { TargetText } from '../study/LanguageText'
-import { useLanguage } from '../presentation/language/LanguageContext'
+import { useLanguage } from '../language/LanguageContext'
 
 function levelLabel(item: VocabularyItem): string {
   return item.level === PERSONAL_LEVEL ? messages.dictionary.personalLevel : item.level

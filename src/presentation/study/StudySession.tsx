@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
 import { Check, Volume2, X } from 'lucide-react'
-import { saveQuizSession } from '../infrastructure/storage/quiz-sessions'
-import type { QuizSessionLevel, QuizSessionMode } from '../domain/quiz'
-import type { ReviewRating } from '../domain/review'
-import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
+import { saveQuizSession } from '../../infrastructure/storage/quiz-sessions'
+import type { QuizSessionLevel, QuizSessionMode } from '../../domain/quiz'
+import type { ReviewRating } from '../../domain/review'
+import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
-import { useLanguage } from '../presentation/language/LanguageContext'
+import { useLanguage } from '../language/LanguageContext'
 import { SpeakButton } from './SpeakButton'
 import { TargetText } from './LanguageText'
-import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from '../domain/study/quiz-score'
+import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from '../../domain/study/quiz-score'
 import {
   buildQuizQuestion,
   speechText,
@@ -17,7 +17,7 @@ import {
   type CardDirection,
   type QuizQuestion,
   type SessionCard,
-} from '../domain/study/session'
+} from '../../domain/study/session'
 import type { LanguageVoice } from './useFrenchVoice'
 
 export type StudyMode = 'review' | 'quiz' | 'free'

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Bookmark } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useLibrary } from '../presentation/hooks/useLibrary'
-import type { VocabularyItem } from '../domain/vocabulary'
+import { useLibrary } from '../hooks/useLibrary'
+import type { VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
 import { VocabularyList } from './VocabularyList'
-import { useLanguage } from '../presentation/language/LanguageContext'
+import { useLanguage } from '../language/LanguageContext'
 import { WordStudy } from './WordStudy'
 
 export function FavoritesScreen() {

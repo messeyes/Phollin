@@ -4,12 +4,12 @@ import {
   DEFAULT_STUDY_WEEKDAYS,
   type PlannerSettings,
   type StudyDay,
-} from '../domain/study-plan/planner'
+} from '../../domain/study-plan/planner'
 import {
   loadPlannerSettings,
   loadStudyDays,
   savePlannerSettings,
-} from '../infrastructure/storage/planner-store'
+} from '../../infrastructure/storage/planner-store'
 
 export function usePlanner() {
   const [settings, setSettings] = useState<PlannerSettings>({

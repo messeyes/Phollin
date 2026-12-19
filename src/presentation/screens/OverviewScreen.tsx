@@ -11,23 +11,23 @@ import {
   Trophy,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { loadFirstUseAt } from '../infrastructure/storage/first-use'
+import { loadFirstUseAt } from '../../infrastructure/storage/first-use'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
   loadFlashcardPreferences,
   type FlashcardPreferences,
-} from '../infrastructure/storage/flashcard-preferences'
-import { buildFreshWords } from '../infrastructure/storage/seen-words'
-import { useDictionaryStatus } from '../presentation/hooks/useDictionaryStatus'
-import { estimateDictionarySize } from '../infrastructure/storage/dictionary-store'
-import { formatDictionarySize } from '../presentation/hooks/useDictionaryInstall'
-import { vocabularyService } from '../infrastructure/storage/vocabulary-service'
-import { recordStudyActivity } from '../infrastructure/storage/planner-store'
-import { loadReviewEvents, logReview } from '../infrastructure/storage/review-events'
-import { useProgress } from '../presentation/hooks/useProgress'
-import { parseLocalDate, todayLocal, type LocalDate } from '../domain/dates'
-import type { ReviewEvent } from '../domain/review'
-import type { VocabularyItem } from '../domain/vocabulary'
+} from '../../infrastructure/storage/flashcard-preferences'
+import { buildFreshWords } from '../../infrastructure/storage/seen-words'
+import { useDictionaryStatus } from '../hooks/useDictionaryStatus'
+import { estimateDictionarySize } from '../../infrastructure/storage/dictionary-store'
+import { formatDictionarySize } from '../hooks/useDictionaryInstall'
+import { vocabularyService } from '../../infrastructure/storage/vocabulary-service'
+import { recordStudyActivity } from '../../infrastructure/storage/planner-store'
+import { loadReviewEvents, logReview } from '../../infrastructure/storage/review-events'
+import { useProgress } from '../hooks/useProgress'
+import { parseLocalDate, todayLocal, type LocalDate } from '../../domain/dates'
+import type { ReviewEvent } from '../../domain/review'
+import type { VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
 import {
   addMonths,
@@ -40,15 +40,15 @@ import {
   monthKey,
   reviewsByDay,
   type CalendarDay,
-} from '../domain/study-rhythm/calendar'
-import { buildForecast } from '../domain/study-plan/planner'
+} from '../../domain/study-rhythm/calendar'
+import { buildForecast } from '../../domain/study-plan/planner'
 import { usePlanner } from '../planner/usePlanner'
-import { pickDirection, type SessionCard } from '../domain/study/session'
+import { pickDirection, type SessionCard } from '../../domain/study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useLanguageVoice } from '../study/useFrenchVoice'
-import { useLanguage } from '../presentation/language/LanguageContext'
-import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
-import type { TranslationLanguage } from '../domain/vocabulary'
+import { useLanguage } from '../language/LanguageContext'
+import { LANGUAGE_LIST, type LanguageCode } from '../../domain/language/config'
+import type { TranslationLanguage } from '../../domain/vocabulary'
 
 const text = messages.overview
 

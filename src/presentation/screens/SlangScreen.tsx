@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
-import { useLanguage } from '../presentation/language/LanguageContext'
-import type { LanguageCode } from '../domain/language/config'
+import { normalizeWiktionaryWord } from '../../domain/dictionary/normalize'
+import { useLanguage } from '../language/LanguageContext'
+import type { LanguageCode } from '../../domain/language/config'
 import { SpeakButton } from '../study/SpeakButton'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 import {
@@ -10,8 +10,8 @@ import {
   newSlangEntry,
   removeSlangEntry,
   saveSlangEntry,
-} from '../infrastructure/storage/slang-store'
-import type { SlangEntry } from '../domain/slang'
+} from '../../infrastructure/storage/slang-store'
+import type { SlangEntry } from '../../domain/slang'
 import { messages } from '../i18n'
 
 function matches(entry: SlangEntry, query: string, language: LanguageCode): boolean {

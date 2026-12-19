@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Star, Volume2 } from 'lucide-react'
-import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
+import { normalizeWiktionaryWord } from '../../domain/dictionary/normalize'
 import {
   loadDictionaryInstallStatus,
   loadDictionarySlangEntries,
   type DictionaryInstallStatus,
-} from '../infrastructure/storage/dictionary-store'
-import { searchDictionaryEntries, suggestDictionaryEntries } from '../infrastructure/storage/dictionary-search'
+} from '../../infrastructure/storage/dictionary-store'
+import { searchDictionaryEntries, suggestDictionaryEntries } from '../../infrastructure/storage/dictionary-search'
 import {
   formatDictionarySize,
   useDictionaryInstall,
-} from '../presentation/hooks/useDictionaryInstall'
-import type { TranslationLanguage } from '../domain/vocabulary'
-import type { WiktionaryEntry } from '../domain/wiktionary'
+} from '../hooks/useDictionaryInstall'
+import type { TranslationLanguage } from '../../domain/vocabulary'
+import type { WiktionaryEntry } from '../../domain/wiktionary'
 import { messages } from '../i18n'
-import { useLanguage } from '../presentation/language/LanguageContext'
+import { useLanguage } from '../language/LanguageContext'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 
 interface WiktionaryPanelProps {

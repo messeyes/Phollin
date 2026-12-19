@@ -4,25 +4,25 @@ import {
   loadProfileName,
   profileInitials,
   saveProfileName,
-} from '../infrastructure/storage/profile-name'
-import { loadReviewEvents } from '../infrastructure/storage/review-events'
-import { vocabularyService } from '../infrastructure/storage/vocabulary-service'
-import { useLanguage } from '../presentation/language/LanguageContext'
-import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
-import type { TranslationLanguage } from '../domain/vocabulary'
-import { useDictionaryStatus } from '../presentation/hooks/useDictionaryStatus'
-import { useLibrary } from '../presentation/hooks/useLibrary'
-import { useProgress } from '../presentation/hooks/useProgress'
-import { parseLocalDate, toLocalDate, todayLocal } from '../domain/dates'
-import type { ReviewEvent } from '../domain/review'
-import type { LanguageLevel } from '../domain/vocabulary'
+} from '../../infrastructure/storage/profile-name'
+import { loadReviewEvents } from '../../infrastructure/storage/review-events'
+import { vocabularyService } from '../../infrastructure/storage/vocabulary-service'
+import { useLanguage } from '../language/LanguageContext'
+import { LANGUAGE_LIST, type LanguageCode } from '../../domain/language/config'
+import type { TranslationLanguage } from '../../domain/vocabulary'
+import { useDictionaryStatus } from '../hooks/useDictionaryStatus'
+import { useLibrary } from '../hooks/useLibrary'
+import { useProgress } from '../hooks/useProgress'
+import { parseLocalDate, toLocalDate, todayLocal } from '../../domain/dates'
+import type { ReviewEvent } from '../../domain/review'
+import type { LanguageLevel } from '../../domain/vocabulary'
 import { messages } from '../i18n'
 import {
   buildSessions,
   currentStreak,
   longestStreak,
   reviewsByDay,
-} from '../domain/study-rhythm/calendar'
+} from '../../domain/study-rhythm/calendar'
 import { usePlanner } from '../planner/usePlanner'
 
 function levelLabel(level: LanguageLevel): string {
