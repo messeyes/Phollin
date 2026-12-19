@@ -13,8 +13,8 @@ import {
 } from '../../domain/vocabulary'
 import type { StudyDay } from '../../domain/study-plan/planner'
 import type { QuizSessionRecord } from '../../domain/quiz'
-import { db } from '../../infrastructure/storage/db'
-import { parseProgressExport } from '../../infrastructure/storage/progress-transfer'
+import { db } from './db'
+import { parseProgressExport } from './progress-transfer'
 
 const USER_DATA_VERSION = 1
 

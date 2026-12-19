@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { db } from '../../infrastructure/storage/db'
+import { db } from './db'
 import { parseUserData, serializeUserData } from './user-data'
 
 beforeEach(async () => {

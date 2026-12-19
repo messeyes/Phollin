@@ -6,8 +6,8 @@ import {
   saveFlashcardPreferences,
   type FlashcardPreferences,
 } from '../infrastructure/storage/flashcard-preferences'
-import type { UserData } from '../presentation/hooks/user-data'
-import { importUserData, parseUserData, serializeUserData } from '../presentation/hooks/user-data'
+import type { UserData } from '../infrastructure/storage/user-data'
+import { importUserData, parseUserData, serializeUserData } from '../infrastructure/storage/user-data'
 import { todayLocal } from '../domain/dates'
 import { messages } from '../i18n'
 import { useLanguage } from '../languages/LanguageContext'
