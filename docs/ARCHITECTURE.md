@@ -1,119 +1,107 @@
-# Arquitetura e diagnóstico do Phollin
+# Arquitetura do Phollin
 
-Documento de trabalho da refatoração incremental (strangler) do Phollin.
-Ponto de retorno inicial: `a46a016397df5f254da397aea6274216d23c4fe0` (branch `main`).
+Documento atualizado após a refatoração incremental iniciada em `a46a016`.
+O objetivo foi remover código sem uso, separar camadas e aplicar regras de Clean Code sem alterar comportamento, dados do usuário ou visual.
 
-## 1. Mapa do projeto (estado inicial)
-
-- **Stack**: React 19, TypeScript estrito, Vite 8, Dexie/IndexedDB, Vitest, oxlint; PWA com `vite-plugin-pwa`.
-- **Rotas** (`src/App.tsx`): `/overview`, `/flashcards`, `/dictionary`, `/listening`, `/slang`, `/favorites`, `/settings`, `/profile`; redirecionamentos legados.
-- **Estado global**: `LanguageProvider` (`src/languages/LanguageContext.tsx`) guarda idioma ativo e preferências em `db.settings`; o restante é estado local por tela/hook.
-- **Acesso a dados**: `src/data/db.ts` (Dexie v11), stores em `src/data/*-store.ts`/`src/data/*.ts`, `public/data/dictionary/<lang>/` (JSON offline), service worker gerado por `vite-plugin-pwa`, `fetch` em `dictionary-store.ts`.
-- **Fluxos por tela**:
-  - `OverviewScreen`: estatísticas, calendário mensal, filtro de ritmo, quiz/treino livre; busca eventos, preferências, progresso, dicionário e dados de plano diretamente.
-  - `FlashcardsScreen`: seleção de nível, sessão de flashcards, avaliação e áudio; chama `vocabularyService`, `buildFreshWords`, `logReview` e `progress.record` diretamente.
-  - `StudySession`: renderiza revisão/quiz/treino livre; calcula placar/percentual e grava `quizSessions` diretamente.
-  - `DictionaryScreen`/`WiktionaryPanel`: busca offline, análise de texto, favoritos, instalação/remoção de pacote e áudio.
-  - `ListeningScreen`/`SlangScreen`: CRUD local por idioma.
-  - `FavoritesScreen`/`WordStudy`/`VocabularyList`: estudo de palavras pessoais/favoritas.
-  - `ProfileScreen`/`SettingsScreen`: perfil, progresso por nível, configurações, pacotes de dicionário, exportação/importação.
-- **Utilitários legados ainda presentes no início**: `src/screens/PlannerScreen.tsx`, `src/screens/TodayScreen.tsx` (não roteados), `src/dictionary/filter.ts` (usado apenas pelo próprio teste), funções de shard antigas em `src/dictionary/wiktionary.ts`, `levelProgress` em `src/planner/planner.ts` (usado apenas pela tela legada).
-
-## 2. Problemas encontrados (arquivo:linha no estado inicial)
-
-### Código morto / sem uso
-- `src/screens/PlannerScreen.tsx:388` e `src/screens/TodayScreen.tsx:14`: componentes não importados por `App.tsx` nem por outra tela.
-- `src/dictionary/filter.ts:19`: `filterVocabulary` só é importado por `src/dictionary/filter.test.ts`.
-- `src/dictionary/wiktionary.ts:107-166`: `loadWiktionaryIndex`, `searchWiktionary`, `suggestWiktionary`, `loadWiktionarySlang` (fluxo antigo de shards) sem consumidor de produção.
-- `src/planner/planner.ts:84`: `levelProgress` só usado pela tela legada; duplica a ideia de `countByLevel` da camada de vocabulário.
-- Exports internos sem consumidor externo apontados por `knip` (`PERSONAL_SOURCE`, `LISTENING_SEEDED_KEY`, `PROGRESS_EXPORT_VERSION`, `USER_DATA_VERSION`, `toVocabularyItem`, `INITIAL_EASE`, `SESSION_GAP_MS`, `shuffle`, alias `useFrenchVoice`, tipos auxiliares etc.).
-- Scripts: `scripts/vocabulary-counts.mjs` não é referenciado por `package.json`, workflow ou documentação.
-
-### Duplicação
-- Algoritmo Fisher-Yates duplicado em `src/study/selection.ts:3` e `src/study/session.ts:43`.
-- `frenchText` em `src/study/session.ts:34` é apenas alias histórico de `targetText`.
-- `TranslationLanguage` definido em `src/domain/vocabulary.ts:2` e novamente em `src/languages/config.ts:4`.
-- Listas de níveis CEFR duplicadas entre `src/domain/vocabulary.ts:19` e `src/languages/config.ts:24`.
-
-### Arquivos gigantes / responsabilidades misturadas
-- `src/index.css`: 2619 linhas, com seletores de telas legadas e regras potencialmente sem uso.
-- `src/data/dictionary-store.ts`: 770 linhas; mistura download/hash/retry, transações Dexie, estado global, validação e formatação.
-- `src/screens/SettingsScreen.tsx`: 538 linhas; formulários, exportação/importação de dados, instalação PWA, preferências e pacotes de dicionário no mesmo arquivo.
-- `src/screens/OverviewScreen.tsx`: 485 linhas; acesso direto a dados, cálculo de calendário/sequências, filtro de idioma, estatísticas e inicialização de prática.
-- `src/data/user-data.ts`: 469 linhas; esquema de exportação, validação manual extensa e transação de importação.
-- `src/study/StudySession.tsx`: 464 linhas; UI de revisão/quiz/treino livre, cálculo de placar, persistência de resultado e controle de fluxo.
-- `src/screens/WiktionaryPanel.tsx`: 426 linhas; instalação, busca, renderização de cartões, favoritos, áudio e paginação.
-- `src/screens/ProfileScreen.tsx` (363), `ListeningScreen.tsx` (350), `FlashcardsScreen.tsx` (317), `SlangScreen.tsx` (281), `DictionaryScreen.tsx` (276).
-- `src/data/dictionary-store.ts` e `src/study/StudySession.tsx` concentram lógica de negócio fora de `domain`/`application`.
-
-### Regra de dependência
-- Não existe camada `application` nem `infrastructure`/`presentation` formalizadas.
-- Telas importam diretamente `db`, stores, `fetch` indireto, `speechSynthesis` e serviços (`src/screens/FlashcardsScreen.tsx:8-25`, `OverviewScreen.tsx:14-50`, `StudySession.tsx:3-11`).
-- `src/study/useFrenchVoice.ts:32-55` acessa `window.speechSynthesis`/`SpeechSynthesisUtterance` diretamente na UI.
-- Não há verificação automática de dependências entre camadas.
-
-### Clean Code
-- Números mágicos em regras de negócio: `src/domain/review.ts:39,50,83,86` (ease 0.2/0.15/1.3, intervalo 1/3/4), `src/study/session.ts:24` (`0.5`, 3 distratores), `src/overview/overview.ts:4,90-92` (gap 30 min, faixas do heatmap), `src/data/flashcard-preferences.ts:34` (limite 100).
-- Textos/idioma em `src/domain/vocabulary.ts:1` e `src/languages/config.ts` com constantes de níveis duplicadas.
-- Tipagem: sem `any` encontrado; validações existem, mas concentradas em stores/arquivos grandes.
-- Nomes ruins/abreviações: parâmetros genéricos `value`/`row` em validações extensas, `first/second/third/fourth` no overload de `getStudyWords` (`src/data/vocabulary-service.ts:129-140`).
-- Comentários: praticamente ausentes; único comentário de infraestrutura em `src/data/dictionary-store.ts:352` (útil, explica o porquê).
-- `src/domain/deck.ts` é um tipo de dados legado ainda mantido por `db.ts`/`user-data.ts` para compatibilidade do import/export; não remover sem migração de dados.
-
-### Armazenamento e migração
-- Chaves de configuração globais (`activeLanguage`, `translationLanguage`, `voiceSpeed`, `englishVoice`, `showRomaji`, `showFurigana`, `flashcardsPerSession`) e chaves prefixadas por idioma (`phollin:<lang>:...`) convivem em `db.settings`.
-- `src/languages/migrate.ts` já copia dados legados do francês de forma idempotente; chaves antigas são preservadas.
-- `src/data/db.ts` tem migrações v1-v11; qualquer mudança de chave/formato exige teste lendo dados antigos.
-
-## 3. Rede de segurança inicial
-
-- `npm run lint`: passa (apenas warnings de `only-export-components` e `set-state-in-effect`).
-- `npm test`: 35 arquivos, 229 testes passando.
-- `npm run build`: passa; bundle inicial `dist/assets/index-*.js` = 501.561 bytes (gzip 152.95 kB), CSS 35.993 bytes; assets totais 3.422.950 bytes (inclui fontes).
-- Testes de caracterização existentes cobrem: seleção/sorteio (`selection.test.ts`), sessão e distratores (`session.test.ts`), placar (`quiz-score.test.ts`), agendamento (`domain/review.test.ts`), calendário e limites (`overview.test.ts`), busca/normalização (`dictionary-search.test.ts`, `wiktionary.test.ts`), vocabulário por idioma/nível (`vocabulary-service.test.ts`, `vocabulary-languages.test.ts`), migração legada (`migrate.test.ts`), banco (`db.test.ts`), export/import (`user-data.test.ts`), voz (`speech.test.ts`).
-- Checklist manual (rodar antes/depois no preview `/Phollin/`): trocar idioma e recarregar; flashcards/quiz/treino livre em fr/en/ja e "Todos"; dicionário offline com DevTools Offline; calendário mensal e navegação de meses; perfil e nome; configurações e pacotes de dicionário; listening/slang/favoritos; tema claro/escuro; larguras 360/390/768/1366/1920/2560 sem rolagem horizontal.
-
-## 4. Arquitetura alvo
+## Camadas
 
 ```
 src/
-  domain/          Regras puras e tipos (sem React, Dexie, fetch, window)
-    vocabulary/    entidades e níveis
-    review/        agendamento SRS
-    quiz/          placar
-    study/         seleção, sessão, distratores
-    study-rhythm/  calendário, sequências, limites de mês
-    dictionary/    normalização e análise de texto
-    language/      configuração de idiomas
-    ports/         interfaces de repositórios/serviços
-  application/     Casos de uso; dependem só de domain
-    study/         iniciar/responder/finalizar sessão, progresso
-    dictionary/    busca/instalação
-    study-rhythm/  obter ritmo
-    vocabulary/    contagem/estudo
-  infrastructure/  Adaptadores: Dexie, fetch, speechSynthesis, service worker
-    storage/       bancos e stores
-    dictionary/    download offline e cache
-    speech/        síntese de voz
-  presentation/    Telas, componentes, hooks de UI, i18n e CSS
-  app/             Composition root, rotas, providers
-  shared/          Utilidades genéricas sem dependência de feature
+  domain/          tipos e regras puras, sem React/Dexie/fetch/window
+    language/      configuração de idiomas (fr/en/ja) e níveis
+    study/         seleção Fisher-Yates/priorização, sessão/distratores, placar
+    study-plan/    plano/forecast
+    study-rhythm/  calendário mensal, sequências, níveis de intensidade
+    dictionary/    normalização de busca, análise de texto
+    review.ts      agendamento SRS/intervalos
+    vocabulary.ts  entidade VocabularyItem, níveis e traduções
+    wiktionary.ts  formato único de palavra do dicionário
+    custom-word.ts criação de palavra pessoal
+    profile.ts     iniciais do perfil
+    ports/         (contratos em application/ports.ts)
+  application/     casos de uso e contratos; depende só de domain
+    ports.ts       interfaces de repositórios e serviços externos
+    use-cases/     study, study-rhythm, profile, dictionary, library,
+                   preferences, user-data, speech
+    application.ts composição dos casos de uso
+  infrastructure/  adaptadores concretos
+    storage/       Dexie v11, stores por domínio, dicionário (download/hash/retry),
+                   migração do francês legado, exportação/importação
+    speech/        speechSynthesis (vozes BCP-47, voiceschanged)
+    adapters/      implementação de application/ports usando os stores
+  presentation/    React e UI
+    screens/       telas + subcomponentes de tela
+    study/         StudySession e componentes de sessão
+    hooks/         hooks que consomem os serviços via contexto
+    language/      provider do idioma ativo + hook useLanguage
+    planner/       usePlanner
+    layout/        AppShell
+    i18n/          textos pt-BR
+    styles/        tema claro/escuro e componentes
+  app/             composition root
+    container.ts   instancia adaptadores e aplicação uma vez
+    ServicesContext.tsx / useServices.ts  injeção do AppServices
+    App.tsx        providers, HashRouter e rotas lazy
 ```
 
-**Regra de dependência**: `domain` não importa `application`, `infrastructure`, `presentation`, `app` nem `screens`/`data`; `application` não importa `infrastructure`/`presentation`/`app`/`screens`/`data`. A regra é verificada por `scripts/check-architecture.mjs`, executado dentro de `npm run lint`.
+### Regra de dependência
 
-**Ordem de migração (strangler)**:
-1. Diagnóstico e documentação (este arquivo).
-2. Testes de caracterização e checklist manual.
-3. Remoção de código/dependências/CSS sem uso, em commits pequenos.
-4. Mover regras puras para `domain/` mantendo reexports temporários quando necessário; atualizar imports e testes.
-5. Criar ports e casos de uso em `application/`; adaptar stores existentes para implementá-los; migrar uma tela por vez (flashcards, quiz/sessão, ritmo, dicionário) sem alterar comportamento.
-6. Extrair adaptadores de infraestrutura e mover apresentação para `presentation/`; composition root em `app/`.
-7. Aplicar Clean Code (constantes nomeadas, funções/componentes menores, DRY, tipagem), formatação e documentação final.
+- `domain` não pode importar `application`, `infrastructure`, `presentation` ou `app`.
+- `application` não pode importar `infrastructure`, `presentation` ou `app`.
+- `domain` e `application` não podem importar pacotes de UI/armazenamento (`react`, `react-dom`, `react-router-dom`, `dexie`, `lucide-react`).
 
-## 5. Decisões e riscos
+A regra é checada por `scripts/check-architecture.mjs`, executado em `npm run lint`, e testada com fixtures em `scripts/check-architecture.test.mjs`.
 
-- Refatoração não altera comportamento, dados do usuário nem visual; bugs encontrados serão apenas listados (ou corrigidos em commit `fix` separado, trivial e seguro).
-- Chaves de armazenamento e migrações existentes são preservadas; qualquer mudança de formato terá teste de leitura de dados antigos.
-- `src/data` e `src/screens` continuam funcionando durante a transição; nenhuma etapa deixa `main` quebrada.
-- O bundle não pode crescer; remoções compensam qualquer código de composição adicionado.
+### Fluxo de uma ação
+
+1. A tela/hook React (`presentation`) chama um método de `useServices()` ou um hook de dados.
+2. O caso de uso em `application/use-cases` aplica regra de domínio e chama portas (`AppPorts`).
+3. O adaptador em `infrastructure/adapters/create-adapters.ts` traduz a porta para Dexie, dicionário offline, speechSynthesis etc.
+4. `app/container.ts` é o único ponto que liga adaptadores e aplicação.
+
+Exemplo: avaliar um flashcard em `FlashcardsScreen` chama `useProgress().record`, que agenda a revisão via `domain/review.ts` e delega ao caso de uso `study.recordReview`, que persiste progresso e registra o evento de revisão pelas portas.
+
+## Como adicionar um caso de uso
+
+1. Defina a regra pura em `src/domain/` e cubra com teste unitário.
+2. Se precisar de dados externos, declare uma porta em `src/application/ports.ts` (grupo de adaptadores em `AppPorts`).
+3. Implemente o caso de uso em `src/application/use-cases/` usando apenas portas e domínio.
+4. Registre-o em `src/application/application.ts`.
+5. Implemente a porta em `src/infrastructure/adapters/create-adapters.ts`.
+6. Exponha na tela via `useServices()`/hook de apresentação. Rode `npm run lint`, `npm test`, `npm run build`.
+
+## Como adicionar um idioma
+
+1. Adicione o código em `LanguageCode` (`src/domain/vocabulary.ts`) e em `src/domain/language/config.ts` com níveis, BCP-47, camadas de tradução e suporte a leitura/romanização.
+2. Adicione os dados do idioma em `public/data/dictionary/<lang>/` via script em `scripts/` (formato único: id, idioma, termo, leitura/romanização, glossários, nível, POS, exemplo, tags).
+3. Inclua o pacote em `scripts/build-language-dictionaries.mjs` e no workflow de deploy.
+4. Ajuste se necessário os testes de configuração e vocabulário (`vocabulary-service`, `dictionary-search`, `normalize`).
+5. Verifique na UI: seletor de idioma, níveis, downloads/remoção de pacote, busca, flashcards/quiz, ritmo e perfil.
+
+## Armazenamento
+
+- Dexie v11 (`src/infrastructure/storage/db.ts`) com stores `progress`, `customWords`, `favorites`, `settings`, `studyDays`, `decks`, `reviewEvents`, `listeningResources`, `slangEntries`, `dictionaryEntries`, `dictionaryStageEntries`, `dictionaryIndex`, `dictionaryMeta`, `quizSessions`.
+- Chaves por idioma: `phollin:<lang>:...` (nível de flashcards, palavras vistas por contexto, pacote do dicionário).
+- Chaves globais: idioma ativo, preferências de voz/tradução, cards por sessão, perfil/nome, `firstUseAt`, plano.
+- `migrateLegacyLanguageData()` é idempotente: copia dados legados do francês para `phollin:fr:*` sem apagar os originais. `storage-legacy.test.ts` cobre leitura das chaves antigas.
+- Exportação/importação v1 aceita arquivos antigos sem campos novos; a extração dos parsers está em `user-data-parsers.ts`.
+
+## Testes e verificação
+
+- `npm test`: testes de domínio, casos de uso com portas falsas, adaptadores/stores, migração, busca/normalização, export/import e checagem de arquitetura.
+- `npm run test:coverage`: cobertura de `src/domain` e `src/application` (meta ≥80%).
+- Checklist manual no build de produção (`npm run build && npm run preview` em `/Phollin/`): trocar idioma e recarregar; flashcards/quiz/treino livre em fr/en/ja e Todos; dicionário offline; calendário mensal e limites; perfil/nome; configurações/pacotes; listening/slang/favoritos; tema claro/escuro; larguras 360–2560 sem rolagem horizontal.
+
+## Diagnóstico inicial e limpeza
+
+- Removidos: telas legadas não roteadas (`PlannerScreen`, `TodayScreen`), filtro de vocabulário sem uso e seu teste, funções antigas de busca em shards, serialização de progresso sem uso, script de contagem, exports sem uso, CSS sem uso.
+- Regras puras foram movidas de `src/study`, `src/overview`, `src/planner`, `src/dictionary` e `src/languages` para `src/domain`.
+- Constantes de negócio nomeadas (SRS, distratores, faixas do heatmap, limite de flashcards); Fisher-Yates unificado em `domain/study/selection.ts`; alias `frenchText` removido; listas de níveis/tradução unificadas.
+- Arquivos grandes divididos em componentes/parsers/adaptadores (Settings, Overview, StudySession, WiktionaryPanel, Profile, Listening, Slang, Dictionary, user-data, dictionary-store).
+- Telas carregadas com `React.lazy` + `Suspense`: bundle inicial caiu de ~501 kB para ~437 kB (gzip ~139 kB).
+
+### Possíveis bugs observados (não alterados para preservar comportamento)
+
+- `profileInitials` ainda usa `'FR'` como fallback para qualquer idioma quando não há nome.
+- A análise de texto do dicionário (`analyzeFrenchText`) só está habilitada para francês; inglês/japonês mostram aviso.
+- Conversão de possíveis `console.error` de instalação permanece como log de diagnóstico.

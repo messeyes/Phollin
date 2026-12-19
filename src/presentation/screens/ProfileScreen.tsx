@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CalendarDays, Flame, Languages, Repeat, Trophy } from 'lucide-react'
 import { useServices } from '../../app/useServices'
 import { useLanguage } from '../language/useLanguage'
 import { LANGUAGE_LIST, type LanguageCode } from '../../domain/language/config'
@@ -20,6 +19,7 @@ import {
 import { usePlanner } from '../planner/usePlanner'
 import { ProfileHero } from './ProfileHero'
 import { ProfileLevelsPanel, ProfileLanguagesPanel, ProfileTotals } from './ProfileLevelsPanel'
+import { ProfileStats } from './ProfileStats'
 
 function eventLanguage(event: ReviewEvent): LanguageCode {
   return event.language ?? 'fr'
@@ -193,34 +193,6 @@ export function ProfileScreen() {
     )
   }
 
-  const stats = [
-    {
-      icon: Languages,
-      value: studiedLevel,
-      label: messages.profile.level,
-    },
-    {
-      icon: CalendarDays,
-      value: startedOn ? formatDate(startedOn) : '—',
-      label: messages.profile.started,
-    },
-    {
-      icon: Repeat,
-      value: activeWords,
-      label: messages.profile.words,
-    },
-    {
-      icon: Trophy,
-      value: languageEvents.length,
-      label: messages.profile.reviews,
-    },
-    {
-      icon: Flame,
-      value: `${streak} · ${best}`,
-      label: messages.profile.streak,
-    },
-  ]
-
   return (
     <section className="page">
       <header className="page-header">
@@ -244,15 +216,13 @@ export function ProfileScreen() {
         onClear={clearName}
       />
 
-      <div className="profile-stats">
-        {stats.map(({ icon: Icon, value, label }) => (
-          <div key={label} className="panel profile-stat">
-            <Icon size={18} aria-hidden="true" />
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
+      <ProfileStats
+        level={studiedLevel}
+        startedOn={startedOn ? formatDate(startedOn) : '—'}
+        words={activeWords}
+        reviews={languageEvents.length}
+        streak={`${streak} · ${best}`}
+      />
 
       <ProfileLanguagesPanel
         language={language}

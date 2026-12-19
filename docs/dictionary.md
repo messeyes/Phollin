@@ -23,7 +23,7 @@ O script `scripts/build-dictionary.mjs` processa os arquivos JSONL em streaming:
 - só atribui nível CEFR quando a fonte traz um nível explícito (A1–C2); nenhum nível é inventado;
 - quando não há tradução em português, a UI mostra a definição em francês com rótulo explícito.
 
-A saída fica em `public/data/dictionary/` durante o build e contém:
+A saída do francês fica em `public/data/dictionary/fr/` durante o build; inglês e japonês são gerados por `scripts/build-language-dictionaries.mjs` em `public/data/dictionary/en/` e `public/data/dictionary/ja/` e contém:
 
 - `manifest.json` com versão, contagem, tamanho total e SHA-256 de cada parte;
 - arquivos pequenos separados pela primeira letra sem acento, por exemplo `a-001.json`, `b-001.json`;

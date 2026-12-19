@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Check, X } from 'lucide-react'
 import { useServices } from '../../app/useServices'
 import type { QuizSessionLevel, QuizSessionMode } from '../../domain/quiz'
 import type { ReviewRating } from '../../domain/review'
@@ -10,6 +9,7 @@ import { SpeakButton } from './SpeakButton'
 import { QuizOptions } from './QuizOptions'
 import { StudyResult } from './StudyResult'
 import { StudyReviewView } from './StudyReviewView'
+import { StudySessionHeader } from './StudySessionHeader'
 import { TargetText } from './LanguageText'
 import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from '../../domain/study/quiz-score'
 import {
@@ -211,42 +211,19 @@ export function StudySession({
 
   const correct = question !== undefined && selected === question.correctIndex
   const answeredCurrent = isQuiz ? selected !== null : revealed
-  const progressPercent = ((index + (answeredCurrent ? 1 : 0)) / total) * 100
 
   return (
     <section className="session">
       <div className="session-inner">
-        <header className="session-header">
-          <button className="session-exit" onClick={handleExit}>
-            {messages.study.exit}
-          </button>
-          <div className="session-meta">
-            <span className="session-count">
-              {messages.study.progress(index + 1, total)}
-            </span>
-            {quizLike ? (
-              <div
-                className="session-score"
-                role="status"
-                aria-live="polite"
-                aria-label={messages.study.scoreAria(score.correct, score.wrong)}
-              >
-                <span className="score-item score-correct" aria-hidden="true">
-                  <Check size={16} aria-hidden="true" />
-                  <strong>{score.correct}</strong>
-                </span>
-                <span className="score-item score-wrong" aria-hidden="true">
-                  <X size={16} aria-hidden="true" />
-                  <strong>{score.wrong}</strong>
-                </span>
-              </div>
-            ) : null}
-          </div>
-        </header>
-
-        <div className="progress-track" aria-hidden="true">
-          <span style={{ width: `${progressPercent}%` }} />
-        </div>
+        <StudySessionHeader
+          index={index}
+          total={total}
+          answeredCurrent={answeredCurrent}
+          quizLike={quizLike}
+          correct={score.correct}
+          wrong={score.wrong}
+          onExit={handleExit}
+        />
 
         <div className="session-body">
           <p className="direction">{directionLabel}</p>

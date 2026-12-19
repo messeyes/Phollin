@@ -12,6 +12,7 @@ import { messages } from '../i18n'
 import { useLanguage } from '../language/useLanguage'
 import { useLanguageVoice } from '../study/useLanguageVoice'
 import { WiktionaryEntryCard } from './WiktionaryEntryCard'
+import { WikiLetterFilter } from './WikiLetterFilter'
 
 interface WiktionaryPanelProps {
   query: string
@@ -22,7 +23,6 @@ interface WiktionaryPanelProps {
 }
 
 const PAGE_SIZE = 20
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
 export function WiktionaryPanel({
   query,
@@ -183,26 +183,14 @@ export function WiktionaryPanel({
       ) : null}
 
       {showLetters ? (
-        <div className="wiki-letters" role="group" aria-label={messages.dictionary.lettersLabel}>
-          {LETTERS.map((item) => {
-            const value = item.toLowerCase()
-            return (
-              <button
-                key={item}
-                type="button"
-                className={`letter-button${letter === value ? ' active' : ''}`}
-                aria-pressed={letter === value}
-                onClick={() => {
-                  setLetter(letter === value ? null : value)
-                  setPage(0)
-                  onSelectSuggestion('')
-                }}
-              >
-                {item}
-              </button>
-            )
-          })}
-        </div>
+        <WikiLetterFilter
+          selected={letter}
+          onSelect={(value) => {
+            setLetter(letter === value ? null : value)
+            setPage(0)
+            onSelectSuggestion?.('')
+          }}
+        />
       ) : null}
 
       {suggestions.length > 0 ? (
