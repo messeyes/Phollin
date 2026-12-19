@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import type { ReviewProgress } from '../domain/review'
-import type { VocabularyItem } from '../domain/vocabulary'
 import {
   buildForecast,
   currentStreak,
-  levelProgress,
   redistributeOverdue,
   type PlannerSettings,
   type StudyDay,
@@ -16,20 +14,6 @@ function day(date: string, cards: number): StudyDay {
 
 function progress(id: string, nextReview?: string): ReviewProgress {
   return { id, ease: 2.5, interval: 3, repetitions: 2, nextReview }
-}
-
-function word(id: string, level: VocabularyItem['level']): VocabularyItem {
-  return {
-    id,
-    language: 'fr',
-    lemma: id,
-    partOfSpeech: 'NOUN',
-    translations: [id],
-    register: 'neutral',
-    level,
-    theme: 'teste',
-    source: 'teste',
-  }
 }
 
 const everyDay: PlannerSettings = { dailyGoal: 20, studyWeekdays: [0, 1, 2, 3, 4, 5, 6] }
@@ -91,42 +75,6 @@ describe('buildForecast', () => {
       { date: '2026-12-16', count: 1 },
       { date: '2026-12-17', count: 0 },
     ])
-  })
-})
-
-describe('levelProgress', () => {
-  test('conta palavras iniciadas por nível', () => {
-    const vocabulary = [
-      word('fr:a:NOUN', 'A1'),
-      word('fr:b:NOUN', 'A1'),
-      word('fr:c:NOUN', 'A2'),
-      word('fr:d:OTHER', 'PERSONAL'),
-    ]
-    const started = new Map([
-      ['fr:a:NOUN', progress('fr:a:NOUN')],
-      ['fr:d:OTHER', progress('fr:d:OTHER')],
-    ])
-
-    const result = levelProgress(vocabulary, started)
-
-    expect(result.find((entry) => entry.level === 'A1')).toEqual({
-      level: 'A1',
-      started: 1,
-      total: 2,
-      percent: 50,
-    })
-    expect(result.find((entry) => entry.level === 'A2')).toEqual({
-      level: 'A2',
-      started: 0,
-      total: 1,
-      percent: 0,
-    })
-    expect(result.find((entry) => entry.level === 'PERSONAL')).toEqual({
-      level: 'PERSONAL',
-      started: 1,
-      total: 1,
-      percent: 100,
-    })
   })
 })
 

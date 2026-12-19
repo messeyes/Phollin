@@ -1,6 +1,5 @@
 import { addDays, parseLocalDate, type LocalDate } from '../domain/dates'
 import type { ReviewProgress } from '../domain/review'
-import { ALL_LEVELS, type Level, type VocabularyItem } from '../domain/vocabulary'
 
 export const DEFAULT_DAILY_GOAL = 20
 export const DEFAULT_STUDY_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
@@ -19,13 +18,6 @@ export interface PlannerSettings {
 export interface ForecastDay {
   date: LocalDate
   count: number
-}
-
-export interface LevelProgress {
-  level: Level
-  started: number
-  total: number
-  percent: number
 }
 
 export interface Redistribution {
@@ -79,35 +71,6 @@ export function buildForecast(
   }
 
   return days
-}
-
-export function levelProgress(
-  vocabulary: readonly VocabularyItem[],
-  progress: ReadonlyMap<string, ReviewProgress>,
-): LevelProgress[] {
-  const allowed: readonly string[] = ALL_LEVELS
-  const totals = new Map<string, { started: number; total: number }>(
-    ALL_LEVELS.map((level) => [level, { started: 0, total: 0 }]),
-  )
-
-  for (const item of vocabulary) {
-    if (!allowed.includes(item.level)) continue
-    const entry = totals.get(item.level)
-    if (!entry) continue
-
-    entry.total += 1
-    if (progress.has(item.id)) entry.started += 1
-  }
-
-  return ALL_LEVELS.map((level) => {
-    const entry = totals.get(level) ?? { started: 0, total: 0 }
-    return {
-      level,
-      started: entry.started,
-      total: entry.total,
-      percent: entry.total === 0 ? 0 : Math.round((entry.started / entry.total) * 100),
-    }
-  })
 }
 
 export function redistributeOverdue(
