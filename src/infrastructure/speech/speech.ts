@@ -1,4 +1,4 @@
-import { LANGUAGES } from '../domain/language/config'
+import { LANGUAGES } from '../../domain/language/config'
 
 export function findVoice<T extends { lang: string }>(
   voices: readonly T[],

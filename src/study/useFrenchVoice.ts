@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLanguage } from '../presentation/language/LanguageContext'
 import { LANGUAGES, type LanguageCode } from '../domain/language/config'
-import { findVoice, speakUtterance } from './speech'
+import { findVoice, speakUtterance } from '../infrastructure/speech/speech'
 
 export interface LanguageVoice {
   language: LanguageCode
