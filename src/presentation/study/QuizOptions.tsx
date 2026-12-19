@@ -2,7 +2,7 @@ import { Volume2 } from 'lucide-react'
 import type { QuizQuestion } from '../../domain/study/session'
 import type { TranslationLanguage } from '../../domain/vocabulary'
 import { messages } from '../i18n'
-import type { LanguageVoice } from './useFrenchVoice'
+import type { LanguageVoice } from './useLanguageVoice'
 
 interface QuizOptionsProps {
   question: QuizQuestion

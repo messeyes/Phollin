@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Headphones, Plus } from 'lucide-react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import {
   LISTENING_KINDS,
   type ListeningKind,
   type ListeningResource,
 } from '../../domain/listening'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import { messages } from '../i18n'
 import { ListeningForm } from './ListeningForm'
 import { ListeningCard } from './ListeningCard'

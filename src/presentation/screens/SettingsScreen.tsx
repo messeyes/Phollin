@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { usePlanner } from '../planner/usePlanner'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
   type FlashcardPreferences,
 } from '../../domain/study/preferences'
 import { messages } from '../i18n'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import { LANGUAGE_LIST } from '../../domain/language/config'
 import { SettingsDictionaryPackage } from './SettingsDictionaryPackage'
 import { SettingsLanguageSection } from './SettingsLanguageSection'

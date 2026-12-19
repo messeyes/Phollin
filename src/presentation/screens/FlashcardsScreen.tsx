@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
   type FlashcardPreferences,
@@ -11,9 +11,9 @@ import { todayLocal } from '../../domain/dates'
 import type { ReviewRating } from '../../domain/review'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import type { LanguageCode } from '../../domain/language/config'
-import { useLanguageVoice } from '../study/useFrenchVoice'
+import { useLanguageVoice } from '../study/useLanguageVoice'
 import { FlashcardReview } from './FlashcardReview'
 
 const text = messages.flashcards

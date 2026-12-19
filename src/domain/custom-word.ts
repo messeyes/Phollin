@@ -22,3 +22,12 @@ export function createCustomWord(
   }
 }
 
+
+export function mergeVocabulary(
+  base: readonly VocabularyItem[],
+  custom: readonly VocabularyItem[],
+): VocabularyItem[] {
+  const byId = new Map(base.map((item) => [item.id, item]))
+  for (const item of custom) byId.set(item.id, item)
+  return [...byId.values()]
+}

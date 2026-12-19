@@ -1,7 +1,7 @@
 import type { DictionaryManifest } from '../../domain/wiktionary'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
 import type { LanguageCode } from '../../domain/language/config'
-import type { DictionaryInstallState, DictionaryInstallStatus } from '../../domain/dictionary/package'
+import type { DictionaryInstallStatus } from '../../domain/dictionary/package'
 import { db } from './db'
 import {
   INSTALLATION_KEY,
@@ -192,4 +192,3 @@ export async function estimateDictionarySize(
   return manifest.chunks.reduce((total, chunk) => total + chunk.bytes, 0)
 }
 
-export type { DictionaryInstallState, DictionaryInstallStatus }

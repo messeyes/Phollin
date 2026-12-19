@@ -1,7 +1,7 @@
 import { Volume2 } from 'lucide-react'
 import { messages } from '../i18n'
 import { LANGUAGES } from '../../domain/language/config'
-import type { LanguageVoice } from './useFrenchVoice'
+import type { LanguageVoice } from './useLanguageVoice'
 
 interface SpeakButtonProps {
   voice: LanguageVoice

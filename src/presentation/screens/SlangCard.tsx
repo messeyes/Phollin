@@ -3,7 +3,7 @@ import type { LanguageCode } from '../../domain/language/config'
 import type { SlangEntry } from '../../domain/slang'
 import { messages } from '../i18n'
 import { SpeakButton } from '../study/SpeakButton'
-import type { LanguageVoice } from '../study/useFrenchVoice'
+import type { LanguageVoice } from '../study/useLanguageVoice'
 
 interface SlangCardProps {
   entry: SlangEntry

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { createCustomWord } from './custom-vocabulary'
+import { createCustomWord } from '../../domain/custom-word'
 import { db } from './db'
 import {
   addCustomWords,

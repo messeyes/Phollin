@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useProgress } from '../hooks/useProgress'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import { todayLocal } from '../../domain/dates'
 import type { VocabularyItem } from '../../domain/vocabulary'
 import { buildSelectionSession } from '../../domain/study/session'
 import { StudySession } from '../study/StudySession'
-import { useLanguageVoice } from '../study/useFrenchVoice'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguageVoice } from '../study/useLanguageVoice'
+import { useLanguage } from '../language/useLanguage'
 
 interface WordStudyProps {
   words: readonly VocabularyItem[]

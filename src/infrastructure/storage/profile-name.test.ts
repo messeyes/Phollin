@@ -1,11 +1,8 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import {
-  loadProfileName,
-  profileInitials,
-  saveProfileName,
-} from './profile-name'
+import { profileInitials } from '../../domain/profile'
+import { loadProfileName, saveProfileName } from './profile-name'
 
 beforeEach(async () => {
   await db.settings.clear()

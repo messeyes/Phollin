@@ -1,4 +1,3 @@
-import { profileInitials } from '../../domain/profile'
 import { db } from './db'
 
 const PROFILE_NAME_KEY = 'profileName'
@@ -19,4 +18,3 @@ export async function saveProfileName(name: string): Promise<void> {
   await db.settings.put({ key: PROFILE_NAME_KEY, value: clean })
 }
 
-export { profileInitials }

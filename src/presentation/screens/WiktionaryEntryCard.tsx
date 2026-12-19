@@ -2,7 +2,7 @@ import { Star, Volume2 } from 'lucide-react'
 import type { TranslationLanguage } from '../../domain/vocabulary'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
 import { messages } from '../i18n'
-import type { LanguageVoice } from '../study/useFrenchVoice'
+import type { LanguageVoice } from '../study/useLanguageVoice'
 
 function entryGlosses(entry: WiktionaryEntry): { pt: string[]; en: string[] } {
   const language = entry.language ?? 'fr'

@@ -3,7 +3,7 @@ import type { ReviewRating } from '../../domain/review'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
 import { SpeakButton } from './SpeakButton'
 import { TargetText } from './LanguageText'
-import type { LanguageVoice } from './useFrenchVoice'
+import type { LanguageVoice } from './useLanguageVoice'
 
 interface StudyReviewViewProps {
   item: VocabularyItem

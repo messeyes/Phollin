@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import type { LanguageCode } from '../../domain/language/config'
 import { useDictionaryInstall } from './useDictionaryInstall'
 

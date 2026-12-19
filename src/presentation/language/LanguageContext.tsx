@@ -1,70 +1,18 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useServices } from '../../app/useServices'
 import {
   ACTIVE_LANGUAGE_KEY,
   DEFAULT_LANGUAGE,
   LANGUAGES,
   isLanguageCode,
   type LanguageCode,
-  type LanguageConfig,
-  type TranslationLanguage,
 } from '../../domain/language/config'
-
-type VoiceSpeed = 0.75 | 1
-type EnglishVoice = 'en-US' | 'en-GB'
-
-export interface LanguagePreferences {
-  translationLanguage: TranslationLanguage
-  voiceSpeed: VoiceSpeed
-  englishVoice: EnglishVoice
-  showRomaji: boolean
-  showFurigana: boolean
-}
-
-const DEFAULT_LANGUAGE_PREFERENCES: LanguagePreferences = {
-  translationLanguage: 'pt',
-  voiceSpeed: 1,
-  englishVoice: 'en-US',
-  showRomaji: true,
-  showFurigana: true,
-}
-
-const PREFERENCE_KEYS: Record<keyof LanguagePreferences, string> = {
-  translationLanguage: 'translationLanguage',
-  voiceSpeed: 'voiceSpeed',
-  englishVoice: 'englishVoice',
-  showRomaji: 'showRomaji',
-  showFurigana: 'showFurigana',
-}
-
-interface LanguageContextValue {
-  language: LanguageCode
-  config: LanguageConfig
-  setLanguage: (language: LanguageCode) => void
-  preferences: LanguagePreferences
-  setPreference: <K extends keyof LanguagePreferences>(
-    key: K,
-    value: LanguagePreferences[K],
-  ) => void
-}
-
-const defaultValue: LanguageContextValue = {
-  language: DEFAULT_LANGUAGE,
-  config: LANGUAGES[DEFAULT_LANGUAGE],
-  setLanguage: () => undefined,
-  preferences: DEFAULT_LANGUAGE_PREFERENCES,
-  setPreference: () => undefined,
-}
-
-const LanguageContext = createContext<LanguageContextValue>(defaultValue)
+import {
+  DEFAULT_LANGUAGE_PREFERENCES,
+  LanguageContext,
+  PREFERENCE_KEYS,
+  type LanguagePreferences,
+} from './useLanguage'
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { ports } = useServices()
@@ -137,8 +85,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   )
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
-}
-
-export function useLanguage(): LanguageContextValue {
-  return useContext(LanguageContext)
 }

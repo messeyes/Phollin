@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
-import { useLanguage } from '../language/LanguageContext'
+import { useServices } from '../../app/useServices'
+import { useLanguage } from '../language/useLanguage'
 import type { LanguageCode } from '../../domain/language/config'
 
 export interface LanguageVoice {

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import type { QuizSessionLevel, QuizSessionMode } from '../../domain/quiz'
 import type { ReviewRating } from '../../domain/review'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import { SpeakButton } from './SpeakButton'
 import { QuizOptions } from './QuizOptions'
 import { StudyResult } from './StudyResult'
@@ -21,7 +21,7 @@ import {
   type QuizQuestion,
   type SessionCard,
 } from '../../domain/study/session'
-import type { LanguageVoice } from './useFrenchVoice'
+import type { LanguageVoice } from './useLanguageVoice'
 
 export type StudyMode = 'review' | 'quiz' | 'free'
 

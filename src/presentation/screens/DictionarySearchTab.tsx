@@ -3,7 +3,7 @@ import { Search } from 'lucide-react'
 import type { TranslationLanguage } from '../../domain/vocabulary'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
 import { messages } from '../i18n'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import { WiktionaryPanel } from './WiktionaryPanel'
 
 interface SearchTabProps {

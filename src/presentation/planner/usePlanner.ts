@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import {
   DEFAULT_DAILY_GOAL,
   DEFAULT_STUDY_WEEKDAYS,

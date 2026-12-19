@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import type { LocalDate } from '../../domain/dates'
 import type { LanguageCode } from '../../domain/language/config'
 import {

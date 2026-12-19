@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
+import { mergeVocabulary } from '../../domain/custom-word'
 import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabulary'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
-
-function mergeVocabulary(
-  base: readonly VocabularyItem[],
-  custom: readonly VocabularyItem[],
-): VocabularyItem[] {
-  const byId = new Map(base.map((item) => [item.id, item]))
-  for (const item of custom) byId.set(item.id, item)
-  return [...byId.values()]
-}
 
 export function useLibrary() {
   const { library } = useServices()

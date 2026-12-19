@@ -3,7 +3,7 @@ import type { QuizQuestion } from '../../domain/study/session'
 import { messages } from '../i18n'
 import { SpeakButton } from './SpeakButton'
 import { TargetText } from './LanguageText'
-import type { LanguageVoice } from './useFrenchVoice'
+import type { LanguageVoice } from './useLanguageVoice'
 import { speechText } from '../../domain/study/session'
 
 function correctOptionText(question: QuizQuestion): string {

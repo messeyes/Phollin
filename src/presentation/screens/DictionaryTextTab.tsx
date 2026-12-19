@@ -4,7 +4,7 @@ import { analyzeFrenchText, type TextAnalysis } from '../../domain/dictionary/te
 import { LANGUAGES } from '../../domain/language/config'
 import type { VocabularyItem } from '../../domain/vocabulary'
 import { messages } from '../i18n'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 
 interface TextTabProps {
   vocabulary: readonly VocabularyItem[]

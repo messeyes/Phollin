@@ -1,4 +1,4 @@
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import { messages } from '../i18n'
 
 export function SettingsLanguageSection() {

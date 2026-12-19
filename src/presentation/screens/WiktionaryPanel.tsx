@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { normalizeWiktionaryWord } from '../../domain/dictionary/normalize'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import type { DictionaryInstallStatus } from '../../domain/dictionary/package'
 import {
   formatDictionarySize,
@@ -9,8 +9,8 @@ import {
 import type { TranslationLanguage } from '../../domain/vocabulary'
 import type { WiktionaryEntry } from '../../domain/wiktionary'
 import { messages } from '../i18n'
-import { useLanguage } from '../language/LanguageContext'
-import { useLanguageVoice } from '../study/useFrenchVoice'
+import { useLanguage } from '../language/useLanguage'
+import { useLanguageVoice } from '../study/useLanguageVoice'
 import { WiktionaryEntryCard } from './WiktionaryEntryCard'
 
 interface WiktionaryPanelProps {

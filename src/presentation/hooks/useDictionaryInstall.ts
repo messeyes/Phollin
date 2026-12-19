@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import type { LanguageCode } from '../../domain/language/config'
 
 export function formatDictionarySize(bytes: number): string {

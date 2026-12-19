@@ -26,7 +26,7 @@ export const STAGING_SLANG_KEY = 'dictionaryStagingSlang'
 export const SLANG_KEY = 'dictionarySlang'
 export const LEVELS_KEY = 'dictionaryLevels'
 
-export function dataUrl(file: string, language: LanguageCode = 'fr'): string {
+function dataUrl(file: string, language: LanguageCode = 'fr'): string {
   return `${import.meta.env.BASE_URL}data/dictionary/${language}/${encodeURIComponent(file)}`
 }
 
@@ -41,7 +41,7 @@ export async function getMeta(language: LanguageCode, key: string) {
   return undefined
 }
 
-export function isStringArray(value: unknown): value is string[] {
+function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
@@ -130,7 +130,7 @@ export async function fetchManifest(language: LanguageCode): Promise<DictionaryM
   return raw as unknown as DictionaryManifest
 }
 
-export async function sha256(buffer: ArrayBuffer): Promise<string> {
+async function sha256(buffer: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', buffer)
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, '0'))
@@ -139,7 +139,7 @@ export async function sha256(buffer: ArrayBuffer): Promise<string> {
 
 const VALID_LEVELS = [...LEVELS, ...JLPT_LEVELS]
 
-export function readLevels(value: unknown): Record<string, Level> {
+function readLevels(value: unknown): Record<string, Level> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
   const levels: Record<string, Level> = {}
   for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {

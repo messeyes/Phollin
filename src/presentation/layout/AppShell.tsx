@@ -14,9 +14,9 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { messages } from '../i18n'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import { formatDictionarySize, useDictionaryInstall } from '../hooks/useDictionaryInstall'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguage } from '../language/useLanguage'
 import { LANGUAGE_LIST, isLanguageCode, languageLabel } from '../../domain/language/config'
 
 interface NavItem {

@@ -5,7 +5,7 @@ import type { TranslationLanguage, VocabularyItem } from '../../domain/vocabular
 import { messages } from '../i18n'
 import { SpeakButton } from '../study/SpeakButton'
 import { TargetText } from '../study/LanguageText'
-import type { LanguageVoice } from '../study/useFrenchVoice'
+import type { LanguageVoice } from '../study/useLanguageVoice'
 
 interface FlashcardReviewProps {
   items: readonly VocabularyItem[]

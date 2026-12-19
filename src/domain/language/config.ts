@@ -6,7 +6,7 @@ import {
 } from '../vocabulary'
 
 export type LanguageCode = 'fr' | 'en' | 'ja'
-export type { LanguageLevel, TranslationLanguage }
+export type { TranslationLanguage }
 
 export interface LanguageConfig {
   id: LanguageCode

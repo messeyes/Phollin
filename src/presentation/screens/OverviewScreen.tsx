@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
   type FlashcardPreferences,
@@ -25,8 +25,8 @@ import { StudySession, type StudyMode } from '../study/StudySession'
 import { OverviewCalendar } from './OverviewCalendar'
 import { OverviewStats } from './OverviewStats'
 import { OverviewPractice } from './OverviewPractice'
-import { useLanguageVoice } from '../study/useFrenchVoice'
-import { useLanguage } from '../language/LanguageContext'
+import { useLanguageVoice } from '../study/useLanguageVoice'
+import { useLanguage } from '../language/useLanguage'
 import type { LanguageCode } from '../../domain/language/config'
 import type { TranslationLanguage } from '../../domain/vocabulary'
 

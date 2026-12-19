@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useServices } from '../../app/ServicesContext'
+import { useServices } from '../../app/useServices'
 import { languageLabel, type LanguageConfig } from '../../domain/language/config'
 import { messages } from '../i18n'
 import { formatDictionarySize, useDictionaryInstall } from '../hooks/useDictionaryInstall'

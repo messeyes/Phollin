@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { VocabularyItem } from '../../domain/vocabulary'
-import { createCustomWord, mergeVocabulary } from './custom-vocabulary'
+import type { VocabularyItem } from './vocabulary'
+import { createCustomWord, mergeVocabulary } from './custom-word'
 
 function word(id: string, translation: string): VocabularyItem {
   return {
