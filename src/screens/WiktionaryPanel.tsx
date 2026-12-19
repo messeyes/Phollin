@@ -14,7 +14,7 @@ import {
 import type { TranslationLanguage } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { messages } from '../i18n'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 
 interface WiktionaryPanelProps {

@@ -8,7 +8,7 @@ import { OverviewScreen } from './screens/OverviewScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SlangScreen } from './screens/SlangScreen'
-import { LanguageProvider } from './languages/LanguageContext'
+import { LanguageProvider } from './presentation/language/LanguageContext'
 
 export default function App() {
   return (

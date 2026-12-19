@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { db } from '../infrastructure/storage/db'
-import { migrateLegacyLanguageData } from './migrate'
+import { db } from '../../infrastructure/storage/db'
+import { migrateLegacyLanguageData } from '../../infrastructure/storage/migrate'
 import {
   ACTIVE_LANGUAGE_KEY,
   DEFAULT_LANGUAGE,
@@ -17,7 +17,7 @@ import {
   type LanguageCode,
   type LanguageConfig,
   type TranslationLanguage,
-} from '../domain/language/config'
+} from '../../domain/language/config'
 
 type VoiceSpeed = 0.75 | 1
 type EnglishVoice = 'en-US' | 'en-GB'

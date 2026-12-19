@@ -7,7 +7,7 @@ import type { VocabularyItem } from '../domain/vocabulary'
 import { buildSelectionSession } from '../domain/study/session'
 import { StudySession } from '../study/StudySession'
 import { useLanguageVoice } from '../study/useFrenchVoice'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 
 interface WordStudyProps {
   words: readonly VocabularyItem[]

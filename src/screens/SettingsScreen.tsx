@@ -10,7 +10,7 @@ import type { UserData } from '../infrastructure/storage/user-data'
 import { importUserData, parseUserData, serializeUserData } from '../infrastructure/storage/user-data'
 import { todayLocal } from '../domain/dates'
 import { messages } from '../i18n'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import { LANGUAGE_LIST, languageLabel, type LanguageConfig } from '../domain/language/config'
 import {
   estimateDictionarySize,

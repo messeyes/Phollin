@@ -46,7 +46,7 @@ import { usePlanner } from '../planner/usePlanner'
 import { pickDirection, type SessionCard } from '../domain/study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useLanguageVoice } from '../study/useFrenchVoice'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
 import type { TranslationLanguage } from '../domain/vocabulary'
 

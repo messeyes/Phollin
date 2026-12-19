@@ -5,7 +5,7 @@ import { useLibrary } from '../presentation/hooks/useLibrary'
 import type { VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
 import { VocabularyList } from './VocabularyList'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import { WordStudy } from './WordStudy'
 
 export function FavoritesScreen() {

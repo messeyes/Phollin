@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { normalizeWiktionaryWord } from '../domain/dictionary/normalize'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import type { LanguageCode } from '../domain/language/config'
 import { SpeakButton } from '../study/SpeakButton'
 import { useLanguageVoice } from '../study/useFrenchVoice'

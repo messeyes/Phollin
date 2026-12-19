@@ -24,7 +24,7 @@ import {
   type ListeningResource,
 } from '../domain/listening'
 import type { Level } from '../domain/vocabulary'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import { messages } from '../i18n'
 
 type Filter = 'all' | ListeningKind

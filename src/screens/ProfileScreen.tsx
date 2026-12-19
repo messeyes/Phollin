@@ -7,7 +7,7 @@ import {
 } from '../infrastructure/storage/profile-name'
 import { loadReviewEvents } from '../infrastructure/storage/review-events'
 import { vocabularyService } from '../infrastructure/storage/vocabulary-service'
-import { useLanguage } from '../languages/LanguageContext'
+import { useLanguage } from '../presentation/language/LanguageContext'
 import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
 import type { TranslationLanguage } from '../domain/vocabulary'
 import { useDictionaryStatus } from '../presentation/hooks/useDictionaryStatus'
