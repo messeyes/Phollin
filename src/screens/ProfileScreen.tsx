@@ -4,15 +4,15 @@ import {
   loadProfileName,
   profileInitials,
   saveProfileName,
-} from '../data/profile-name'
-import { loadReviewEvents } from '../data/review-events'
-import { vocabularyService } from '../data/vocabulary-service'
+} from '../infrastructure/storage/profile-name'
+import { loadReviewEvents } from '../infrastructure/storage/review-events'
+import { vocabularyService } from '../infrastructure/storage/vocabulary-service'
 import { useLanguage } from '../languages/LanguageContext'
 import { LANGUAGE_LIST, type LanguageCode } from '../domain/language/config'
 import type { TranslationLanguage } from '../domain/vocabulary'
-import { useDictionaryStatus } from '../data/useDictionaryStatus'
-import { useLibrary } from '../data/useLibrary'
-import { useProgress } from '../data/useProgress'
+import { useDictionaryStatus } from '../presentation/hooks/useDictionaryStatus'
+import { useLibrary } from '../presentation/hooks/useLibrary'
+import { useProgress } from '../presentation/hooks/useProgress'
 import { parseLocalDate, toLocalDate, todayLocal } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
 import type { LanguageLevel } from '../domain/vocabulary'

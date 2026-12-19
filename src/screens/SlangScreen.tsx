@@ -10,7 +10,7 @@ import {
   newSlangEntry,
   removeSlangEntry,
   saveSlangEntry,
-} from '../data/slang-store'
+} from '../infrastructure/storage/slang-store'
 import type { SlangEntry } from '../domain/slang'
 import { messages } from '../i18n'
 

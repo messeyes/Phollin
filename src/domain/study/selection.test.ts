@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import type { VocabularyItem } from '../vocabulary'
-import { db } from '../../data/db'
-import { buildFreshWords, resetSeenWords } from '../../data/seen-words'
+import { db } from '../../infrastructure/storage/db'
+import { buildFreshWords, resetSeenWords } from '../../infrastructure/storage/seen-words'
 import { selectFreshWords } from './selection'
 
 function word(id: string): VocabularyItem {

@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { db } from '../data/db'
+import { db } from '../infrastructure/storage/db'
 import { migrateLegacyLanguageData } from './migrate'
 import {
   ACTIVE_LANGUAGE_KEY,

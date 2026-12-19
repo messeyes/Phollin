@@ -17,7 +17,7 @@ import {
   newListeningResource,
   removeListeningResource,
   saveListeningResource,
-} from '../data/listening-store'
+} from '../infrastructure/storage/listening-store'
 import {
   LISTENING_KINDS,
   type ListeningKind,

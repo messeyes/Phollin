@@ -11,20 +11,20 @@ import {
   Trophy,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { loadFirstUseAt } from '../data/first-use'
+import { loadFirstUseAt } from '../infrastructure/storage/first-use'
 import {
   DEFAULT_FLASHCARD_PREFERENCES,
   loadFlashcardPreferences,
   type FlashcardPreferences,
-} from '../data/flashcard-preferences'
-import { buildFreshWords } from '../data/seen-words'
-import { useDictionaryStatus } from '../data/useDictionaryStatus'
-import { estimateDictionarySize } from '../data/dictionary-store'
-import { formatDictionarySize } from '../data/useDictionaryInstall'
-import { vocabularyService } from '../data/vocabulary-service'
-import { recordStudyActivity } from '../data/planner-store'
-import { loadReviewEvents, logReview } from '../data/review-events'
-import { useProgress } from '../data/useProgress'
+} from '../infrastructure/storage/flashcard-preferences'
+import { buildFreshWords } from '../infrastructure/storage/seen-words'
+import { useDictionaryStatus } from '../presentation/hooks/useDictionaryStatus'
+import { estimateDictionarySize } from '../infrastructure/storage/dictionary-store'
+import { formatDictionarySize } from '../presentation/hooks/useDictionaryInstall'
+import { vocabularyService } from '../infrastructure/storage/vocabulary-service'
+import { recordStudyActivity } from '../infrastructure/storage/planner-store'
+import { loadReviewEvents, logReview } from '../infrastructure/storage/review-events'
+import { useProgress } from '../presentation/hooks/useProgress'
 import { parseLocalDate, todayLocal, type LocalDate } from '../domain/dates'
 import type { ReviewEvent } from '../domain/review'
 import type { VocabularyItem } from '../domain/vocabulary'

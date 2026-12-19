@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Check, Volume2, X } from 'lucide-react'
-import { saveQuizSession } from '../data/quiz-sessions'
+import { saveQuizSession } from '../infrastructure/storage/quiz-sessions'
 import type { QuizSessionLevel, QuizSessionMode } from '../domain/quiz'
 import type { ReviewRating } from '../domain/review'
 import type { TranslationLanguage, VocabularyItem } from '../domain/vocabulary'

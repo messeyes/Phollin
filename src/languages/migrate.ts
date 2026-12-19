@@ -1,4 +1,4 @@
-import { db } from '../data/db'
+import { db } from '../infrastructure/storage/db'
 import { languageKey } from '../domain/language/config'
 
 const LEGACY_SETTINGS_KEYS = ['flashcardLevel', 'dictionaryInstallation', 'dictionaryStaging', 'dictionaryStagingSlang', 'dictionarySlang', 'dictionaryLevels']

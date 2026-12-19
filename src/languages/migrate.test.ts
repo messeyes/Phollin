@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { db } from '../data/db'
+import { db } from '../infrastructure/storage/db'
 import { migrateLegacyLanguageData } from './migrate'
 
 beforeEach(async () => {

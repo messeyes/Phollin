@@ -5,9 +5,9 @@ import {
   loadFlashcardPreferences,
   saveFlashcardPreferences,
   type FlashcardPreferences,
-} from '../data/flashcard-preferences'
-import type { UserData } from '../data/user-data'
-import { importUserData, parseUserData, serializeUserData } from '../data/user-data'
+} from '../infrastructure/storage/flashcard-preferences'
+import type { UserData } from '../presentation/hooks/user-data'
+import { importUserData, parseUserData, serializeUserData } from '../presentation/hooks/user-data'
 import { todayLocal } from '../domain/dates'
 import { messages } from '../i18n'
 import { useLanguage } from '../languages/LanguageContext'
@@ -17,8 +17,8 @@ import {
   loadDictionaryInstallStatus,
   removeDictionary,
   startDictionaryInstall,
-} from '../data/dictionary-store'
-import { formatDictionarySize, useDictionaryInstall } from '../data/useDictionaryInstall'
+} from '../infrastructure/storage/dictionary-store'
+import { formatDictionarySize, useDictionaryInstall } from '../presentation/hooks/useDictionaryInstall'
 
 type Status =
   | { kind: 'invalid' }

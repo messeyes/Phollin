@@ -9,7 +9,7 @@ import {
   loadPlannerSettings,
   loadStudyDays,
   savePlannerSettings,
-} from '../data/planner-store'
+} from '../infrastructure/storage/planner-store'
 
 export function usePlanner() {
   const [settings, setSettings] = useState<PlannerSettings>({

@@ -5,12 +5,12 @@ import {
   loadDictionaryInstallStatus,
   loadDictionarySlangEntries,
   type DictionaryInstallStatus,
-} from '../data/dictionary-store'
-import { searchDictionaryEntries, suggestDictionaryEntries } from '../data/dictionary-search'
+} from '../infrastructure/storage/dictionary-store'
+import { searchDictionaryEntries, suggestDictionaryEntries } from '../infrastructure/storage/dictionary-search'
 import {
   formatDictionarySize,
   useDictionaryInstall,
-} from '../data/useDictionaryInstall'
+} from '../presentation/hooks/useDictionaryInstall'
 import type { TranslationLanguage } from '../domain/vocabulary'
 import type { WiktionaryEntry } from '../domain/wiktionary'
 import { messages } from '../i18n'
