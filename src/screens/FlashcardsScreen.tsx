@@ -20,7 +20,7 @@ import { messages } from '../i18n'
 import { useLanguage } from '../languages/LanguageContext'
 import type { LanguageCode } from '../domain/language/config'
 import { TargetText } from '../study/LanguageText'
-import { speechText, targetText, translationText } from '../study/session'
+import { speechText, targetText, translationText } from '../domain/study/session'
 import { SpeakButton } from '../study/SpeakButton'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 

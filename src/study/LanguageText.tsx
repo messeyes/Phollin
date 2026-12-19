@@ -1,6 +1,6 @@
 import type { VocabularyItem } from '../domain/vocabulary'
 import { useLanguage } from '../languages/LanguageContext'
-import { targetText } from './session'
+import { targetText } from '../domain/study/session'
 
 const KANJI = /[\u3400-\u4dbf\u4e00-\u9fff]/
 

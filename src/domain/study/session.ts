@@ -1,4 +1,4 @@
-import type { VocabularyItem } from '../domain/vocabulary'
+import type { VocabularyItem } from '../vocabulary'
 
 export type CardDirection = 'target-translation' | 'translation-target'
 

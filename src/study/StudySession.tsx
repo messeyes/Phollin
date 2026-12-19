@@ -8,7 +8,7 @@ import { messages } from '../i18n'
 import { useLanguage } from '../languages/LanguageContext'
 import { SpeakButton } from './SpeakButton'
 import { TargetText } from './LanguageText'
-import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from './quiz-score'
+import { computeQuizScore, recordQuizAnswer, type QuizAnswer } from '../domain/study/quiz-score'
 import {
   buildQuizQuestion,
   speechText,
@@ -17,7 +17,7 @@ import {
   type CardDirection,
   type QuizQuestion,
   type SessionCard,
-} from './session'
+} from '../domain/study/session'
 import type { LanguageVoice } from './useFrenchVoice'
 
 export type StudyMode = 'review' | 'quiz' | 'free'

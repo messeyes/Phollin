@@ -1,7 +1,7 @@
 import { Star, Volume2 } from 'lucide-react'
 import { PERSONAL_LEVEL, type VocabularyItem } from '../domain/vocabulary'
 import { messages } from '../i18n'
-import { speechText, targetText } from '../study/session'
+import { speechText, targetText } from '../domain/study/session'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 import { TargetText } from '../study/LanguageText'
 import { useLanguage } from '../languages/LanguageContext'

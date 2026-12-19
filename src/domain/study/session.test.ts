@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PartOfSpeech, VocabularyItem } from '../domain/vocabulary'
+import type { PartOfSpeech, VocabularyItem } from '../vocabulary'
 import {
   buildQuizQuestion,
   buildSelectionSession,

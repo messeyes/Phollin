@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DictionaryEntryRow, WiktionaryEntry } from '../domain/wiktionary'
 import { db } from './db'
 import { LEVELS } from '../domain/vocabulary'
-import { selectFreshWords } from '../study/selection'
+import { selectFreshWords } from '../domain/study/selection'
 import { vocabularyService } from './vocabulary-service'
 
 function row(word: string, overrides: Partial<WiktionaryEntry> = {}): DictionaryEntryRow {

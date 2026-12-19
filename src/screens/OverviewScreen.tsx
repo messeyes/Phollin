@@ -43,7 +43,7 @@ import {
 } from '../domain/study-rhythm/calendar'
 import { buildForecast } from '../planner/planner'
 import { usePlanner } from '../planner/usePlanner'
-import { pickDirection, type SessionCard } from '../study/session'
+import { pickDirection, type SessionCard } from '../domain/study/session'
 import { StudySession, type StudyMode } from '../study/StudySession'
 import { useLanguageVoice } from '../study/useFrenchVoice'
 import { useLanguage } from '../languages/LanguageContext'
