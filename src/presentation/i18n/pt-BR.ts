@@ -11,6 +11,7 @@ export const ptBR = {
     listening: 'Listening',
     slang: 'Slang & Expressions',
     favorites: 'Favorites',
+    trail: 'Trilha',
     settings: 'Settings',
     profile: 'My profile',
     openMenu: 'Abrir menu',
@@ -52,6 +53,35 @@ export const ptBR = {
       title: 'My profile',
       description: 'Seu nível, início e totais de estudo.',
     },
+    trail: {
+      title: 'Trilha de japonês',
+      description: 'Percorra as fases do japonês no seu ritmo, uma etapa por vez.',
+    },
+  },
+  trail: {
+    loading: 'Carregando trilha…',
+    mapLabel: 'Mapa de fases da trilha de japonês',
+    phases: {
+      hiragana: 'Hiragana',
+      katakana: 'Katakana',
+      kanji: 'Kanji',
+      practice: 'Prática',
+      review: 'Revisão',
+    },
+    status: {
+      locked: 'Bloqueada',
+      available: 'Disponível',
+      inProgress: 'Em andamento',
+      completed: 'Concluída',
+    },
+    progressAria: (phase: string) => `Progresso de ${phase}`,
+    percent: (value: number) => `${value}% concluído`,
+    skip: 'Pular fase',
+    skipConfirmTitle: 'Confirmar pulo de fase',
+    skipConfirm: (phase: string) =>
+      `Pular a fase ${phase}? Ela será marcada como concluída e a próxima será desbloqueada.`,
+    skipConfirmButton: 'Pular fase',
+    cancel: 'Cancelar',
   },
 
   overview: {
