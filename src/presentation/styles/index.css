@@ -2506,3 +2506,138 @@ button.suggestion-chip:hover {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Japanese trail */
+.trail-page {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.trail-map {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+  max-width: 560px;
+  width: 100%;
+  justify-self: center;
+}
+
+.trail-step {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.trail-connector {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  width: 2px;
+  height: 18px;
+  transform: translateX(-50%);
+  background: var(--line);
+}
+
+.trail-step:first-child .trail-connector {
+  display: none;
+}
+
+.trail-node {
+  display: grid;
+  gap: 12px;
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.trail-node-locked {
+  opacity: 0.62;
+}
+
+.trail-node-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trail-node-number {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--rose);
+  color: var(--cocoa);
+  font-weight: 700;
+}
+
+.trail-step-available .trail-node-number {
+  background: var(--honey);
+}
+
+.trail-step-completed .trail-node-number {
+  background: var(--sage);
+}
+
+.trail-node-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trail-node-title h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.trail-status {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.trail-node-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trail-skip {
+  min-height: 48px;
+  margin-left: auto;
+}
+
+.trail-open-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+
+.trail-node .confirm-box {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.confirm-actions .button {
+  min-height: 48px;
+}
+
+@media (min-width: 800px) {
+  .trail-map {
+    max-width: 620px;
+  }
+}

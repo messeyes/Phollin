@@ -45,6 +45,11 @@ const ProfileScreen = lazy(() =>
     default: module.ProfileScreen,
   })),
 )
+const TrailScreen = lazy(() =>
+  import('../presentation/screens/TrailScreen').then((module) => ({
+    default: module.TrailScreen,
+  })),
+)
 
 export default function App() {
   return (
@@ -63,6 +68,7 @@ export default function App() {
                 <Route path="/favorites" element={<FavoritesScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="/profile" element={<ProfileScreen />} />
+                <Route path="/trail" element={<TrailScreen />} />
                 <Route path="/hoje" element={<Navigate to="/overview" replace />} />
                 <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
                 <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />

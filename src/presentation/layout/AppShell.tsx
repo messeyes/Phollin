@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Menu,
   Languages,
+  Map,
   MessageCircle,
   Settings,
   type LucideIcon,
@@ -18,6 +19,7 @@ import { useServices } from '../../app/useServices'
 import { formatDictionarySize, useDictionaryInstall } from '../hooks/useDictionaryInstall'
 import { useLanguage } from '../language/useLanguage'
 import { LANGUAGE_LIST, isLanguageCode, languageLabel } from '../../domain/language/config'
+import { FEATURE_FLAGS } from '../../domain/features'
 
 interface NavItem {
   to: string
@@ -33,6 +35,8 @@ const workspaceItems: NavItem[] = [
   { to: '/slang', label: messages.nav.slang, icon: MessageCircle },
   { to: '/favorites', label: messages.nav.favorites, icon: Bookmark },
 ]
+
+const trailItem: NavItem = { to: '/trail', label: messages.nav.trail, icon: Map }
 
 const accountItems: NavItem[] = [
   { to: '/settings', label: messages.nav.settings, icon: Settings },
@@ -87,6 +91,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const closeMenu = () => setMenuOpen(false)
   const { dictionary } = useServices()
   const { language, config } = useLanguage()
+  const navItems =
+    FEATURE_FLAGS.japaneseTrail && language === 'ja'
+      ? [...workspaceItems, trailItem]
+      : workspaceItems
   const download = useDictionaryInstall(false, language)
   const downloadPercent =
     download.total > 0 ? Math.min(100, Math.round((download.downloaded / download.total) * 100)) : 0
@@ -142,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="sidebar-rule" />
         <p className="sidebar-label">{messages.nav.workspace}</p>
         <nav className="sidebar-nav" aria-label={messages.nav.label}>
-          <NavItems items={workspaceItems} onNavigate={closeMenu} />
+          <NavItems items={navItems} onNavigate={closeMenu} />
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-rule" />
