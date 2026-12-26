@@ -51,6 +51,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         if (typeof romaji === 'boolean') next.showRomaji = romaji
         const furigana = byKey.get(PREFERENCE_KEYS.showFurigana)
         if (typeof furigana === 'boolean') next.showFurigana = furigana
+        const gamification = byKey.get(PREFERENCE_KEYS.showGamification)
+        if (typeof gamification === 'boolean') next.showGamification = gamification
         setPreferences(next)
       })
       .catch(() => undefined)
