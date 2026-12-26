@@ -1,3 +1,3 @@
 export const FEATURE_FLAGS = {
-  japaneseTrail: false,
+  japaneseTrail: true,
 } as const
