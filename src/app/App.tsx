@@ -50,6 +50,26 @@ const TrailScreen = lazy(() =>
     default: module.TrailScreen,
   })),
 )
+const KanaScreen = lazy(() =>
+  import('../presentation/screens/KanaScreen').then((module) => ({
+    default: module.KanaScreen,
+  })),
+)
+const KanaLessonScreen = lazy(() =>
+  import('../presentation/screens/KanaLessonScreen').then((module) => ({
+    default: module.KanaLessonScreen,
+  })),
+)
+const KanaQuizScreen = lazy(() =>
+  import('../presentation/screens/KanaQuizScreen').then((module) => ({
+    default: module.KanaQuizScreen,
+  })),
+)
+const KanaPairScreen = lazy(() =>
+  import('../presentation/screens/KanaPairScreen').then((module) => ({
+    default: module.KanaPairScreen,
+  })),
+)
 
 export default function App() {
   return (
@@ -69,6 +89,10 @@ export default function App() {
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="/profile" element={<ProfileScreen />} />
                 <Route path="/trail" element={<TrailScreen />} />
+                <Route path="/trail/kana/:script" element={<KanaScreen />} />
+                <Route path="/trail/kana/:script/lesson/:lessonId" element={<KanaLessonScreen />} />
+                <Route path="/trail/kana/:script/quiz/:lessonId" element={<KanaQuizScreen />} />
+                <Route path="/trail/kana/:script/pair" element={<KanaPairScreen />} />
                 <Route path="/hoje" element={<Navigate to="/overview" replace />} />
                 <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
                 <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />
