@@ -7,6 +7,7 @@ import type { FlashcardPreferences } from '../domain/study/preferences'
 import type { QuizSessionRecord } from '../domain/quiz'
 import type { ReviewEvent, ReviewProgress, ReviewRating } from '../domain/review'
 import type { SlangEntry } from '../domain/slang'
+import type { StrokeData } from '../domain/japanese/strokes'
 import type { UserDataImportResult } from '../domain/user-data'
 import type { SeenContext } from '../domain/study/selection'
 import type { LanguageLevel, Level, TranslationLanguage, VocabularyItem } from '../domain/vocabulary'
@@ -160,6 +161,10 @@ interface SpeechPort {
   onVoicesChanged(listener: () => void): () => void
 }
 
+interface StrokeDataPort {
+  load(character: string): Promise<StrokeData | null>
+}
+
 export interface AppPorts {
   clock: ClockPort
   random: RandomPort
@@ -179,5 +184,6 @@ export interface AppPorts {
   userData: UserDataPort
   language: LanguageStoragePort
   speech: SpeechPort
+  strokes: StrokeDataPort
 }
 

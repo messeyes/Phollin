@@ -7,6 +7,7 @@ import { useLanguageVoice } from '../study/useLanguageVoice'
 import { SpeakButton } from '../study/SpeakButton'
 import { TargetText } from '../study/LanguageText'
 import { useKanjiProgress } from '../hooks/useKanjiProgress'
+import { useWritingProgress } from '../hooks/useWritingProgress'
 import { FEATURE_FLAGS } from '../../domain/features'
 import {
   getKanjiEntry,
@@ -49,6 +50,7 @@ function KanjiDetail({
   const { preferences } = useLanguage()
   const voice = useLanguageVoice('ja')
   const progress = useKanjiProgress()
+  const writing = useWritingProgress()
   const [examples, setExamples] = useState<VocabularyItem[] | null>(null)
   const status = kanjiProgressStatus(progress.state, character)
   const progressReady = progress.ready
@@ -99,7 +101,20 @@ function KanjiDetail({
           <span className={`kanji-card-status is-${status}`}>
             {messages.kanji.status[status]}
           </span>
-          <SpeakButton voice={voice} text={kanjiReading(entry)} showWarning />
+          <div className="kanji-detail-actions">
+            <SpeakButton voice={voice} text={kanjiReading(entry)} showWarning />
+            <Link
+              className="button button-primary"
+              to={`/trail/writing/${encodeURIComponent(entry.kanji)}`}
+              state={{ from: `/trail/kanji/${encodeURIComponent(entry.kanji)}` }}
+              aria-label={`${messages.writing.write}: ${entry.kanji}`}
+            >
+              {messages.writing.write}
+            </Link>
+          </div>
+          <span className="muted small">
+            {messages.writing.writtenCorrect(writing.correctCount(entry.kanji))}
+          </span>
         </div>
 
         <section className="kanji-detail-section">
