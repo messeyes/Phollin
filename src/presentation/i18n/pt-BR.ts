@@ -200,6 +200,57 @@ export const ptBR = {
     reviewNoPortuguese: 'Nenhum kanji coletado com tradução em português.',
     reviewInsufficient: 'Colete mais kanji para montar o quiz.',
   },
+  writing: {
+    title: (character: string) => `Escrever · ${character}`,
+    back: 'Voltar',
+    loading: 'Carregando traços…',
+    unavailable: 'Não há dados de traços para este caractere.',
+    write: 'Escrever',
+    writtenCorrect: (count: number) => `Escritos corretamente: ${count}`,
+    modeLabel: 'Modo de escrita',
+    modes: {
+      order: 'Ver a ordem',
+      trace: 'Traçar',
+      memory: 'De memória',
+    },
+    descriptions: {
+      order: 'Veja a ordem japonesa dos traços. Funciona sem desenhar.',
+      trace: 'Trace o caractere por cima do contorno-guia. Cada traço é conferido ao soltar o dedo.',
+      memory: 'Sem guia: desenhe os traços na ordem correta, de memória.',
+    },
+    pause: 'Pausar',
+    resume: 'Continuar',
+    replay: 'Repetir',
+    speedLabel: 'Velocidade da animação',
+    speeds: {
+      slow: '0,5x',
+      normal: '1x',
+      fast: '2x',
+    },
+    undo: 'Desfazer',
+    clear: 'Limpar',
+    hint: 'Dica',
+    skip: 'Pular',
+    hintStroke: (number: number) =>
+      `Dica: este é o traço ${number}. Comece pelo ponto marcado e siga até o fim.`,
+    errorTooShort: 'Traço curto demais. Tente de novo.',
+    errorInverted: 'Traço invertido: comece pelo ponto inicial e siga a direção certa.',
+    errorWrongShape: 'Traço fora do formato. Tente de novo.',
+    errorWrongOrder: 'Ordem errada: esse é outro traço. Faça primeiro o traço indicado.',
+    strokeCorrect: 'Traço certo!',
+    charComplete: (character: string) => `${character} concluído!`,
+    memoryResult: (correct: number, total: number) =>
+      `Traços certos: ${correct} / ${total}`,
+    compareCharacter: 'Compare com o caractere correto:',
+    drawAgain: 'Desenhar de novo',
+    progress: (attempted: number, total: number) => `Traço ${Math.min(attempted + 1, total)} / ${total}`,
+    stageAria: (character: string, count: number) =>
+      `Área de desenho para ${character}, ${count} traços`,
+    altText: (character: string, count: number) => `Caractere ${character}, ${count} traços`,
+    strokeCount: (count: number) => `${count} ${count === 1 ? 'traço' : 'traços'}`,
+    previewLabel: (character: string, count: number) =>
+      `Ordem dos ${count} traços de ${character}`,
+  },
 
   overview: {
     loading: 'Carregando histórico…',

@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { useLanguage } from '../language/useLanguage'
 import { useTrail } from '../hooks/useTrail'
 import { useKanjiProgress } from '../hooks/useKanjiProgress'
+import { useWritingProgress } from '../hooks/useWritingProgress'
 import { useLibrary } from '../hooks/useLibrary'
 import { FEATURE_FLAGS } from '../../domain/features'
 import {
@@ -39,6 +40,7 @@ function KanjiOverview() {
   const [searchParams, setSearchParams] = useSearchParams()
   const trail = useTrail()
   const progress = useKanjiProgress()
+  const writing = useWritingProgress()
   const library = useLibrary()
   const [page, setPage] = useState(1)
 
@@ -182,6 +184,9 @@ function KanjiOverview() {
                     </span>
                     <span className={`kanji-card-status is-${status}`}>
                       {messages.kanji.status[status]}
+                    </span>
+                    <span className="kanji-card-writing">
+                      {messages.writing.writtenCorrect(writing.correctCount(entry.kanji))}
                     </span>
                   </Link>
                 </article>
