@@ -16,6 +16,7 @@ export interface LanguagePreferences {
   englishVoice: EnglishVoice
   showRomaji: boolean
   showFurigana: boolean
+  showGamification: boolean
 }
 
 export const DEFAULT_LANGUAGE_PREFERENCES: LanguagePreferences = {
@@ -24,6 +25,7 @@ export const DEFAULT_LANGUAGE_PREFERENCES: LanguagePreferences = {
   englishVoice: 'en-US',
   showRomaji: true,
   showFurigana: true,
+  showGamification: true,
 }
 
 export const PREFERENCE_KEYS: Record<keyof LanguagePreferences, string> = {
@@ -32,6 +34,7 @@ export const PREFERENCE_KEYS: Record<keyof LanguagePreferences, string> = {
   englishVoice: 'englishVoice',
   showRomaji: 'showRomaji',
   showFurigana: 'showFurigana',
+  showGamification: 'showGamification',
 }
 
 export interface LanguageContextValue {

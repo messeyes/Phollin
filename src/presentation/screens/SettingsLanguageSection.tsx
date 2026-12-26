@@ -73,6 +73,16 @@ export function SettingsLanguageSection() {
         />
         {messages.settings.showFurigana}
       </label>
+      {config.id === 'ja' ? (
+        <label className="weekday">
+          <input
+            type="checkbox"
+            checked={preferences.showGamification}
+            onChange={(event) => setPreference('showGamification', event.target.checked)}
+          />
+          {messages.settings.showGamification}
+        </label>
+      ) : null}
     </section>
   )
 }
