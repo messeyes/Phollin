@@ -8,7 +8,7 @@ export const TRAIL_PASS_PERCENT = 80
 export const TRAIL_PHASE_LESSONS: Record<TrailPhaseId, number> = {
   hiragana: 20,
   katakana: 20,
-  kanji: 8,
+  kanji: 223,
   practice: 4,
   review: 1,
 }
