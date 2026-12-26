@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { ChevronRight, Lock, Check, Play } from 'lucide-react'
 import { useLanguage } from '../language/useLanguage'
 import { useTrail } from '../hooks/useTrail'
@@ -14,6 +14,7 @@ import {
 import { messages } from '../i18n'
 
 export function TrailScreen() {
+  const navigate = useNavigate()
   const { language } = useLanguage()
   const trail = useTrail()
   const gamification = useGamification()
@@ -78,6 +79,7 @@ export function TrailScreen() {
             const percent = trailPhasePercent(trail.state, phase)
             const locked = status === 'locked'
             const skipConfirming = confirmSkip === phase
+            const openable = phase === 'hiragana' || phase === 'katakana'
             return (
               <li key={phase} className={`trail-step trail-step-${status}`}>
                 <div className="trail-connector" aria-hidden="true" />
@@ -109,6 +111,15 @@ export function TrailScreen() {
                   </div>
                   <div className="trail-node-foot">
                     <span className="muted small">{messages.trail.percent(percent)}</span>
+                    {!locked && openable ? (
+                      <button
+                        type="button"
+                        className="button button-primary trail-open"
+                        onClick={() => navigate(`/trail/kana/${phase}`)}
+                      >
+                        {messages.trail.openPhase}
+                      </button>
+                    ) : null}
                     {!locked && status !== 'completed' ? (
                       <button
                         type="button"
