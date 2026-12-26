@@ -13,6 +13,7 @@
 - Seed curado do projeto (`scripts/seeds/ja.json`), com leitura kana e romanização; glossários de referência baseados em JMdict/Wiktionary; dados gerados sob CC BY-SA 4.0.
 - Níveis JLPT: estimativas do projeto inspiradas em listas públicas (Tanos/Jonathan Waller e afins); não existe lista oficial do JLPT. O app exibe aviso de estimativa.
 - Traduções em português: automáticas (`pt_origem: automatica`), geradas no seed; revisar antes de uso pedagógico formal.
+- Frases de prática (lacuna): Tatoeba (https://tatoeba.org), CC BY 2.0 FR; autoria e ID de cada frase são exibidos na tela. Frases filtradas pelo seed do app e por nível; níveis com menos de 5 frases (N1, 2 frases) ficam sem prática em vez de conteúdo inventado.
 
 ## Traços de kana e kanji
 - KanjiVG (https://kanjivg.tagaini.net/), © 2009-2026 Ulrich Apel, licenciado sob Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0).
