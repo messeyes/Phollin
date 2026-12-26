@@ -15,7 +15,6 @@ import {
   type KanjiLevel,
 } from '../../domain/japanese/kanji'
 import { kanjiProgressStatus } from '../../domain/japanese/kanji-progress'
-import { trailPhasePercent } from '../../domain/japanese/trail'
 import { kanjiVocabularyId } from '../kanji/kanjiVocabulary'
 import { messages } from '../i18n'
 
@@ -98,9 +97,7 @@ function KanjiOverview() {
         <div className="kanji-summary">
           <span>{messages.kanji.collected(collected, entries.length)}</span>
           <span className="muted small">
-            {messages.trail.percent(
-              trail.ready ? trailPhasePercent(trail.state, 'kanji') : 0,
-            )}
+            {messages.trail.percent(collectedPercent)}
           </span>
         </div>
         <div
@@ -177,10 +174,10 @@ function KanjiOverview() {
                       {entry.kanji}
                     </span>
                     <span className="kanji-card-readings" lang="ja">
-                      {entry.on.slice(0, 2).join(' ')}
+                      {entry.on.slice(0, 2).join('、')}
                     </span>
                     <span className="kanji-card-readings" lang="ja">
-                      {entry.kun.slice(0, 2).join(' ')}
+                      {entry.kun.slice(0, 2).join('、')}
                     </span>
                     <span className={`kanji-card-status is-${status}`}>
                       {messages.kanji.status[status]}
