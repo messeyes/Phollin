@@ -14,6 +14,11 @@
 - Níveis JLPT: estimativas do projeto inspiradas em listas públicas (Tanos/Jonathan Waller e afins); não existe lista oficial do JLPT. O app exibe aviso de estimativa.
 - Traduções em português: automáticas (`pt_origem: automatica`), geradas no seed; revisar antes de uso pedagógico formal.
 
+## Traços de kana e kanji
+- KanjiVG (https://kanjivg.tagaini.net/), © 2009-2026 Ulrich Apel, licenciado sob Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0).
+- Os caminhos SVG por caractere em `public/data/japanese/strokes/` são dados derivados do KanjiVG, mantidos sob a mesma licença CC BY-SA 3.0, com ordem de traços japonesa.
+- Cobertura gerada: 2211 kanji (N5–N1) e 142 kana de traço único; as 66 combinações com ゃゅょ não têm dados próprios e o botão "Escrever" fica oculto nelas.
+
 ## Fontes tipográficas
 - Figtree e Noto Sans JP via `@fontsource`, SIL Open Font License 1.1; carregadas localmente (sem CDN).
 
