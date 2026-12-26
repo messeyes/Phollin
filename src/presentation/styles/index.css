@@ -3423,3 +3423,86 @@ button.suggestion-chip:hover {
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+.practice-page {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.practice-page .button {
+  min-height: 48px;
+}
+
+.practice-levels-panel,
+.practice-info {
+  display: grid;
+  gap: 12px;
+}
+
+.practice-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.practice-level {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.practice-level.is-active {
+  border-color: var(--rose);
+  background: var(--rose);
+}
+
+.practice-level-list {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.practice-prompt {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.cloze-blank {
+  display: inline-block;
+  min-width: 3.2em;
+  padding: 0 4px;
+  border-bottom: 2px solid var(--cocoa);
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+
+.practice-answer {
+  display: grid;
+  gap: 6px;
+}
+
+.practice-complete {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.practice-reading {
+  color: var(--cocoa);
+  opacity: 0.78;
+}
+
+.practice-translation {
+  font-weight: 600;
+}
+
+.practice-attribution {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
