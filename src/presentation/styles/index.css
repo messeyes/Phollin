@@ -3506,3 +3506,93 @@ button.suggestion-chip:hover {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+.review-page {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.review-page .button,
+.review-page .rating {
+  min-height: 48px;
+}
+
+.review-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-smart {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(18px, 4vw, 32px);
+  text-align: center;
+}
+
+.review-smart-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 480px);
+  min-height: 240px;
+  padding: clamp(18px, 5vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--ivory);
+  color: var(--cocoa);
+  text-align: center;
+}
+
+.review-smart-kind {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.review-smart-prompt {
+  font-size: clamp(2.6rem, 14vw, 5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.review-smart-answer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.review-smart-answer-label {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.review-smart-readings {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.review-smart-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.review-ratings {
+  width: min(100%, 560px);
+}

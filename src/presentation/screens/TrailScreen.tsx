@@ -83,7 +83,8 @@ export function TrailScreen() {
               phase === 'hiragana' ||
               phase === 'katakana' ||
               phase === 'kanji' ||
-              phase === 'practice'
+              phase === 'practice' ||
+              phase === 'review'
             return (
               <li key={phase} className={`trail-step trail-step-${status}`}>
                 <div className="trail-connector" aria-hidden="true" />
@@ -125,7 +126,9 @@ export function TrailScreen() {
                               ? '/trail/kanji'
                               : phase === 'practice'
                                 ? '/trail/practice'
-                                : `/trail/kana/${phase}`,
+                                : phase === 'review'
+                                  ? '/trail/review'
+                                  : `/trail/kana/${phase}`,
                           )
                         }
                       >

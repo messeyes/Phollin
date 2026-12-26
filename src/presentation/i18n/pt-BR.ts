@@ -274,6 +274,32 @@ export const ptBR = {
     empty: 'Não há frases suficientes para montar a prática neste nível.',
     dictionaryNeeded: 'Baixe o dicionário de japonês para usar a prática de lacuna.',
   },
+  review: {
+    title: 'Revisão inteligente',
+    description: 'Revise kana, kanji e palavras já estudados no japonês, só os vencidos.',
+    backToTrail: 'Voltar à trilha',
+    loading: 'Carregando revisão…',
+    today: (done: number, total: number) => `Hoje ${done} / ${total}`,
+    streak: (days: number) => `${days} ${days === 1 ? 'dia seguido' : 'dias seguidos'}`,
+    kinds: {
+      kana: 'Kana',
+      kanji: 'Kanji',
+      vocabulary: 'Palavra',
+    },
+    flipHint: 'Toque para virar',
+    showAnswer: 'Mostrar resposta',
+    ratings: {
+      easy: 'Fácil',
+      good: 'Bom',
+      hard: 'Difícil',
+      again: 'Esqueci',
+    },
+    emptyTitle: 'Tudo em dia por hoje.',
+    emptyHint: 'Nenhum item vencido no momento. Volte depois para revisar.',
+    finishedTitle: 'Revisão concluída.',
+    finishedHint: 'Você revisou todos os itens vencidos de hoje.',
+    answerLabel: 'Resposta',
+  },
 
   overview: {
     loading: 'Carregando histórico…',

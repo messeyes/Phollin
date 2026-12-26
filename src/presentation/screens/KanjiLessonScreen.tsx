@@ -5,6 +5,8 @@ import { useLanguage } from '../language/useLanguage'
 import { useTrail } from '../hooks/useTrail'
 import { useGamification } from '../hooks/useGamification'
 import { useKanjiProgress } from '../hooks/useKanjiProgress'
+import { useProgress } from '../hooks/useProgress'
+import { useServices } from '../../app/useServices'
 import { useLanguageVoice } from '../study/useLanguageVoice'
 import { SpeakButton } from '../study/SpeakButton'
 import { FEATURE_FLAGS } from '../../domain/features'
@@ -47,9 +49,11 @@ export function KanjiLessonScreen() {
 function KanjiLesson({ level, lessonId }: { level: KanjiLevel; lessonId: string }) {
   const navigate = useNavigate()
   const { preferences } = useLanguage()
+  const { ports } = useServices()
   const trail = useTrail()
   const gamification = useGamification()
   const progress = useKanjiProgress()
+  const reviewProgress = useProgress()
   const voice = useLanguageVoice('ja')
   const lesson = getKanjiLesson(level, lessonId)
   const [index, setIndex] = useState(0)
@@ -74,6 +78,15 @@ function KanjiLesson({ level, lessonId }: { level: KanjiLevel; lessonId: string 
     if (trail.ready && !alreadyDone) {
       trail.completeLesson('kanji', lesson.id)
       if (gamification.visible) void gamification.award('lessonComplete')
+    }
+    if (reviewProgress.ready) {
+      const today = ports.clock.today()
+      for (const item of entries) {
+        const id = `kanji:${item.kanji}`
+        if (!reviewProgress.progress.has(id)) {
+          reviewProgress.record(id, 'good', today, 'ja')
+        }
+      }
     }
     navigate(`/trail/kanji?level=${level}`)
   }

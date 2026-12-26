@@ -382,6 +382,31 @@ describe('casos de uso da aplicação', () => {
     })
   })
 
+  it('treino livre nao altera o agendamento', async () => {
+    const fake = fakePorts()
+    const app = createApplication(fake.ports)
+    fake.addEvent({
+      wordId: 'ja:a',
+      rating: 'good',
+      at: '2026-12-19T12:00:00.000Z',
+      language: 'ja',
+    })
+    const reviewsBefore = fake.reviews.length
+    const eventsBefore = fake.events.length
+
+    await app.study.finishQuiz({
+      language: 'ja',
+      level: 'N5',
+      mode: 'free',
+      answers: [{ questionIndex: 0, itemId: 'ja:a', correct: true }],
+      at: new Date('2026-12-19T12:00:00.000Z'),
+    })
+
+    expect(fake.progress.size).toBe(0)
+    expect(fake.reviews).toHaveLength(reviewsBefore)
+    expect(fake.events).toHaveLength(eventsBefore)
+  })
+
   it('consulta ritmo filtrando idioma, calendário e limites de mês', async () => {
     const fake = fakePorts()
     const app = createApplication(fake.ports)

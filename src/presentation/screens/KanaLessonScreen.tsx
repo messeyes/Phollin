@@ -5,6 +5,9 @@ import { useLanguage } from '../language/useLanguage'
 import { useTrail } from '../hooks/useTrail'
 import { useGamification } from '../hooks/useGamification'
 import { useWritingProgress } from '../hooks/useWritingProgress'
+import { useProgress } from '../hooks/useProgress'
+import { useServices } from '../../app/useServices'
+import { kanaItemId } from '../kana/kanaQuiz'
 import { useLanguageVoice } from '../study/useLanguageVoice'
 import { SpeakButton } from '../study/SpeakButton'
 import { FEATURE_FLAGS } from '../../domain/features'
@@ -35,9 +38,11 @@ export function KanaLessonScreen() {
 
 function KanaLesson({ script, lessonId }: { script: KanaScript; lessonId: string }) {
   const navigate = useNavigate()
+  const { ports } = useServices()
   const trail = useTrail()
   const gamification = useGamification()
   const writing = useWritingProgress()
+  const reviewProgress = useProgress()
   const voice = useLanguageVoice('ja')
   const items = getLessonItems(script, lessonId)
   const [index, setIndex] = useState(0)
@@ -57,6 +62,15 @@ function KanaLesson({ script, lessonId }: { script: KanaScript; lessonId: string
     if (trail.ready && !alreadyDone) {
       trail.completeLesson(script, lessonId)
       if (gamification.visible) void gamification.award('lessonComplete')
+    }
+    if (reviewProgress.ready) {
+      const today = ports.clock.today()
+      for (const entry of items) {
+        const id = kanaItemId(script, entry)
+        if (!reviewProgress.progress.has(id)) {
+          reviewProgress.record(id, 'good', today, 'ja')
+        }
+      }
     }
     navigate(`/trail/kana/${script}`)
   }
