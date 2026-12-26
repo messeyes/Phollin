@@ -80,7 +80,10 @@ export function TrailScreen() {
             const locked = status === 'locked'
             const skipConfirming = confirmSkip === phase
             const openable =
-              phase === 'hiragana' || phase === 'katakana' || phase === 'kanji'
+              phase === 'hiragana' ||
+              phase === 'katakana' ||
+              phase === 'kanji' ||
+              phase === 'practice'
             return (
               <li key={phase} className={`trail-step trail-step-${status}`}>
                 <div className="trail-connector" aria-hidden="true" />
@@ -117,7 +120,13 @@ export function TrailScreen() {
                         type="button"
                         className="button button-primary trail-open"
                         onClick={() =>
-                          navigate(phase === 'kanji' ? '/trail/kanji' : `/trail/kana/${phase}`)
+                          navigate(
+                            phase === 'kanji'
+                              ? '/trail/kanji'
+                              : phase === 'practice'
+                                ? '/trail/practice'
+                                : `/trail/kana/${phase}`,
+                          )
                         }
                       >
                         {messages.trail.openPhase}

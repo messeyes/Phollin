@@ -251,6 +251,29 @@ export const ptBR = {
     previewLabel: (character: string, count: number) =>
       `Ordem dos ${count} traços de ${character}`,
   },
+  practice: {
+    loading: 'Carregando prática…',
+    backToTrail: 'Voltar à trilha',
+    title: 'Prática',
+    description: 'Complete as frases com a palavra que falta.',
+    levelLabel: 'Nível da prática',
+    levelSummary: (level: string, count: number) =>
+      `${level} · ${count} ${count === 1 ? 'frase' : 'frases'}`,
+    levelUnavailable: (level: string, count: number, minimum: number) =>
+      `${level} · ${count} ${count === 1 ? 'frase' : 'frases'} (mínimo ${minimum} — prática indisponível)`,
+    unavailableNote: (minimum: number) =>
+      `Níveis com menos de ${minimum} frases ficam sem prática em vez de inventar frases.`,
+    start: 'Praticar este nível',
+    quizTitle: (level: string) => `Prática de lacuna · ${level}`,
+    questionLabel: 'Complete a frase',
+    blank: 'palavra que falta',
+    attribution: (id: string, author: string) =>
+      `Tatoeba #${id} · ${author} · CC BY 2.0 FR`,
+    anonymousAuthor: 'autoria não informada',
+    loadingQuestions: 'Carregando frases…',
+    empty: 'Não há frases suficientes para montar a prática neste nível.',
+    dictionaryNeeded: 'Baixe o dicionário de japonês para usar a prática de lacuna.',
+  },
 
   overview: {
     loading: 'Carregando histórico…',
