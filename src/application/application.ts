@@ -10,6 +10,7 @@ import { createStudyUseCases } from './use-cases/study'
 import { createStudyRhythmUseCases } from './use-cases/study-rhythm'
 import { createTrailUseCases } from './use-cases/trail'
 import { createUserDataUseCases } from './use-cases/user-data'
+import { createWritingUseCases } from './use-cases/writing'
 
 export function createApplication(ports: AppPorts) {
   return {
@@ -25,6 +26,7 @@ export function createApplication(ports: AppPorts) {
     trail: createTrailUseCases(ports),
     gamification: createGamificationUseCases(ports),
     kanji: createKanjiUseCases(ports),
+    writing: createWritingUseCases(ports),
   }
 }
 

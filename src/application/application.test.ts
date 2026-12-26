@@ -267,6 +267,9 @@ function fakePorts() {
       },
       onVoicesChanged: () => () => undefined,
     },
+    strokes: {
+      load: async () => null,
+    },
   }
   return {
     ports,

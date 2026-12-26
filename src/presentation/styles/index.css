@@ -3196,3 +3196,230 @@ button.suggestion-chip:hover {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+
+.writing-page {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.writing-page .button,
+.writing-page button {
+  min-height: 48px;
+}
+
+.writing-modes,
+.writing-order-controls,
+.writing-actions,
+.writing-speed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.writing-modes .writing-mode.is-active,
+.writing-speed .writing-speed-button.is-active {
+  border-color: var(--rose);
+  background: var(--rose);
+}
+
+.writing-description {
+  color: var(--page-muted);
+  font-size: 0.92rem;
+}
+
+.writing-stage-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.writing-stage {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--ivory);
+  color: var(--cocoa);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.writing-stage path,
+.writing-stage line,
+.writing-stage text,
+.writing-stage circle {
+  pointer-events: none;
+}
+
+.writing-stage .writing-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.writing-grid {
+  stroke: var(--line);
+  stroke-width: 0.5;
+}
+
+.writing-guide {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cocoa) 26%, transparent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.writing-guide.is-hint {
+  stroke: var(--cocoa);
+  stroke-opacity: 0.85;
+}
+
+.writing-ink {
+  fill: none;
+  stroke: var(--cocoa);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.writing-ink.is-live {
+  opacity: 0.85;
+}
+
+.writing-wrong {
+  fill: none;
+  stroke: var(--bad-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: writing-fade 420ms ease-out forwards;
+}
+
+.writing-wrong.no-motion {
+  animation: none;
+  opacity: 0;
+}
+
+.writing-order-stroke {
+  fill: none;
+  stroke: var(--cocoa);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.writing-order-stroke.is-animated {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: writing-draw;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: forwards;
+}
+
+.writing-number {
+  fill: var(--cocoa);
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-size: 7px;
+  font-weight: 700;
+}
+
+.writing-hint-start {
+  fill: var(--rose);
+  stroke: var(--cocoa);
+  stroke-width: 1;
+}
+
+.writing-feedback {
+  min-height: 1.5em;
+  color: var(--page-ink);
+  font-weight: 600;
+}
+
+.writing-hint-text {
+  color: var(--page-muted);
+  font-size: 0.9rem;
+}
+
+.writing-result {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.writing-result-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.writing-compare-char {
+  font-size: clamp(4rem, 22vw, 7rem);
+  line-height: 1.1;
+}
+
+.writing-actions {
+  justify-content: center;
+}
+
+.writing-grid line,
+.writing-stage line {
+  pointer-events: none;
+}
+
+@keyframes writing-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes writing-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .writing-order-stroke.is-animated {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .writing-wrong {
+    animation: none;
+    opacity: 0;
+  }
+
+  .writing-page * {
+    transition: none !important;
+  }
+}
+
+.kana-practice-links {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kana-writing-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.kanji-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.kanji-card-writing {
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

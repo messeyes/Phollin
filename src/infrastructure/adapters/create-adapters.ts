@@ -32,6 +32,7 @@ import { importUserData, parseUserData, serializeUserData } from '../storage/use
 import { vocabularyService } from '../storage/vocabulary-service'
 import { addCustomWords, loadCustomWords, loadFavorites, saveFavorite } from '../storage/vocabulary-store'
 import { findVoice, speakUtterance } from '../speech/speech'
+import { loadStrokeData } from '../storage/stroke-data'
 
 function speechSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -157,6 +158,9 @@ export function createAdapters(): AppPorts {
         window.speechSynthesis.addEventListener('voiceschanged', listener)
         return () => window.speechSynthesis.removeEventListener('voiceschanged', listener)
       },
+    },
+    strokes: {
+      load: loadStrokeData,
     },
   }
 }

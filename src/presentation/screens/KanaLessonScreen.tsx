@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useLanguage } from '../language/useLanguage'
 import { useTrail } from '../hooks/useTrail'
 import { useGamification } from '../hooks/useGamification'
+import { useWritingProgress } from '../hooks/useWritingProgress'
 import { useLanguageVoice } from '../study/useLanguageVoice'
 import { SpeakButton } from '../study/SpeakButton'
 import { FEATURE_FLAGS } from '../../domain/features'
@@ -36,6 +37,7 @@ function KanaLesson({ script, lessonId }: { script: KanaScript; lessonId: string
   const navigate = useNavigate()
   const trail = useTrail()
   const gamification = useGamification()
+  const writing = useWritingProgress()
   const voice = useLanguageVoice('ja')
   const items = getLessonItems(script, lessonId)
   const [index, setIndex] = useState(0)
@@ -96,6 +98,9 @@ function KanaLesson({ script, lessonId }: { script: KanaScript; lessonId: string
           <strong>{messages.kana.pronunciation}:</strong>{' '}
           {messages.kana.hints[item.type](item.romaji)}
         </p>
+        <p className="kana-writing-count muted small">
+          {messages.writing.writtenCorrect(writing.correctCount(item.kana))}
+        </p>
       </article>
 
       <div className="kana-nav">
@@ -128,6 +133,16 @@ function KanaLesson({ script, lessonId }: { script: KanaScript; lessonId: string
         <Link className="button button-ghost" to={`/trail/kana/${script}/quiz/${lessonId}`}>
           {messages.kana.quizLesson}
         </Link>
+        {[...item.kana].length === 1 ? (
+          <Link
+            className="button button-primary"
+            to={`/trail/writing/${encodeURIComponent(item.kana)}`}
+            state={{ from: `/trail/kana/${script}/lesson/${lessonId}` }}
+            aria-label={`${messages.writing.write}: ${item.kana}`}
+          >
+            {messages.writing.write}
+          </Link>
+        ) : null}
       </div>
     </section>
   )
