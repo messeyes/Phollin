@@ -70,6 +70,26 @@ const KanaPairScreen = lazy(() =>
     default: module.KanaPairScreen,
   })),
 )
+const KanjiScreen = lazy(() =>
+  import('../presentation/screens/KanjiScreen').then((module) => ({
+    default: module.KanjiScreen,
+  })),
+)
+const KanjiDetailScreen = lazy(() =>
+  import('../presentation/screens/KanjiDetailScreen').then((module) => ({
+    default: module.KanjiDetailScreen,
+  })),
+)
+const KanjiLessonScreen = lazy(() =>
+  import('../presentation/screens/KanjiLessonScreen').then((module) => ({
+    default: module.KanjiLessonScreen,
+  })),
+)
+const KanjiReviewScreen = lazy(() =>
+  import('../presentation/screens/KanjiReviewScreen').then((module) => ({
+    default: module.KanjiReviewScreen,
+  })),
+)
 
 export default function App() {
   return (
@@ -93,6 +113,13 @@ export default function App() {
                 <Route path="/trail/kana/:script/lesson/:lessonId" element={<KanaLessonScreen />} />
                 <Route path="/trail/kana/:script/quiz/:lessonId" element={<KanaQuizScreen />} />
                 <Route path="/trail/kana/:script/pair" element={<KanaPairScreen />} />
+                <Route path="/trail/kanji" element={<KanjiScreen />} />
+                <Route path="/trail/kanji/review" element={<KanjiReviewScreen />} />
+                <Route
+                  path="/trail/kanji/lesson/:level/:lessonId"
+                  element={<KanjiLessonScreen />}
+                />
+                <Route path="/trail/kanji/:character" element={<KanjiDetailScreen />} />
                 <Route path="/hoje" element={<Navigate to="/overview" replace />} />
                 <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
                 <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />

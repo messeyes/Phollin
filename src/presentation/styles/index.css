@@ -2919,3 +2919,280 @@ button.suggestion-chip:hover {
     transition: none;
   }
 }
+
+.kanji-page {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.kanji-page .button {
+  min-height: 48px;
+}
+
+.kanji-overview-panel,
+.kanji-lessons-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.kanji-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kanji-level-tab {
+  min-width: 56px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--cocoa);
+  font-weight: 700;
+}
+
+.kanji-level-tab.is-active {
+  border-color: var(--rose);
+  background: var(--rose);
+}
+
+.kanji-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.kanji-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kanji-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kanji-card {
+  min-width: 0;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--cocoa);
+  box-shadow: var(--shadow);
+}
+
+.kanji-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.kanji-card-number {
+  padding-left: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kanji-star {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.kanji-star.is-favorite {
+  color: var(--cocoa);
+}
+
+.kanji-card-body {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 0 4px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.kanji-card-char {
+  font-size: clamp(2rem, 9vw, 3rem);
+  line-height: 1.25;
+}
+
+.kanji-card-readings {
+  min-height: 1em;
+  color: var(--muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.kanji-card-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: var(--cocoa);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kanji-card-status.is-learning {
+  background: var(--honey);
+}
+
+.kanji-card-status.is-mastered {
+  background: var(--sage);
+  color: var(--ok-ink);
+}
+
+.kanji-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kanji-pagination .button {
+  width: 48px;
+  padding: 0;
+}
+
+.kanji-detail {
+  display: grid;
+  gap: 20px;
+  padding: clamp(18px, 4vw, 32px);
+}
+
+.kanji-detail-hero {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.kanji-detail-char {
+  font-size: clamp(5rem, 26vw, 10rem);
+  line-height: 1.1;
+}
+
+.kanji-detail-section {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.kanji-detail-section h2 {
+  font-size: 0.95rem;
+}
+
+.kanji-auto-tag {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--honey);
+  color: var(--cocoa);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.kanji-readings {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.kanji-readings > div {
+  display: grid;
+  gap: 2px;
+}
+
+.kanji-readings dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.kanji-readings dd {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.kanji-example-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.kanji-example {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+}
+
+.kanji-lesson-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: clamp(20px, 5vw, 36px) 16px;
+  text-align: center;
+}
+
+.kanji-lesson-meaning {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.kanji-lesson-reading {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.kanji-review-prompt {
+  font-size: clamp(4rem, 24vw, 8rem);
+  line-height: 1.1;
+}
+
+@media (min-width: 720px) {
+  .kanji-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .kanji-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

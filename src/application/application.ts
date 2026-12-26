@@ -1,6 +1,7 @@
 import type { AppPorts } from './ports'
 import { createDictionaryUseCases } from './use-cases/dictionary'
 import { createGamificationUseCases } from './use-cases/gamification'
+import { createKanjiUseCases } from './use-cases/kanji'
 import { createLibraryUseCases } from './use-cases/library'
 import { createPreferencesUseCases } from './use-cases/preferences'
 import { createProfileUseCases } from './use-cases/profile'
@@ -23,6 +24,7 @@ export function createApplication(ports: AppPorts) {
     speech: createSpeechUseCases(ports),
     trail: createTrailUseCases(ports),
     gamification: createGamificationUseCases(ports),
+    kanji: createKanjiUseCases(ports),
   }
 }
 
