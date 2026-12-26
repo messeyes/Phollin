@@ -82,6 +82,13 @@ export const ptBR = {
       `Pular a fase ${phase}? Ela será marcada como concluída e a próxima será desbloqueada.`,
     skipConfirmButton: 'Pular fase',
     cancel: 'Cancelar',
+    xp: 'XP',
+    level: (level: number) => `Nível ${level}`,
+    xpProgress: (current: number, needed: number) => `${current} / ${needed} XP para o próximo nível`,
+    xpProgressAria: (current: number, needed: number) =>
+      `Progresso de XP: ${current} de ${needed}`,
+    streak: (days: number) => `${days} ${days === 1 ? 'dia seguido' : 'dias seguidos'}`,
+    streakLabel: 'Sequência de estudo',
   },
 
   overview: {
@@ -459,6 +466,7 @@ export const ptBR = {
     englishUK: 'Inglês (Reino Unido)',
     showRomaji: 'Mostrar romaji',
     showFurigana: 'Mostrar furigana',
+    showGamification: 'Mostrar XP e sequência',
     dictionaryPackages: 'Pacotes de dicionário',
     dictionaryPackagesHint: 'Baixe só os idiomas que quiser usar offline.',
     packageInstalled: 'Instalado',

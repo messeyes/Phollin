@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { ChevronRight, Lock, Check, Play } from 'lucide-react'
 import { useLanguage } from '../language/useLanguage'
 import { useTrail } from '../hooks/useTrail'
+import { useGamification } from '../hooks/useGamification'
 import { FEATURE_FLAGS } from '../../domain/features'
 import {
   TRAIL_PHASES,
@@ -15,6 +16,7 @@ import { messages } from '../i18n'
 export function TrailScreen() {
   const { language } = useLanguage()
   const trail = useTrail()
+  const gamification = useGamification()
   const [confirmSkip, setConfirmSkip] = useState<TrailPhaseId | null>(null)
 
   if (!FEATURE_FLAGS.japaneseTrail || language !== 'ja') {
@@ -36,6 +38,36 @@ export function TrailScreen() {
         <h1>{messages.pages.trail.title}</h1>
         <p>{messages.pages.trail.description}</p>
       </header>
+
+      {gamification.visible && gamification.ready ? (
+        <section className="panel trail-gamification" aria-label={messages.trail.xp}>
+          <div className="trail-xp-row">
+            <div>
+              <span className="trail-xp-level">{messages.trail.level(gamification.level.level)}</span>
+              <span className="muted small">
+                {messages.trail.streak(gamification.streak)}
+              </span>
+            </div>
+            <strong className="trail-xp-value">{gamification.xp.xp} XP</strong>
+          </div>
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-label={messages.trail.xpProgressAria(
+              gamification.level.current,
+              gamification.level.needed,
+            )}
+            aria-valuemin={0}
+            aria-valuemax={gamification.level.needed}
+            aria-valuenow={gamification.level.current}
+          >
+            <span style={{ width: `${gamification.level.percent}%` }} />
+          </div>
+          <p className="muted small">
+            {messages.trail.xpProgress(gamification.level.current, gamification.level.needed)}
+          </p>
+        </section>
+      ) : null}
 
       {!trail.ready ? (
         <p className="panel empty-note">{messages.trail.loading}</p>
