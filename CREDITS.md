@@ -14,6 +14,9 @@
 - Níveis JLPT: estimativas do projeto inspiradas em listas públicas (Tanos/Jonathan Waller e afins); não existe lista oficial do JLPT. O app exibe aviso de estimativa.
 - Traduções em português: automáticas (`pt_origem: automatica`), geradas no seed; revisar antes de uso pedagógico formal.
 - Frases de prática (lacuna): Tatoeba (https://tatoeba.org), CC BY 2.0 FR; autoria e ID de cada frase são exibidos na tela. Frases filtradas pelo seed do app e por nível; níveis com menos de 5 frases (N1, 2 frases) ficam sem prática em vez de conteúdo inventado.
+- Kanji (leituras e significados): KANJIDIC2, © Electronic Dictionary Research and Development Group (EDRDG), CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html; https://www.edrdg.org/wiki/index.php/KANJIDIC_Project). Dados derivados em `src/domain/japanese/kanji.json` mantidos sob CC BY-SA 4.0; a camada em português é marcada como "Tradução automática" no app.
+- Níveis JLPT dos kanji: lista de Tanos/Jonathan Waller (https://www.tanos.co.uk/jlpt/), licenciada sob CC BY (atribuição ao site), obtida via conversão JSON do projeto Bluskyo/JLPT_Vocabulary v1.5 (código sob MIT). O nível JLPT é estimado; não há lista oficial.
+- Cobertura de kanji por nível (com significado em português): N5 79 (79), N4 166 (166), N3 367 (367), N2 367 (367), N1 1232 (950); total 2211 (1929 com português). Kanji sem português ficam fora dos exercícios no modo Português e mostram "Sem tradução em português".
 
 ## Traços de kana e kanji
 - KanjiVG (https://kanjivg.tagaini.net/), © 2009-2026 Ulrich Apel, licenciado sob Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0).
