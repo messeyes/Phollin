@@ -100,6 +100,11 @@ const PracticeScreen = lazy(() =>
     default: module.PracticeScreen,
   })),
 )
+const ReviewScreen = lazy(() =>
+  import('../presentation/screens/ReviewScreen').then((module) => ({
+    default: module.ReviewScreen,
+  })),
+)
 
 export default function App() {
   return (
@@ -132,6 +137,7 @@ export default function App() {
                 <Route path="/trail/kanji/:character" element={<KanjiDetailScreen />} />
                 <Route path="/trail/writing/:character" element={<WritingScreen />} />
                 <Route path="/trail/practice" element={<PracticeScreen />} />
+                <Route path="/trail/review" element={<ReviewScreen />} />
                 <Route path="/hoje" element={<Navigate to="/overview" replace />} />
                 <Route path="/estudar" element={<Navigate to="/flashcards" replace />} />
                 <Route path="/dicionario" element={<Navigate to="/dictionary" replace />} />
